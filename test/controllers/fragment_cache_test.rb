@@ -53,6 +53,27 @@ class FragmentRenderingTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "foreign disabled body"
   end
 
+  test "a message whose stored body can't be parsed fails alone, not its room" do
+    neighbour = messages(:fifth).plain_text_body
+    not_utf8, too_deep = "<div>caf\xE9</div>".b, "<div>" * 600
+    urls = [ room_url(@room), room_at_message_url(@room, @message), room_messages_url(@room),
+      room_refresh_url(@room, format: :turbo_stream, since: 0) ]
+
+    [ not_utf8, too_deep ].each do |body|
+      foreign_write("UPDATE action_text_rich_texts SET body = CAST(? AS TEXT) WHERE record_type = 'Message' AND record_id = ?",
+        SQLite3::Blob.new(body), @message.id)
+
+      urls.each do |url|
+        FragmentCache.store.clear
+        ResponseCache.instance.clear
+        get url
+        assert_response :success
+        assert_equal 1, response.body.scan("Failed to load message content").size, url
+        assert_includes response.body, neighbour
+      end
+    end
+  end
+
   test "conditional pagination invalidates warmed native fragments without timestamp changes" do
     get room_messages_url(@room), headers: { "If-None-Match" => "unmatched" }
     assert_response :success

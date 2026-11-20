@@ -91,7 +91,13 @@ module MessagesHelper
       %i[room creator rich_text_body boosts attachment_attachment].all? { |name| message.association(name).loaded? }
 
     room = message.room
-    body = message.body.body
+    # A body that can't be parsed gets no content key. Rendering that message
+    # then fails on its own, inside the rescue that shows it as unrenderable.
+    body = begin
+      message.body.body
+    rescue StandardError
+      nil
+    end
     return message if room.direct? || message.attachment? || !body || body.to_html.include?("<action-text-attachment") ||
       message.boosts.any? { |boost| !boost.association(:booster).loaded? }
 
