@@ -53,4 +53,12 @@ class Rooms::RefreshesControllerTest < ActionDispatch::IntegrationTest
       assert_select "template", count: 1
     end
   end
+
+  test "refresh answers not found for a room the user has left" do
+    memberships(:david_hq).destroy
+
+    get room_refresh_url(rooms(:hq), format: :turbo_stream), params: { since: Time.current.to_fs(:epoch) }
+
+    assert_response :not_found
+  end
 end

@@ -10,6 +10,12 @@ class Rooms::RefreshesController < ApplicationController
   end
 
   private
+    def set_room
+      super
+    rescue ActiveRecord::RecordNotFound
+      head :not_found
+    end
+
     def set_last_updated_at
       @last_updated_at = Time.at(0, params[:since].to_i, :millisecond)
     end
