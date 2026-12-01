@@ -6,11 +6,6 @@ class UploadingFilesTest < ApplicationSystemTestCase
     join_room rooms(:designers)
   end
 
-  teardown do
-    Message.singleton_class.remove_method(:create_with_attachment!) if Message.singleton_class.method_defined?(:create_with_attachment!, false)
-    Rails.application.env_config["action_dispatch.show_exceptions"] = @show_exceptions if @show_exceptions
-  end
-
   test "a file that can't reach the server is shown as failed" do
     attach_files "moon.jpg"
 
@@ -23,8 +18,8 @@ class UploadingFilesTest < ApplicationSystemTestCase
   end
 
   test "a file the server refuses is shown as failed, and the files sent with it still arrive" do
-    refuse_uploads_of "black_hole.jpg"
     attach_files "black_hole.jpg", "moon.jpg"
+    refuse_first_upload
 
     click_on "send"
 
@@ -34,8 +29,8 @@ class UploadingFilesTest < ApplicationSystemTestCase
 
   private
     def attach_files(*names)
-      find("input[type=file][data-action~='composer#filePicked']", visible: :all).set(names.map { file_fixture(_1).to_s })
-      names.each { assert_selector ".composer__file", text: File.basename(_1, ".*") }
+      find("input[type=file][data-action~='composer#filePicked']", visible: :all).set(names.map { file_fixture(it).to_s })
+      names.each { assert_selector ".composer__file", text: File.basename(it, ".*") }
     end
 
     def assert_posted(filename, wait: 10)
@@ -49,14 +44,18 @@ class UploadingFilesTest < ApplicationSystemTestCase
       assert_no_selector "[data-pending-message] .message__pending-upload", text: filename
     end
 
-    # The server answers 422 for that file, as it would for any refused request.
-    def refuse_uploads_of(filename)
-      @show_exceptions = Rails.application.env_config["action_dispatch.show_exceptions"]
-      Rails.application.env_config["action_dispatch.show_exceptions"] = :rescuable
-
-      Message.define_singleton_method(:create_with_attachment!) do |attributes|
-        raise ActiveRecord::RecordInvalid if attributes[:attachment]&.original_filename == filename
-        super(attributes)
-      end
+    # The bot endpoint answers 404 for a room that doesn't exist, without raising
+    def refuse_first_upload
+      page.execute_script(<<~JS)
+        const open = XMLHttpRequest.prototype.open
+        let refused = false
+        XMLHttpRequest.prototype.open = function(method, url, ...rest) {
+          if (method === "POST" && !refused) {
+            refused = true
+            url = "#{room_bot_messages_path(0, "0-nobot")}"
+          }
+          return open.call(this, method, url, ...rest)
+        }
+      JS
     end
 end
