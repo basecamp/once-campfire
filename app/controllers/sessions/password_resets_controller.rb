@@ -8,7 +8,7 @@ class Sessions::PasswordResetsController < ApplicationController
     name: "address", with: -> { reject_too_many_requests }
 
   before_action :ensure_user_exists, only: :new
-  before_action :set_user, only: %i[ show update ]
+  before_action :set_user, only: :show
 
   def new
   end
@@ -25,9 +25,12 @@ class Sessions::PasswordResetsController < ApplicationController
   end
 
   def update
-    @user.update!(password: params.expect(:password))
-    start_new_session_for @user
-    redirect_to post_authenticating_url
+    if user = User.reset_password(params[:token], params.expect(:password))
+      start_new_session_for user
+      redirect_to post_authenticating_url
+    else
+      ask_for_a_new_link
+    end
   rescue ActiveRecord::RecordInvalid
     # The password changed again before this browser's new session could start, and that change signed it out.
     redirect_to new_session_url
@@ -47,8 +50,12 @@ class Sessions::PasswordResetsController < ApplicationController
     end
 
     def set_user
-      unless @user = User.active.find_by_password_reset_token(params[:id])
-        redirect_to new_session_password_reset_url, alert: "That link has expired. Ask for a new one."
+      unless @user = User.active.find_by_password_reset_token(params[:token])
+        ask_for_a_new_link
       end
+    end
+
+    def ask_for_a_new_link
+      redirect_to new_session_password_reset_url, alert: "That link has expired. Ask for a new one."
     end
 end

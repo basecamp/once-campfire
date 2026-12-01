@@ -17,16 +17,30 @@ class User < ApplicationRecord
 
   enum :status, %i[ active deactivated banned ], default: :active
 
+  normalizes :email_address, with: -> { it.presence }
+
   PASSWORD_RESET_TOKEN_EXPIRES_IN = 15.minutes
 
   has_secure_password validations: false, reset_token: { expires_in: PASSWORD_RESET_TOKEN_EXPIRES_IN }
-  validate :password_challenge_matches, if: :will_save_change_to_password_digest?, unless: -> { password_challenge.nil? }
+  validate :password_challenge_matches, if: :will_save_change_to_credentials?, unless: -> { password_challenge.nil? }
 
   after_create_commit :grant_membership_to_open_rooms
   after_update :sign_out_all_sessions, if: :saved_change_to_password_digest?
 
   scope :ordered, -> { order("LOWER(name)") }
   scope :filtered_by, ->(query) { where("name like ?", "%#{query}%") }
+
+  # The token is checked inside the transaction, which holds the database's write lock, so two resets with the same
+  # token can't both pass the check before either one changes the password. Uncached, so an earlier lookup in the same
+  # request can't stand in for it.
+  def self.reset_password(token, password)
+    transaction do
+      if user = uncached { active.find_by_password_reset_token(token) }
+        user.update!(password: password)
+        user
+      end
+    end
+  end
 
   def initials
     name.scan(/\b\w/).join
@@ -54,8 +68,14 @@ class User < ApplicationRecord
   end
 
   private
-    # The profile always sets password_challenge, and it's checked whenever the save would change the password; scripts
-    # that reset one don't set it.
+    # The email address counts too, since a password reset goes to it: with it alone, whoever got into the account could
+    # take it over for good.
+    def will_save_change_to_credentials?
+      will_save_change_to_password_digest? || will_save_change_to_email_address?
+    end
+
+    # The profile always sets password_challenge, and it's checked whenever the save would change the password or the
+    # email address; scripts that reset one don't set it.
     def password_challenge_matches
       unless password_digest_was.present? && BCrypt::Password.new(password_digest_was).is_password?(password_challenge)
         errors.add :password_challenge, :invalid

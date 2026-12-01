@@ -20,6 +20,12 @@ class Sessions::TransfersControllerTest < ActionDispatch::IntegrationTest
     assert parsed_cookies.signed[:session_token]
   end
 
+  test "the link's token is filtered from the logged parameters" do
+    put session_transfer_url(users(:david).transfer_id)
+
+    assert_equal "[FILTERED]", request.filtered_parameters["token"]
+  end
+
   test "update rejects a link made before the password changed" do
     user = users(:david)
     transfer_id = user.transfer_id

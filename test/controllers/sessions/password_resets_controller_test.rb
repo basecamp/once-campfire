@@ -43,6 +43,14 @@ class Sessions::PasswordResetsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes body, "evil.example.org"
   end
 
+  test "the link's token is filtered from the logged parameters" do
+    token = users(:david).password_reset_token
+
+    get session_password_reset_url(token)
+
+    assert_equal "[FILTERED]", request.filtered_parameters["token"]
+  end
+
   test "a reset link works only once" do
     user = users(:david)
     token = user.password_reset_token
