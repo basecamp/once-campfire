@@ -5,7 +5,8 @@ Rails.application.routes.draw do
 
   resource :session do
     scope module: "sessions" do
-      resources :transfers, only: %i[ show update ]
+      resources :password_resets, only: %i[ new create show update ], param: :token
+      resources :transfers, only: %i[ show update ], param: :token
     end
   end
 
@@ -101,4 +102,6 @@ Rails.application.routes.draw do
   get "service-worker" => "pwa#service_worker"
 
   get "up" => "rails/health#show", as: :rails_health_check
+
+  mount Mailbin::Engine => :mailbin if Rails.env.development?
 end
