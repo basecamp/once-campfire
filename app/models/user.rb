@@ -17,7 +17,9 @@ class User < ApplicationRecord
 
   enum :status, %i[ active deactivated banned ], default: :active
 
-  has_secure_password validations: false
+  PASSWORD_RESET_TOKEN_EXPIRES_IN = 15.minutes
+
+  has_secure_password validations: false, reset_token: { expires_in: PASSWORD_RESET_TOKEN_EXPIRES_IN }
   validate :password_challenge_matches, if: :will_save_change_to_password_digest?, unless: -> { password_challenge.nil? }
 
   after_create_commit :grant_membership_to_open_rooms

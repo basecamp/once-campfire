@@ -43,6 +43,10 @@ once deploy ghcr.io/basecamp/once-campfire --host chat.example.com
 
 If you'd rather run the Docker image yourself, you can read more about that in the [self-hosting guide](docs/self-hosting.md).
 
+### Email
+
+Email is optional. With it, people can reset their own passwords. See the [email guide](docs/email.md) to set it up.
+
 > [!TIP]
 > When you start Campfire for the first time, you'll be guided through a wizard to create an admin account.
 > The email address that you enter for the admin account will be visible on the sign-in page, it's there so

@@ -56,6 +56,10 @@ group :development, :test do
   gem "brakeman", require: false
 end
 
+group :development do
+  gem "mailbin"
+end
+
 group :test do
   gem "capybara"
   gem "mocha"

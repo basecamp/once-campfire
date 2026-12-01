@@ -28,6 +28,20 @@ class LogScrubbingFormatterTest < ActiveSupport::TestCase
     assert_not_includes line, "[FILTERED]"
   end
 
+  test "redacts password reset and sign-in link tokens from request log lines" do
+    reset = format(%(Started PATCH "/session/password_resets/eyJfcmFpbHMiOnt9fQ--0b25d22db803" for 203.0.113.10))
+    transfer = format(%(Started GET "/session/transfers/eyJfcmFpbHMiOnt9fQ--08b127e8585f?x=1" for 203.0.113.10))
+
+    assert_includes reset, %("/session/password_resets/[FILTERED]")
+    assert_includes transfer, %("/session/transfers/[FILTERED]?x=1")
+    assert_not_includes reset + transfer, "eyJfcmFpbHMiOnt9fQ"
+  end
+
+  test "leaves the password reset request page untouched" do
+    line = format(%(Started GET "/session/password_resets/new" for 203.0.113.10))
+    assert_includes line, "/session/password_resets/new"
+  end
+
   test "preserves surrounding log content" do
     line = format("hello")
     assert_includes line, "hello"
