@@ -66,6 +66,14 @@ class BootScriptTest < ActiveSupport::TestCase
     assert_before events, "workers stopped", "redis stopping"
   end
 
+  test "stops the others when redis exits on its own" do
+    events = boot({ redis: 0, web: 0, workers: 0 }) { |pid, dir| FileUtils.touch File.join(dir, "exit-redis") }
+
+    assert_includes events, "redis got 0 TERM"
+    assert_includes events, "web got 1 TERM"
+    assert_includes events, "workers got 1 TERM"
+  end
+
   test "stops the others when one process exits on its own, though started with SIGCHLD ignored" do
     events = boot({ redis: 0, web: 0, workers: 0 }, wrapper: IGNORING_SIGCHLD) { |pid, dir| FileUtils.touch File.join(dir, "exit-workers") }
 

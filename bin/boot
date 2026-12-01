@@ -1,6 +1,5 @@
 #!/usr/bin/env ruby
 
-require "json"
 require "yaml"
 
 class ProcessMonitor
@@ -11,7 +10,7 @@ class ProcessMonitor
 
   def initialize(procfile)
     @procs = process_list(procfile)
-    @services, @apps = @procs.partition { |process| SERVICES.include?(process.name) }
+    @services, @apps = @procs.partition { SERVICES.include?(it.name) }
     handle_signals
 
     @procs.each &:start
@@ -42,8 +41,8 @@ class ProcessMonitor
       until processes.all?(&:exited?)
         pid = Process.wait
 
-        if process = @procs.find { |process| process.pid == pid }
-          process.exited
+        if process = @procs.find { it.pid == pid }
+          process.mark_exited
           stop
         end
       end
@@ -70,7 +69,7 @@ class MonitoredProcess
     @pid = Process.spawn(@cmd, pgroup: true)
   end
 
-  def exited
+  def mark_exited
     @exited = true
   end
 
@@ -81,8 +80,6 @@ class MonitoredProcess
   # Once reaped, its pid may already belong to another process
   def terminate
     Process.kill "TERM", @pid unless exited?
-  rescue Errno::ESRCH
-    nil
   end
 end
 
