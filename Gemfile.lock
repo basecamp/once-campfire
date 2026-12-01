@@ -227,6 +227,10 @@ GEM
       net-imap
       net-pop
       net-smtp
+    mailbin (1.2.2)
+      importmap-rails
+      rails (>= 7.1.0)
+      turbo-rails
     marcel (2.1.0)
     matrix (0.4.3)
     mini_magick (5.3.1)
@@ -448,6 +452,7 @@ DEPENDENCIES
   jbuilder
   kredis
   lexxy (~> 0.9.24)
+  mailbin
   mocha
   ostruct
   platform_agent

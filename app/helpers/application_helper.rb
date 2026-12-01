@@ -35,17 +35,6 @@ module ApplicationHelper
     end
   end
 
-  def smtp_enabled?
-    Rails.application.config.respond_to?(:feature_enable_smtp) &&
-    Rails.application.config.feature_enable_smtp.present? &&
-    Rails.application.config.action_mailer.smtp_settings.present? &&
-    Rails.application.config.action_mailer.smtp_settings[:address].present? &&
-    Rails.application.config.action_mailer.smtp_settings[:port].present? &&
-    Rails.application.config.action_mailer.smtp_settings[:domain].present? &&
-    Rails.application.config.action_mailer.smtp_settings[:user_name].present? &&
-    Rails.application.config.action_mailer.smtp_settings[:password].present?
-  end
-
   private
     # Header-only forgery protection needs no secret in forms or cached HTML.
     def token_tag(*)

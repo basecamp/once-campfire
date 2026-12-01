@@ -1,55 +1,54 @@
 class Sessions::PasswordResetsController < ApplicationController
   allow_unauthenticated_access
+  before_action :ensure_email_is_enabled
 
-  before_action :require_smpt
+  rate_limit to: 10, within: 3.minutes, only: %i[ create update ], with: -> { reject_too_many_requests }
+  # Also by address, so nobody can flood one person's inbox from many IPs
+  rate_limit to: 3, within: 15.minutes, only: :create, by: -> { params[:email_address].to_s.downcase },
+    name: "address", with: -> { reject_too_many_requests }
 
-  def index
-  end
+  before_action :ensure_user_exists, only: :new
+  before_action :set_user, only: %i[ show update ]
+
   def new
   end
 
-  def show
-    @password_reset_id = params[:id]
-    @user = User.find_by_password_reset_id(@password_reset_id)
+  def create
+    if user = User.active.without_bots.find_by(email_address: params.expect(:email_address))
+      PasswordsMailer.reset(user).deliver_later
+    end
 
-    redirect_to root_url unless @user
+    redirect_to new_session_password_reset_url, notice: "Check your email for a link to choose a new password."
+  end
+
+  def show
   end
 
   def update
-    @user = User.find_by_password_reset_id(password_reset_params[:password_reset_id])
-
-    redirect_to root_url unless @user
-    redirect_to root_url unless password_match?
-
-    @user.update(password: password_reset_params[:new_password])
-
-    redirect_to new_session_path
-  end
-
-  def create
-    email = params[:email_address]
-    password_reset_url = session_password_reset_url(find_user_by_email(email).password_reset_id)
-
-    PasswordResetMailer.with(email: email, url: password_reset_url).password_reset_email.deliver_later
-
-    redirect_to new_session_password_reset_path
+    @user.update!(password: params.expect(:password))
+    start_new_session_for @user
+    redirect_to post_authenticating_url
+  rescue ActiveRecord::RecordInvalid
+    # The password changed again before this browser's new session could start, and that change signed it out.
+    redirect_to new_session_url
   end
 
   private
+    def ensure_email_is_enabled
+      head :not_found unless PasswordsMailer.perform_deliveries
+    end
 
-  def require_smpt
-    redirect_to root_url unless helpers.smtp_enabled?
-  end
+    def reject_too_many_requests
+      redirect_to new_session_password_reset_url, alert: "Too many requests. Try again in a few minutes."
+    end
 
-  def find_user_by_email(email)
-    User.find_by(email_address: email)
-  end
+    def ensure_user_exists
+      redirect_to first_run_url if User.none?
+    end
 
-  def password_match?
-    password_reset_params[:new_password] == password_reset_params[:confirm_new_password]
-  end
-
-  def password_reset_params
-    params.require(:user).permit(:new_password, :confirm_new_password, :password_reset_id)
-  end
+    def set_user
+      unless @user = User.active.find_by_password_reset_token(params[:id])
+        redirect_to new_session_password_reset_url, alert: "That link has expired. Ask for a new one."
+      end
+    end
 end
