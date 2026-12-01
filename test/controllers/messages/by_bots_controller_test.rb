@@ -53,6 +53,23 @@ class Messages::ByBotsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "create with a plain text body that isn't UTF-8 is a bad request" do
+    assert_no_difference -> { Message.count } do
+      assert_raises ActionController::BadRequest do
+        post room_bot_messages_url(@room, users(:bender).bot_key), params: "café".encode("ISO-8859-1"), headers: { "Content-Type" => "text/plain" }
+      end
+    end
+  end
+
+  test "update with a plain text body that isn't UTF-8 is a bad request" do
+    message = post_bot_message "Deploying..."
+
+    assert_raises ActionController::BadRequest do
+      patch room_bot_message_url(@room, users(:bender).bot_key, message), params: "café".encode("ISO-8859-1"), headers: { "Content-Type" => "text/plain" }
+    end
+    assert_equal "Deploying...", message.reload.plain_text_body
+  end
+
   test "create can't be abused to post messages as any user" do
     user = users(:kevin)
     bot_key = "#{user.id}-"
@@ -182,6 +199,18 @@ class Messages::ByBotsControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_equal "Deployed 🚀!", message.reload.plain_text_body
     assert_equal "Deployed 🚀!", JSON.parse(response.body)["body"]["plain_text"]
+  end
+
+  test "update without a body or attachment" do
+    message = post_bot_message "Deploying..."
+
+    patch room_bot_message_url(@room, users(:bender).bot_key, message)
+    assert_response :unprocessable_content
+
+    patch room_bot_message_url(@room, users(:bender).bot_key, message), params: +"   "
+    assert_response :unprocessable_content
+
+    assert_equal "Deploying...", message.reload.plain_text_body
   end
 
   test "update can't touch a message the bot did not create" do

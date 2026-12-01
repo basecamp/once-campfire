@@ -34,7 +34,9 @@ module User::Bannable
 
   private
     def create_bans_from_sessions
-      sessions.pluck(:ip_address).compact_blank.uniq.each do |ip|
+      addresses = sessions.pluck(:ip_address).compact_blank.uniq
+
+      addresses.select { Ban.public_address?(it) }.each do |ip|
         bans.create!(ip_address: ip)
       end
     end

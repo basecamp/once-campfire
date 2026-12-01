@@ -117,7 +117,7 @@ class Users::ProfilesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "changing the password without the current one changes nothing" do
-    assert_password_change_refused "Enter your current password to change it.",
+    assert_password_change_refused "Enter your current password to change your email address or password.",
       user: { name: "Someone else", password: "a new secret123456" }
   end
 
@@ -127,8 +127,33 @@ class Users::ProfilesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "a new password needs the current one however the form spells it" do
-    assert_password_change_refused "Enter your current password to change it.",
+    assert_password_change_refused "Enter your current password to change your email address or password.",
       user: { name: "Someone else", "password(1)" => "a new secret123456" }
+  end
+
+  test "changing the email address needs the current password" do
+    put user_profile_url, params: { user: { email_address: "david@example.com" } }
+
+    assert_redirected_to user_profile_url
+    assert_equal "Enter your current password to change your email address or password.", flash[:alert]
+    assert_equal "david@37signals.com", users(:david).reload.email_address
+
+    put user_profile_url, params: { user: { email_address: "david@example.com", password_challenge: "not my password" } }
+
+    assert_equal "That isn't your current password.", flash[:alert]
+    assert_equal "david@37signals.com", users(:david).reload.email_address
+
+    put user_profile_url, params: { user: { email_address: "david@example.com", password_challenge: "secret123456" } }
+
+    assert_equal "✓", flash[:notice]
+    assert_equal "david@example.com", users(:david).reload.email_address
+  end
+
+  test "editing the profile with the same email address doesn't need the current password" do
+    put user_profile_url, params: { user: { name: "Dave", email_address: "david@37signals.com", password_challenge: "" } }
+
+    assert_equal "✓", flash[:notice]
+    assert_equal "Dave", users(:david).reload.name
   end
 
   test "editing the profile with an empty current password doesn't need it" do
@@ -155,7 +180,7 @@ class Users::ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert users(:david).reload.authenticate("secret123456")
 
     put user_profile_url, params: { user: { password: "a new secret123456" } }
-    assert_equal "Enter your current password to change it.", flash[:alert]
+    assert_equal "Enter your current password to change your email address or password.", flash[:alert]
 
     put user_profile_url, params: { user: { name: "Dave" } }
     assert_equal "Dave", users(:david).reload.name
@@ -173,7 +198,7 @@ class Users::ProfilesControllerTest < ActionDispatch::IntegrationTest
       put user_profile_url, params: { user: { password: "a new secret123456", password_challenge: challenge } }, as: :json
 
       assert_redirected_to user_profile_url
-      assert_equal "Enter your current password to change it.", flash[:alert]
+      assert_equal "Enter your current password to change your email address or password.", flash[:alert]
       assert users(:david).reload.authenticate("secret123456")
     end
   end

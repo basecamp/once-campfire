@@ -6,12 +6,19 @@ require "yaml"
 class ProcessMonitor
   SIGNALS = %w[ INT TERM ]
 
+  # The other processes use these, so they stop only once the others have exited
+  SERVICES = %w[ redis ]
+
   def initialize(procfile)
     @procs = process_list(procfile)
+    @services, @apps = @procs.partition { |process| SERVICES.include?(process.name) }
     handle_signals
 
     @procs.each &:start
-    wait_for_procs
+    wait_until_exited @apps
+
+    @services.each &:terminate
+    wait_until_exited @services
   end
 
   private
@@ -22,9 +29,7 @@ class ProcessMonitor
 
     def handle_signals
       SIGNALS.each do |signal|
-        Signal.trap(signal) do
-          @procs.each &:terminate
-        end
+        Signal.trap(signal) { stop }
       end
 
       # A SIGCHLD ignored by whatever started this one would have the kernel reap the children, unseen by the wait
@@ -33,28 +38,49 @@ class ProcessMonitor
 
     # In a container this is PID 1, which also adopts orphans. Waiting for any child reaps them
     # too, and only the exit of one of the processes stops the others.
-    def wait_for_procs
-      running = @procs.map(&:pid)
+    def wait_until_exited(processes)
+      until processes.all?(&:exited?)
+        pid = Process.wait
 
-      until running.empty?
-        @procs.each &:terminate if running.delete(Process.wait)
+        if process = @procs.find { |process| process.pid == pid }
+          process.exited
+          stop
+        end
+      end
+    end
+
+    # Only once: a second TERM tells resque-pool to stop waiting for its workers
+    def stop
+      unless @stopping
+        @stopping = true
+        @apps.each &:terminate
       end
     end
 end
 
 class MonitoredProcess
-  attr_reader :pid
+  attr_reader :name, :pid
 
   def initialize(name, cmd)
     @name, @cmd = name, cmd
   end
 
+  # In a process group of its own, so a Ctrl-C in a terminal reaches only bin/boot, which stops everything in order
   def start
-    @pid = Process.spawn(@cmd)
+    @pid = Process.spawn(@cmd, pgroup: true)
   end
 
+  def exited
+    @exited = true
+  end
+
+  def exited?
+    @exited
+  end
+
+  # Once reaped, its pid may already belong to another process
   def terminate
-    Process.kill "TERM", @pid
+    Process.kill "TERM", @pid unless exited?
   rescue Errno::ESRCH
     nil
   end

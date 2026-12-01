@@ -30,6 +30,13 @@ lexxy-editor {
     border: 0;
     border-radius: 0;
     min-height: 24px;
+
+    /* Scroll long drafts instead of growing over the conversation. Capped
+       on the content so the rich text toolbar below it stays in view */
+    .lexxy-editor__content {
+      max-block-size: 15lh;
+      overflow-y: auto;
+    }
   }
 
   .attachment--content {
