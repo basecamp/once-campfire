@@ -80,7 +80,7 @@ Rails.application.configure do
   config.action_controller.raise_on_missing_callback_actions = true
 
   # Visit /rails/locks to see the locks
-  config.middleware.insert_before Rack::Sendfile, ActionDispatch::DebugLocks
+  config.middleware.insert_before ActionDispatch::Executor, ActionDispatch::DebugLocks
 
   # SMTP mailer setup
   config.feature_enable_smtp = ENV.fetch("SMTP_ENABLED", false)
