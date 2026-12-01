@@ -39,6 +39,27 @@ class WebhookTest < ActiveSupport::TestCase
     assert reply_message.attachment.present?
   end
 
+  test "delivery with an empty text reply posts nothing" do
+    assert_no_difference -> { Message.count } do
+      WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200, body: "", headers: { "Content-Type" => "text/html; charset=utf-8" })
+      webhooks(:bender).deliver(messages(:first))
+    end
+  end
+
+  test "delivery with a blank text reply posts nothing" do
+    assert_no_difference -> { Message.count } do
+      WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200, body: " \r\n", headers: { "Content-Type" => "text/plain" })
+      webhooks(:bender).deliver(messages(:first))
+    end
+  end
+
+  test "delivery with an empty attachment reply posts nothing" do
+    assert_no_difference %w[ Message.count ActiveStorage::Blob.count ] do
+      WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200, body: "", headers: { "Content-Type" => "image/jpeg" })
+      webhooks(:bender).deliver(messages(:first))
+    end
+  end
+
   test "delivery with error reply" do
     assert_no_difference -> { Message.count } do
       WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 500, body: "<h1>Internal Error!</h1>", headers: { "Content-Type" => "text/html" })
@@ -52,5 +73,23 @@ class WebhookTest < ActiveSupport::TestCase
 
     reply_message = Message.last
     assert_equal "Failed to respond within 7 seconds", reply_message.body.to_plain_text
+  end
+
+  test "delivery to a bot that can't be reached" do
+    [ Errno::ECONNREFUSED, SocketError, EOFError, OpenSSL::SSL::SSLError ].each do |error|
+      Webhook.any_instance.stubs(:post).raises(error)
+
+      assert_difference -> { Message.count }, +1, "#{error} must be answered" do
+        webhooks(:bender).deliver(messages(:first))
+      end
+      assert_equal "Failed to respond", Message.last.body.to_plain_text
+    end
+  end
+
+  test "delivery to a bot that can't be reached logs why" do
+    Webhook.any_instance.stubs(:post).raises(Errno::ECONNREFUSED)
+    Rails.logger.expects(:warn).with(regexp_matches(/Errno::ECONNREFUSED/))
+
+    webhooks(:bender).deliver(messages(:first))
   end
 end
