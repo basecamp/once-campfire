@@ -28,8 +28,8 @@ class Users::ProfilesController < ApplicationController
       @user = Current.user
     end
 
-    # Always with the challenge, so the model checks it whenever the save would change the password, however the
-    # request spelled the new one.
+    # Always with the challenge, so the model checks it whenever the save would change the password or the email
+    # address, however the request spelled the new one.
     def user_params
       params.require(:user).permit(:name, :avatar, :email_address, :password, :bio).compact
         .merge(password_challenge: password_challenge)
@@ -54,7 +54,7 @@ class Users::ProfilesController < ApplicationController
       if !@user.errors.include?(:password_challenge)
         @user.errors.full_messages.to_sentence
       elsif password_challenge.empty?
-        "Enter your current password to change it."
+        "Enter your current password to change your email address or password."
       else
         "That isn't your current password."
       end
