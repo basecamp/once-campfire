@@ -103,6 +103,14 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "a logo with more pixels than the limit isn't saved" do
+    put account_url, params: { account: { logo: fixture_file_upload("oversized.png", "image/png") } }
+
+    assert_redirected_to edit_account_url
+    assert_equal "Logo is too large or can't be read", flash[:alert]
+    assert_not accounts(:signal).reload.logo.attached?
+  end
+
   private
     def listed_user_ids
       response.body.scan(%r{href="/users/(\d+)"}).flatten.map(&:to_i)

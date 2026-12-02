@@ -115,6 +115,20 @@ class MessagesHelperTest < ActionView::TestCase
     assert_no_match %r{poster=|/representations/}, presentation
   end
 
+  test "message_presentation links a file whose page was drawn but whose thumbnail wasn't made" do
+    blob = ActiveStorage::Blob.create_and_upload! \
+      io: file_fixture("moon.jpg").open, filename: "moon.pdf", content_type: "application/pdf", identify: false
+    message = rooms(:pets).messages.create! creator: users(:jason), client_message_id: "0015", attachment: blob
+    # The page without its variant, as a thumbnail that failed to resize leaves it
+    blob.preview_image.attach io: file_fixture("moon.jpg").open, filename: "page.jpg", content_type: "image/jpeg"
+    assert message.reload.attachment.representation(:thumb).processed?
+
+    presentation = view.message_presentation(message)
+
+    assert_no_match %r{/representations/}, presentation
+    assert_match %r{<span>moon\.pdf</span>}, presentation
+  end
+
   test "message_presentation shows an image in the rich text as a file, rather than making its preview on view" do
     message = Message.with_attachment_details.find(message_with_file_in_rich_text("moon.jpg", "image/jpeg").id)
 

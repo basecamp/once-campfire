@@ -13,38 +13,27 @@ class User::AvatarTest < ActiveSupport::TestCase
     assert_nil users(:kevin).avatar_variant
   end
 
-  test "avatar_variant is nil for an avatar with more pixels than a preview may have" do
-    users(:kevin).avatar.attach io: file_fixture("moon.jpg").open, filename: "moon.jpg", content_type: "image/jpeg"
-    moon = Vips::Image.new_from_file(file_fixture("moon.jpg").to_s)
-
-    stub_const(Message::Attachment, :THUMBNAIL_MAX_PIXELS, moon.width * moon.height - 1) do
-      assert_nil users(:kevin).avatar_variant
-    end
-    assert_not users(:kevin).avatar.variant(:square).processed?
-
-    stub_const(Message::Attachment, :THUMBNAIL_MAX_PIXELS, moon.width * moon.height) do
-      assert users(:kevin).avatar_variant.processed?
-    end
-  end
-
-  test "avatar_variant serves a variant made before, past the limit" do
-    users(:kevin).avatar.attach io: file_fixture("moon.jpg").open, filename: "moon.jpg", content_type: "image/jpeg"
-    users(:kevin).avatar_variant
-
-    stub_const(Message::Attachment, :THUMBNAIL_MAX_PIXELS, 1) do
-      assert users(:kevin).avatar_variant.processed?
-    end
-  end
-
-  test "avatar_variant reads the size of an avatar that wasn't analyzed yet" do
-    blob = ActiveStorage::Blob.create_and_upload! io: file_fixture("moon.jpg").open, filename: "moon.jpg", content_type: "image/jpeg"
-    users(:kevin).avatar.attach blob
-    assert_not users(:kevin).avatar.analyzed?
-
-    assert users(:kevin).avatar_variant.processed?
-  end
-
   test "avatar_variant is nil without an avatar" do
     assert_nil users(:kevin).avatar_variant
+  end
+
+  test "an avatar with more pixels than the limit is rejected" do
+    assert_not users(:kevin).update(avatar: { io: file_fixture("oversized.png").open, filename: "oversized.png", content_type: "image/png" })
+    assert_equal [ "is too large or can't be read" ], users(:kevin).errors[:avatar]
+  end
+
+  test "an avatar uploaded before it's attached, with a size only its uploader gave, is rejected" do
+    blob = ActiveStorage::Blob.create_and_upload! \
+      io: file_fixture("moon.jpg").open, filename: "moon.jpg", content_type: "image/jpeg", metadata: { width: 1, height: 1 }
+
+    assert_not users(:kevin).update(avatar: blob)
+    assert_equal [ "is too large or can't be read" ], users(:kevin).errors[:avatar]
+  end
+
+  test "an avatar attached before the limit doesn't hold back other changes" do
+    blob = ActiveStorage::Blob.create_and_upload! io: file_fixture("oversized.png").open, filename: "oversized.png", content_type: "image/png"
+    ActiveStorage::Attachment.create! record: users(:kevin), name: "avatar", blob: blob
+
+    assert users(:kevin).reload.update(name: "Kevin M")
   end
 end

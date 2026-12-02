@@ -25,7 +25,7 @@ class Messages::AttachmentPresentation
       case
       when message.attachment.video?
         video_preview_tag
-      when message.attachment.representation(:thumb).processed?
+      when ActiveStorageProcessedRepresentations.processed?(message.attachment.representation(:thumb))
         lightboxed_image_preview_tag
       else
         render_link
@@ -42,10 +42,9 @@ class Messages::AttachmentPresentation
       end
     end
 
-    # A preview is processed once the frame is drawn, but the poster is a variant of that frame, which can fail on its own.
     def video_poster_url
       poster = message.attachment.preview(:poster)
-      url_for(poster) if poster.processed? && poster.image.variant(poster.variation).processed?
+      url_for(poster) if ActiveStorageProcessedRepresentations.processed?(poster)
     end
 
     def audio_player_tag
