@@ -8,13 +8,13 @@
 # The server's deploy script backs up the database, health-checks the new container
 # and rolls back on its own if the check fails. To revert by hand:
 #
-#   ssh chum-bucket ~/services/campfire/bin/rollback
+#   ssh chumbucket@chum-bucket ~/services/campfire/bin/rollback
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 DOCKER_CONTEXT_NAME="chum-bucket"
-SSH_HOST="chum-bucket"
+SSH_HOST="chumbucket@chum-bucket"
 # shellcheck disable=SC2088 # expanded by the remote shell
 DEPLOY_SCRIPT="~/services/campfire/bin/deploy"
 
