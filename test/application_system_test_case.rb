@@ -26,3 +26,25 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   include SystemTestHelper
   include RichTextEditorHelper
 end
+
+# Chrome 158 rejects origin "*" in Storage.clearDataForOrigin, which Capybara
+# 3.40 sends when it resets a session (teamcapybara/capybara#2865). When Chrome
+# rejects it, clear cookies browser-wide and the other requested storage types
+# for the Capybara server origin, where Campfire's system tests write drafts.
+module ChromeResetWithoutWildcardOrigin
+  private
+    def execute_cdp(cmd, params = {})
+      super
+    rescue Selenium::WebDriver::Error::InvalidArgumentError
+      raise unless cmd == "Storage.clearDataForOrigin" && params[:origin] == "*"
+
+      storage_types = params[:storageTypes].to_s.split(",")
+      super("Network.clearBrowserCookies") if storage_types.delete("cookies")
+
+      if storage_types.any? && (server = Capybara.current_session.server)
+        super(cmd, origin: server.base_url, storageTypes: storage_types.join(","))
+      end
+    end
+end
+
+Capybara::Selenium::Driver::ChromeDriver.prepend ChromeResetWithoutWildcardOrigin
