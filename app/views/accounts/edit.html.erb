@@ -92,7 +92,7 @@
     <hr class="margin-block separator full-width" style="--border-style: solid">
 
     <menu class="flex flex-column gap margin-none pad">
-      <turbo-frame id="account_users">
+      <turbo-frame id="account_users" role="presentation">
         <%= render partial: "accounts/users/user", collection: @administrators, as: :user %>
 
         <% if @administrators.any? && @page.records.any? %>

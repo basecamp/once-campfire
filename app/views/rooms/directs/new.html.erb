@@ -16,6 +16,7 @@
 
           <%= form.text_field "user_ids_input",
                 autocomplete: "off", autocorrect: "off", "data-1p-ignore": "true", class: "autocomplete__input input flex flex-wrap position-relative",
+                aria: { label: "Type names to ping someone" },
                 data: { autocomplete_target: "input", action: "input->autocomplete#search keydown->autocomplete#didPressKey" } %>
         </div>
       </section>
