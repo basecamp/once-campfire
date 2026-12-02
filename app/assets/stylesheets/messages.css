@@ -586,6 +586,15 @@ img.message__attachment {
     z-index: 1;
   }
 
+  /* A strip along the bottom, so it doesn't cover the file's icon */
+  @media (forced-colors: active) {
+    &::before {
+      background-color: CanvasText;
+      block-size: 0.25em;
+      inset-block: auto 0;
+    }
+  }
+
   > div {
     z-index: 2;
   }

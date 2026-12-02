@@ -64,6 +64,10 @@
 
     filter: var(--hover-filter);
     box-shadow: 0 0 0 var(--hover-size) var(--hover-color);
+
+    @media (forced-colors: active) {
+      outline: 2px solid Highlight;
+    }
   }
 
   .input {

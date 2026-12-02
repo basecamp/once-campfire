@@ -57,6 +57,14 @@
     inline-size: var(--upload-progress, 0%);
     transition: inline-size 200ms linear;
   }
+
+  @media (forced-colors: active) {
+    border: 1px solid CanvasText;
+
+    span {
+      background-color: CanvasText;
+    }
+  }
 }
 
 .import__drop--uploading {
