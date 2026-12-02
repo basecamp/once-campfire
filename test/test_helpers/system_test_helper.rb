@@ -15,8 +15,26 @@ module SystemTestHelper
 
   def join_room(room)
     visit room_url(room)
+    wait_for_sidebar_reload
     wait_for_cable_connection
-    dismiss_pwa_install_prompt
+  end
+
+  # The sidebar reloads once its channel connects, and the reloaded frame subscribes again, which reopens a connection
+  # dropped meanwhile
+  def wait_for_sidebar_reload
+    page.document.synchronize do
+      if sidebar_request_count < 2
+        raise Capybara::ExpectationNotMet, "Expected the sidebar to reload after its channel connected"
+      end
+    end
+
+    assert_selector "turbo-frame#user_sidebar[complete]", visible: false
+  end
+
+  def sidebar_request_count
+    evaluate_script <<~JS
+      performance.getEntriesByType("resource").filter(entry => entry.name.endsWith("/users/me/sidebar")).length
+    JS
   end
 
   def send_message(message)
@@ -48,11 +66,5 @@ module SystemTestHelper
       find(".message__options-btn", visible: false).hover.click
     ensure
       assert_selector ".message__boost-btn", visible: true
-  end
-
-  def dismiss_pwa_install_prompt
-    if page.has_css?("[data-pwa-install-target~='dialog']", visible: :visible, wait: 5)
-      click_on("Close")
-    end
   end
 end

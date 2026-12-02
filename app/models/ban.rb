@@ -7,11 +7,14 @@ class Ban < ApplicationRecord
     exists?(ip_address: ip_address)
   end
 
+  def self.public_address?(ip_address)
+    ip = IPAddr.new(ip_address)
+    !(ip.loopback? || ip.private? || ip.link_local?)
+  end
+
   private
     def ip_address_is_public
-      ip = IPAddr.new(ip_address)
-
-      if ip.loopback? || ip.private? || ip.link_local?
+      unless self.class.public_address?(ip_address)
         errors.add(:ip_address, "cannot be a private or internal IP address")
       end
     rescue IPAddr::InvalidAddressError
