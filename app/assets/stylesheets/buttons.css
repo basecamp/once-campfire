@@ -169,6 +169,23 @@
   }
 }
 
+/* Contrast themes repaint backgrounds but leave images alone, so the reversed icon of a filled button would take the
+   color of the page under it. Fill these buttons with the theme's text color instead. They opt out of forced colors
+   so a backplate doesn't cover their own text, which leaves their border, focus and hover rings to set here. */
+@media (forced-colors: active) {
+  .btn--reversed,
+  .btn--negative,
+  .btn:has(input:checked) {
+    --btn-border-color: CanvasText;
+    --hover-color: Highlight;
+    --outline-color: Highlight;
+
+    background-color: CanvasText;
+    color: Canvas;
+    forced-color-adjust: none;
+  }
+}
+
 .btn--success {
   animation: success 1s ease-out;
 

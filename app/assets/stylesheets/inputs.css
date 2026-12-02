@@ -193,4 +193,27 @@
       transform: translateX(1.2em);
     }
   }
+
+  /* Contrast themes drop backgrounds and shadows, which are all a switch is drawn with: outline the track, paint the
+     knob, and show focus with an outline */
+  @media (forced-colors: active) {
+    border: 1px solid CanvasText;
+
+    &::before {
+      background-color: CanvasText;
+    }
+
+    .switch:focus-within & {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+
+    .switch__input:checked + & {
+      background-color: CanvasText;
+
+      &::before {
+        background-color: Canvas;
+      }
+    }
+  }
 }
