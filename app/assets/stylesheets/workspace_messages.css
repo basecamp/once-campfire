@@ -1,0 +1,363 @@
+/*
+  Slack-style messages, room header and composer for the Pilot West fork.
+
+  Messages are flat, full-width rows: everyone's on the left, with no bubbles. A follow-up
+  from the same person in quick succession drops the avatar and name, and shows its time in
+  the gutter on hover. Hovering a row highlights it and floats its actions at the top right.
+  Like workspace.css, this file loads after upstream's stylesheets and overrides them, so
+  messages.css and composer.css stay untouched.
+*/
+
+:root {
+  --row-hover: oklch(var(--lch-black) / 0.035);
+  --row-gutter: 2.25rem;
+  --row-padding-inline: 1.25rem;
+}
+
+/* Room header */
+.sidebar #nav {
+  @media (min-width: 100ch) {
+    background-color: var(--color-bg);
+    border-block-end: 1px solid var(--color-border-dark);
+    margin-inline-start: 0;
+    padding-block: 0.6rem;
+    padding-inline: var(--row-padding-inline);
+    pointer-events: auto;
+
+    .room--current {
+      --btn-background: transparent;
+      --btn-border-color: transparent;
+      --btn-color: var(--color-text);
+      --btn-padding: 0.2em 0.4em;
+
+      margin-inline-start: 0;
+      min-block-size: 0;
+    }
+
+    .room__contents {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .btn:not(.room--current) {
+      --btn-border-color: transparent;
+    }
+  }
+}
+
+.sidebar .messages {
+  @media (min-width: 100ch) {
+    padding-block-start: var(--navbar-height);
+  }
+}
+
+/* Rows */
+.messages {
+  --message-space: 0;
+
+  padding-block-end: var(--block-space-half);
+  row-gap: 0;
+}
+
+.message,
+.message--me {
+  --content-padding-block: 0;
+  --content-padding-inline: 0;
+
+  column-gap: 0.6rem;
+  grid-auto-columns: unset;
+  grid-template-areas:
+    "sep sep"
+    "avatar body";
+  grid-template-columns: var(--row-gutter) minmax(0, 1fr);
+  padding-block: 0.4rem;
+  padding-inline: var(--row-padding-inline);
+  row-gap: 0;
+
+  @media (any-hover: hover) {
+    &:hover,
+    &:has([open]) {
+      background-color: var(--row-hover);
+    }
+  }
+
+  + .message--threaded {
+    margin-block-start: 0;
+  }
+}
+
+.message--threaded {
+  padding-block: 0.1rem;
+}
+
+.message__avatar {
+  --avatar-border-radius: 0.4rem;
+  --avatar-size: var(--row-gutter);
+
+  align-self: start;
+  box-shadow: none;
+  margin: 0.15rem 0 0;
+
+  .message--me & {
+    margin: 0.15rem 0 0;
+  }
+}
+
+.message__body {
+  max-inline-size: none;
+
+  .message--me & {
+    flex-direction: row;
+    justify-self: stretch;
+  }
+}
+
+.message__body-content {
+  --message-background: transparent;
+
+  border-radius: 0;
+  flex: 1;
+  inline-size: auto;
+  line-height: 1.45;
+  margin-block-end: 0;
+  min-inline-size: 0;
+  padding: 0;
+
+  .message--me & {
+    text-align: start;
+  }
+}
+
+/* Name and time */
+.message__meta,
+.message--me .message__meta {
+  flex-direction: row;
+  justify-content: start;
+  justify-self: stretch;
+  padding-inline: 0;
+}
+
+.message__meta .message__heading,
+.message--me .message__meta .message__heading {
+  column-gap: 0.5em;
+  flex-direction: row;
+  justify-content: start;
+}
+
+.message__author {
+  font-size: 0.95rem;
+}
+
+.message__permalink {
+  font-size: 0.75rem;
+  opacity: 0.6;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* Follow-ups show their time in the gutter, on hover */
+.message--threaded .message__permalink {
+  inline-size: calc(var(--row-gutter) + 0.6rem);
+  inset-inline-start: calc((var(--row-gutter) + 0.6rem) * -1);
+  line-height: 1.45rem;
+  opacity: 0;
+  position: absolute;
+  text-align: center;
+
+  .message--threaded:hover & {
+    opacity: 0.6;
+  }
+}
+
+/* Actions float at the top right of the row */
+@media (min-width: 100ch) {
+  .message__meta .message__actions,
+  .message--me .message__meta .message__actions {
+    background-color: var(--color-bg);
+    border: 1px solid var(--color-border-dark);
+    border-radius: 0.5rem;
+    box-shadow: 0 1px 3px oklch(var(--lch-black) / 0.08);
+    inset: -1.1rem 0 auto auto;
+    opacity: 0;
+    padding: 0.1rem;
+    pointer-events: none;
+    transform: none;
+    transition: opacity 100ms ease-in-out;
+
+    .message:hover &,
+    .message:has([open]) &,
+    &:focus-within {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .btn {
+      --btn-size: 2rem;
+    }
+
+    :is(.message__options-btn, .reaction-picker__btn) {
+      opacity: 1;
+      transition: none;
+    }
+
+    /* Menus open towards the message, not off the right edge */
+    .message__actions-menu {
+      inset-inline: auto 0;
+      transform: none;
+
+      &::before,
+      &::after {
+        inset-inline-start: auto;
+        inset-inline-end: 0.6rem;
+        transform: none;
+      }
+    }
+  }
+}
+
+/* Reactions sit just under the text */
+.message .boosts:has(.reaction) {
+  margin-block-start: 0.3rem;
+}
+
+/* Paragraphs and lists in longer messages get room to breathe */
+.message__body-content .lexxy-content {
+  > :is(p, ul, ol, blockquote, pre) + :is(p, ul, ol, blockquote, pre) {
+    margin-block-start: 0.5em;
+  }
+}
+
+/* Mentions of you are highlighted across the row */
+.message--mentioned {
+  background-color: oklch(85% 0.12 85 / 0.18);
+  box-shadow: inset 3px 0 0 oklch(78% 0.15 80);
+
+  .message__body-content {
+    --message-background: transparent;
+
+    animation: none;
+  }
+}
+
+/* Emoji-only messages */
+.message--emoji:not(:has(.composer--edit)) .message__body-content,
+.message--me.message--emoji:not(:has(.composer--edit)) .message__body-content {
+  padding: 0;
+  text-align: start;
+  text-shadow: none;
+
+  .lexxy-content {
+    font-size: 2em;
+  }
+}
+
+/* Attachments */
+.message__body-content:has(.message__attachment) {
+  padding: 0;
+
+  .message__meta {
+    padding: 0;
+  }
+}
+
+/* Images and videos line up with the text, as in Slack. Upstream centres them in a wrapper,
+   and Lexxy centres inline attachments, which only looked right inside fitted bubbles. */
+.message__body-content {
+  .center:has(.message__attachment) {
+    margin-inline: 0;
+  }
+
+  .lexxy-content {
+    p:has(.attachment) {
+      text-align: start;
+    }
+
+    .attachment,
+    .attachment--preview :is(img, video),
+    :is(img, video) {
+      margin-inline: 0;
+    }
+  }
+}
+
+.message__attachment,
+.message:not(.message--threaded) .message__attachment {
+  border-radius: 0.5rem;
+  margin-block-start: 0.3rem;
+  max-inline-size: min(100%, 28rem);
+}
+
+/* Day separators */
+.message__day-separator {
+  margin-block: 0.75rem 0.25rem;
+  text-transform: none;
+
+  time,
+  span {
+    background-color: var(--color-bg);
+    border: 1px solid var(--color-border-dark);
+    font-weight: 600;
+    padding: 0.25em 1.1em;
+  }
+
+  &::after,
+  &::before {
+    border-top-width: 1px;
+    border-top-color: var(--color-border-dark);
+  }
+}
+
+/* Composer */
+.sidebar .composer {
+  padding-block: 0 var(--block-space);
+  padding-inline: var(--row-padding-inline);
+}
+
+.composer__input.input {
+  --input-border-radius: 0.6rem;
+
+  border: 1px solid var(--color-border-darker);
+  box-shadow: none;
+
+  &:focus-within {
+    border-color: oklch(var(--lch-black) / 0.45);
+  }
+}
+
+.composer__input-hint {
+  display: none;
+}
+
+@media (min-width: 100ch) and (any-hover: hover) and (pointer: fine) {
+  /* The formatting toolbar is always shown above the text, as in Slack. Showing it this way,
+     rather than through the composer's toolbar toggle, keeps Enter sending the message. */
+  .composer__rich-text-btn {
+    display: none;
+  }
+
+  #composer lexxy-editor.input {
+    display: flex;
+    flex-direction: column;
+
+    lexxy-toolbar {
+      border-block-end: 1px solid var(--color-border-dark);
+      display: flex;
+      margin-block-end: 0.4rem;
+      margin-inline: -0.4rem;
+      order: -1;
+      padding-block-end: 0.3rem;
+      padding-inline: 0.2rem;
+
+      [data-dropdown-panel] {
+        inset-block-start: auto;
+        inset-block-end: 100%;
+      }
+    }
+
+    .lexxy-editor__content {
+      order: 0;
+    }
+  }
+}

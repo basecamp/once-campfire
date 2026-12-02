@@ -52,6 +52,10 @@ module RoomsHelper
       id: "composer", class: "margin-block flex-item-grow contain", data: composer_data_options(room), &
   end
 
+  def composer_placeholder(room)
+    "Message #{"#" unless room.direct?}#{room_display_name(room)}"
+  end
+
   def room_display_name(room, for_user: Current.user)
     if room.direct?
       room.users.without(for_user).pluck(:name).to_sentence.presence || for_user&.name
