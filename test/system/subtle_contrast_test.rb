@@ -38,6 +38,11 @@ class SubtleContrastTest < ApplicationSystemTestCase
         return contrast(color.map((v, i) => v * alpha + back[i] * (1 - alpha)), back)
       },
       knob: track => contrast(background(track, "::before"), background(track)),
+      hoveredKnob: track => {
+        const brightness = parseFloat((getComputedStyle(track).filter.match(/brightness\\(([\\d.]+)\\)/) || [ 0, 1 ])[1])
+        const lit = color => color.map(v => Math.min(255, v * brightness))
+        return contrast(lit(background(track, "::before")), lit(background(track)))
+      },
       track: track => contrast(background(track), background(track.closest(".switch").parentElement)),
       onOff: track => contrast(background(track), rgb(getComputedStyle(document.documentElement).getPropertyValue("--color-text"))),
       focusedBorder: field => {
@@ -76,6 +81,9 @@ class SubtleContrastTest < ApplicationSystemTestCase
         check.(:text, find(".version-badge"), text_minimum, "version number")
         switch = find(".switch__input:not(:checked) + .switch__btn")
         check.(:knob, switch, knob_minimum, "switch knob on its track")
+        hover_without_a_mouse switch
+        check.(:hoveredKnob, switch, 3, "switch knob on its track, hovered")
+        page.driver.browser.action.move_to_location(0, 0).perform
         check.(:track, switch, 3, "switch track on its panel")
         check.(:onOff, switch, 3, "switch off against on")
 
@@ -89,6 +97,21 @@ class SubtleContrastTest < ApplicationSystemTestCase
   end
 
   private
+    # Headless Chrome reports no pointer that can hover, so `@media (any-hover: hover)` rules never apply here, and CDP
+    # can't emulate one. Open those rules to every device, then hover for real.
+    def hover_without_a_mouse(element)
+      page.execute_script(<<~JS)
+        const open = rules => {
+          for (const rule of rules) {
+            if (rule.media && rule.media.mediaText.includes("any-hover")) rule.media.mediaText = "all"
+            if (rule.cssRules) open(rule.cssRules)
+          }
+        }
+        for (const sheet of document.styleSheets) open(sheet.cssRules)
+      JS
+      element.hover
+    end
+
     def emulate(scheme, contrast)
       page.driver.browser.execute_cdp "Emulation.setEmulatedMedia", features: [
         { name: "prefers-color-scheme", value: scheme }, { name: "prefers-contrast", value: contrast } ]
