@@ -238,3 +238,22 @@ body.sidebar {
     content: "@";
   }
 }
+
+/* Dark mode uses a deep gray rather than upstream's pure black, close to Slack's dark theme.
+   The grays used for borders, highlights and message backgrounds step up with it so they
+   still stand out from the background. */
+:root {
+  @media (prefers-color-scheme: dark) {
+    --lch-white: 21% 0.008 265;
+    --lch-gray: 27% 0.008 265;
+    --lch-gray-dark: 32% 0.008 265;
+    --lch-gray-darker: 46% 0.008 265;
+    --lch-sidebar: 18% 0.008 265;
+  }
+}
+
+.sidebar #sidebar {
+  @media (prefers-color-scheme: dark) and (min-width: 100ch) {
+    background-color: oklch(var(--lch-sidebar));
+  }
+}
