@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_01_150000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_02_210000) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "custom_styles"
@@ -125,6 +125,8 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_150000) do
     t.string "type", null: false
     t.datetime "updated_at", null: false
     t.integer "messages_count", default: 0, null: false
+    t.string "guest_join_code"
+    t.index ["guest_join_code"], name: "index_rooms_on_guest_join_code", unique: true
   end
 
   create_table "searches", force: :cascade do |t|
@@ -184,4 +186,3 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_01_150000) do
   # Note that virtual tables may not work with other database engines. Be careful if changing database.
   create_virtual_table "message_search_index", "fts5", ["body", "tokenize=porter"]
 end
-

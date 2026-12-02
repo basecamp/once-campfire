@@ -1,0 +1,36 @@
+<section class="guest-invitation margin-block pad fill-shade border-radius flex flex-column gap">
+  <div>
+    <strong>Invite guests</strong>
+    <p class="txt-small margin-none">People who join through this link are guests. They can only see this room and the people in it.</p>
+  </div>
+
+  <% if room.guest_invitable? %>
+    <% url = guest_join_url(room.guest_join_code) %>
+
+    <label class="flex align-center gap input input--actor fill-white">
+      <%= image_tag "person-add.svg", aria: { hidden: "true" }, size: 20, class: "colorize--black" %>
+      <input type="text" class="input" id="guest_invite_url" value="<%= url %>" aria-label="Guest invite link" readonly>
+    </label>
+
+    <div class="flex align-center justify-center gap">
+      <%= button_to_copy_to_clipboard(url) do %>
+        <span class="for-screen-reader">Copy guest invite link</span>
+        <%= image_tag "copy-paste.svg", aria: { hidden: "true" }, size: 20, class: "colorize--black" %>
+      <% end %>
+
+      <%= button_to room_guest_invitation_path(room), class: "btn btn--regenerate", title: "Replace the link", form: { data: { turbo_confirm: "Replace this link? The current one will stop working." } } do %>
+        <%= image_tag "refresh.svg", aria: { hidden: "true" }, size: 20, class: "colorize--black" %>
+        <span class="for-screen-reader">Replace guest invite link</span>
+      <% end %>
+
+      <%= button_to room_guest_invitation_path(room), method: :delete, class: "btn btn--negative txt-small", form: { data: { turbo_confirm: "Turn off guest invites? The link will stop working. Guests who already joined keep their access." } } do %>
+        Turn off
+      <% end %>
+    </div>
+  <% else %>
+    <%= button_to room_guest_invitation_path(room), class: "btn center" do %>
+      <%= image_tag "person-add.svg", aria: { hidden: "true" }, size: 20, class: "colorize--black" %>
+      Create guest invite link
+    <% end %>
+  <% end %>
+</section>

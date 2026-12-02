@@ -9,7 +9,7 @@
     <section class="sidebar-section" aria-labelledby="sidebar_rooms_heading">
       <div class="sidebar-section__header">
         <h2 id="sidebar_rooms_heading" class="sidebar-section__title">Rooms</h2>
-        <% if Current.user.administrator? || !Current.account.settings.restrict_room_creation_to_administrators? %>
+        <% if Current.user.can_create_rooms? %>
           <%= link_to new_rooms_open_path, class: "btn sidebar-section__add", title: "New room" do %>
             <%= image_tag "add.svg", size: 16, aria: { hidden: "true" }, class: "colorize--black" %>
             <span class="for-screen-reader">New room</span>
@@ -58,9 +58,11 @@
       <span class="for-screen-reader">My Settings</span>
     <% end %>
 
-    <%= link_to edit_account_path, class: "btn align-center gap txt-reversed sidebar__tool" do %>
-      <%= image_tag "settings.svg", size: 20, aria: { hidden: "true" }, style: "view-transition-name: account-settings" %>
-      <span class="for-screen-reader">Account Settings</span>
+    <% unless Current.user.guest? %>
+      <%= link_to edit_account_path, class: "btn align-center gap txt-reversed sidebar__tool" do %>
+        <%= image_tag "settings.svg", size: 20, aria: { hidden: "true" }, style: "view-transition-name: account-settings" %>
+        <span class="for-screen-reader">Account Settings</span>
+      <% end %>
     <% end %>
   </div>
 <% end %>

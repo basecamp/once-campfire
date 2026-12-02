@@ -1,4 +1,6 @@
 <%= render layout: "rooms/layouts/edit", locals: { room: @room } do %>
   <%= render "rooms/closeds/form", 
         room: @room, selected_users: @selected_users, unselected_users: @unselected_users, type_change_path: edit_rooms_open_path(@room) %>
+
+  <%= render "rooms/closeds/guest_invitation", room: @room if Current.user.can_administer?(@room) %>
 <% end %>

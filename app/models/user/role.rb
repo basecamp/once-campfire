@@ -2,7 +2,7 @@ module User::Role
   extend ActiveSupport::Concern
 
   included do
-    enum :role, %i[ member administrator bot ]
+    enum :role, %i[ member administrator bot guest ]
   end
 
   def can_administer?(record = nil)

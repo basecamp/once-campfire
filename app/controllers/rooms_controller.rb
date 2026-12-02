@@ -42,9 +42,7 @@ class RoomsController < ApplicationController
     end
 
     def ensure_permission_to_create_rooms
-      if Current.account.settings.restrict_room_creation_to_administrators? && !Current.user.administrator?
-        head :forbidden
-      end
+      head :forbidden unless Current.user.can_create_rooms?
     end
 
     def find_messages

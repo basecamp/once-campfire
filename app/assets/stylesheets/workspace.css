@@ -215,3 +215,10 @@ body.sidebar {
     opacity: 1;
   }
 }
+
+/* Guests, as staff see them in member lists */
+.guest-badge {
+  font-weight: 400;
+  margin-inline-start: 0.4em;
+  opacity: 0.6;
+}

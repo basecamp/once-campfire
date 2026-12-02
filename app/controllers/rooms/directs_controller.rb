@@ -16,7 +16,7 @@ class Rooms::DirectsController < RoomsController
 
   private
     def selected_users
-      User.where(id: selected_users_ids.including(Current.user.id))
+      User.where(id: Current.user.reachable_users.where(id: selected_users_ids).ids.including(Current.user.id))
     end
 
     def selected_users_ids

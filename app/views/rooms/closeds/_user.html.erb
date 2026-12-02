@@ -4,7 +4,7 @@
   </figure>
 
   <div class="min-width">
-    <div class="overflow-ellipsis fill-shade"><strong><%= user.name %></strong></div>
+    <div class="overflow-ellipsis fill-shade"><strong><%= user.name %></strong><%= tag.span "Guest", class: "guest-badge txt-small" if user.guest? %></div>
   </div>
 
   <hr class="separator" aria-hidden="true">

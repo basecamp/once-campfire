@@ -4,13 +4,13 @@
   </figure>
 
   <div class="min-width">
-    <div class="overflow-ellipsis fill-shade"><strong><%= user.name %></strong></div>
+    <div class="overflow-ellipsis fill-shade"><strong><%= user.name %></strong><%= tag.span "Guest", class: "guest-badge txt-small" if user.guest? %></div>
   </div>
 
   <hr class="separator" aria-hidden="true">
 
   <% if Current.user.can_administer? && user.active? %>
-    <% unless user.bot? %>
+    <% unless user.bot? || user.guest? %>
       <%= form_with model: user, url: account_user_path(user), data: { controller: "form" }, method: :patch do | form | %>
         <label class="btn txt-small flex-item-no-shrink" for="<%= dom_id(user, :role) %>">
           <span class="for-screen-reader">Role: <%= user.administrator? ? "Administrator" : "Member" %></span>

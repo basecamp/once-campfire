@@ -1,5 +1,5 @@
 class User < ApplicationRecord
-  include Avatar, Bannable, Bot, Mentionable, Role, Transferable
+  include Avatar, Bannable, Bot, Guest, Mentionable, Role, Transferable
 
   has_many :memberships, dependent: :delete_all
   has_many :rooms, through: :memberships
@@ -24,7 +24,7 @@ class User < ApplicationRecord
   has_secure_password validations: false, reset_token: { expires_in: PASSWORD_RESET_TOKEN_EXPIRES_IN }
   validate :password_challenge_matches, if: :will_save_change_to_credentials?, unless: -> { password_challenge.nil? }
 
-  after_create_commit :grant_membership_to_open_rooms
+  after_create_commit :grant_membership_to_open_rooms, unless: :guest?
   after_update :sign_out_all_sessions, if: :saved_change_to_password_digest?
 
   scope :ordered, -> { order("LOWER(name)") }

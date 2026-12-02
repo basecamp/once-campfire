@@ -1,4 +1,5 @@
 class Accounts::UsersController < ApplicationController
+  before_action :ensure_not_guest
   before_action :ensure_can_administer, :set_user, only: %i[ update destroy ]
 
   def index

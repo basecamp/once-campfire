@@ -31,6 +31,14 @@ Two consequences follow:
 
 Slack-style reactions reuse upstream's `boosts` table without a schema change. `Message::Reactions` groups a message's boosts by content into reactions, counts distinct boosters and toggles a user's boost. `Messages::BoostTogglesController` serves the pills and the picker. Any change to a message's boosts, including those made by bots through the API, re-renders and broadcasts that message's whole reactions container, because one boost can change a count or remove a pill. The emoji offered in the picker are `EmojiHelper::REACTIONS`.
 
+## Guests
+
+Clients join as guests through a closed room's guest invite link (`/invite/<code>`), which anyone who can administer the room turns on, replaces or turns off from the room's settings. A guest belongs only to the rooms they're given. They aren't added to open rooms, either when they sign up or when a room is later opened to everyone. They see, mention and message only the people they share a room with, and they can't create rooms, open room or account settings, or see the account join link. Staff see guests like anyone else and can message them directly. To give an existing guest another room, add them in that room's member list, where they carry a "Guest" label. Making a guest a member adds them to the open rooms.
+
+Guest is a fourth value of upstream's `role` enum, so it needed no migration. The invite code is a nullable `rooms.guest_join_code` column. The rule to keep in mind is that anything listing or looking up people for the current user must go through `User#reachable_users`, which returns everyone for staff and only roommates for guests. The sidebar, autocomplete, profiles and direct messages already use it, so a new feature that lists people needs it too. Pages that list the whole account use `ensure_not_guest`. `test/controllers/guest_access_test.rb` covers what a guest can reach, and it's the place to add a case for any new page that shows people.
+
+One Rails behaviour cost time here: Rails keeps only one commit callback per method name, so `after_update_commit :some_method` silently replaces an `after_create_commit :some_method` declared elsewhere. `User::Guest` uses a lambda for this reason.
+
 ## Styling without editing upstream CSS
 
 The layout links every stylesheet, in alphabetical order. The fork's styles live in two new files: `workspace.css` (the left sidebar and its layout), which loads last and overrides upstream's layout, and `reactions.css`. Prefer adding overrides there to editing upstream's stylesheets, since that keeps merges simple.
@@ -43,6 +51,7 @@ The layout links stylesheets through `StylesheetsHelper#app_stylesheet_paths` ra
 
 - Sidebar: `app/views/users/sidebars/show.html.erb` and the row partials in `app/views/users/sidebars/rooms/`.
 - Reactions: `app/views/messages/_actions.html.erb` (the quick reactions moved into the picker), `app/views/messages/boosts/_boosts.html.erb`, `app/controllers/messages/boosts_controller.rb` and its bot subclass, `app/helpers/emoji_helper.rb`, `app/models/message.rb` (one `include`) and `config/routes.rb` (one line).
+- Guests: `app/models/user.rb`, `user/role.rb`, `rooms/open.rb` and `rooms/closed.rb`; the accounts, rooms, directs, autocomplete, sidebar and users controllers; `users/new.html.erb` (the form's URL); the account page and its user row; the closed room's settings and user row; and the room nav and welcome invitation partials.
 - `app/views/layouts/application.html.erb` (the stylesheet tag) and `MessagesHelper` (the actions cache key).
 - The fork deleted `messages/boosts/_boost.html.erb` and `boost_delete_controller.js`. If upstream changes them, port the change to the reaction partials instead.
 - Tests that select on sidebar or boost markup, and the system test helper.

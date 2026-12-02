@@ -33,6 +33,9 @@ Rails.application.routes.draw do
   get "join/:join_code", to: "users#new", as: :join
   post "join/:join_code", to: "users#create"
 
+  get "invite/:guest_join_code", to: "guests#new", as: :guest_join
+  post "invite/:guest_join_code", to: "guests#create"
+
   resources :qr_code, only: :show
 
   resources :users, only: :show do
@@ -74,6 +77,7 @@ Rails.application.routes.draw do
     scope module: "rooms" do
       resource :refresh, only: :show
       resource :involvement, only: %i[ show update ]
+      resource :guest_invitation, only: %i[ create destroy ]
     end
 
     get "@:message_id", to: "rooms#show", as: :at_message

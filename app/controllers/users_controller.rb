@@ -21,7 +21,7 @@ class UsersController < ApplicationController
 
   private
     def set_user
-      @user = User.find(params[:id])
+      @user = Current.user.reachable_users.find(params[:id])
     end
 
     def verify_join_code

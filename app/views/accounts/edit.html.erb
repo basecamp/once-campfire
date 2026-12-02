@@ -108,6 +108,12 @@
         <%= render partial: "accounts/users/user", collection: @page.records, as: :user %>
         <%= render "accounts/users/next_page_container", page: @page.next_param unless @page.last? %>
       </turbo-frame>
+
+      <% if @guests.any? %>
+        <hr class="separator full-width" style="--border-style: solid">
+        <strong class="txt-small txt-align-start">Guests</strong>
+        <%= render partial: "accounts/users/user", collection: @guests, as: :user %>
+      <% end %>
     </menu>
   </div>
 </section>

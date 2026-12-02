@@ -1,4 +1,4 @@
-<% if @room == Room.original && !@room.messages.paged? %>
+<% if @room == Room.original && !@room.messages.paged? && !Current.user.guest? %>
   <div id="system_welcome" class="message message--formatted txt-align-center center">
     <div class="message__body center">
       <div class="message__body-content position-relative">

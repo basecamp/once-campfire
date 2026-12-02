@@ -1,10 +1,12 @@
 class AccountsController < ApplicationController
+  before_action :ensure_not_guest
   before_action :ensure_can_administer, only: :update
   before_action :set_account
 
   def edit
     users = User.visible_to(Current.user).ordered
     @administrators = users.administrator
+    @guests = users.guest
     set_page_and_extract_portion_from users.member, per_page: 500
   end
 
