@@ -1,24 +1,23 @@
 #!/usr/bin/env ruby
 
-require "json"
 require "yaml"
 
 class ProcessMonitor
-  SIGNALS = %w[ INT TERM CLD ]
+  SIGNALS = %w[ INT TERM ]
 
   # The other processes use these, so they stop only once the others have exited
   SERVICES = %w[ redis ]
 
   def initialize(procfile)
     @procs = process_list(procfile)
-    @services, @apps = @procs.partition { |process| SERVICES.include?(process.name) }
+    @services, @apps = @procs.partition { SERVICES.include?(it.name) }
     handle_signals
 
     @procs.each &:start
-    @apps.each &:wait
+    wait_until_exited @apps
 
     @services.each &:terminate
-    @services.each &:wait
+    wait_until_exited @services
   end
 
   private
@@ -30,6 +29,22 @@ class ProcessMonitor
     def handle_signals
       SIGNALS.each do |signal|
         Signal.trap(signal) { stop }
+      end
+
+      # A SIGCHLD ignored by whatever started this one would have the kernel reap the children, unseen by the wait
+      Signal.trap("CLD", "SYSTEM_DEFAULT")
+    end
+
+    # In a container this is PID 1, which also adopts orphans. Waiting for any child reaps them
+    # too, and only the exit of one of the processes stops the others.
+    def wait_until_exited(processes)
+      until processes.all?(&:exited?)
+        pid = Process.wait
+
+        if process = @procs.find { it.pid == pid }
+          process.mark_exited
+          stop
+        end
       end
     end
 
@@ -43,7 +58,7 @@ class ProcessMonitor
 end
 
 class MonitoredProcess
-  attr_reader :name
+  attr_reader :name, :pid
 
   def initialize(name, cmd)
     @name, @cmd = name, cmd
@@ -54,16 +69,17 @@ class MonitoredProcess
     @pid = Process.spawn(@cmd, pgroup: true)
   end
 
-  def wait
-    Process.wait @pid
-  rescue Errno::ECHILD
-    nil
+  def mark_exited
+    @exited = true
   end
 
+  def exited?
+    @exited
+  end
+
+  # Once reaped, its pid may already belong to another process
   def terminate
-    Process.kill "TERM", @pid
-  rescue Errno::ESRCH
-    nil
+    Process.kill "TERM", @pid unless exited?
   end
 end
 
