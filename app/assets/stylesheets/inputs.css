@@ -162,7 +162,7 @@
 }
 
 .switch__btn {
-  background-color: var(--color-border-darker);
+  background-color: var(--color-switch-track);
   border-radius: 2em;
   cursor: pointer;
   inset: 0;

@@ -252,9 +252,13 @@
   color: var(--color-text);
   font-size: 0.8rem;
   font-weight: 400;
-  opacity: 0.5;
+  opacity: 0.6;
   text-decoration: none;
   white-space: nowrap;
+
+  @media (prefers-contrast: more) {
+    opacity: 0.85;
+  }
 }
 
 .message__body {
