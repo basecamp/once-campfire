@@ -139,7 +139,7 @@ GEM
   specs:
     action_text-trix (2.1.19)
       railties
-    addressable (2.9.2)
+    addressable (2.10.0)
       public_suffix (>= 2.0.2, < 8.0)
     ast (2.4.3)
     base64 (0.3.0)
@@ -188,6 +188,7 @@ GEM
     globalid (1.4.0)
       activesupport (>= 6.1)
     hashdiff (1.2.0)
+    herb (0.11.0)
     herb (0.11.0-aarch64-linux-gnu)
     herb (0.11.0-arm64-darwin)
     herb (0.11.0-x86_64-darwin)
@@ -232,6 +233,7 @@ GEM
     mini_magick (5.3.1)
       logger
     mini_mime (1.1.5)
+    mini_portile2 (2.8.9)
     minitest (6.0.6)
       drb (~> 2.0)
       prism (~> 1.5)
@@ -251,6 +253,9 @@ GEM
     net-smtp (0.5.2)
       net-protocol
     nio4r (2.7.5)
+    nokogiri (1.19.5)
+      mini_portile2 (~> 2.8.2)
+      racc (~> 1.4)
     nokogiri (1.19.5-aarch64-linux-gnu)
       racc (~> 1.4)
     nokogiri (1.19.5-arm64-darwin)
@@ -275,7 +280,7 @@ GEM
     psych (5.5.0)
       date
       stringio
-    public_suffix (6.0.2)
+    public_suffix (7.1.0)
     puma (8.0.5)
       nio4r (~> 2.0)
     racc (1.8.1)
@@ -391,6 +396,8 @@ GEM
       rack-protection (= 4.2.2)
       rack-session (>= 2.0.0, < 3)
       tilt (~> 2.0)
+    sqlite3 (2.10.2)
+      mini_portile2 (~> 2.8.0)
     sqlite3 (2.10.2-aarch64-linux-gnu)
     sqlite3 (2.10.2-arm64-darwin)
     sqlite3 (2.10.2-x86_64-darwin)
@@ -399,6 +406,7 @@ GEM
       railties (>= 6.0.0)
     stringio (3.2.0)
     thor (1.5.0)
+    thruster (0.1.27)
     thruster (0.1.27-aarch64-linux)
     thruster (0.1.27-arm64-darwin)
     thruster (0.1.27-x86_64-darwin)
