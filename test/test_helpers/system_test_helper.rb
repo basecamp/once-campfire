@@ -6,7 +6,7 @@ module SystemTestHelper
     fill_in "password", with: password
 
     click_on "log_in"
-    assert_selector "a.btn", text: "Designers"
+    assert_selector "#shared_rooms a", text: "Designers"
   end
 
   def wait_for_cable_connection
@@ -53,11 +53,11 @@ module SystemTestHelper
   end
 
   def assert_room_read(room)
-    assert_selector ".rooms a", class: "!unread", text: "#{room.name}", wait: 5
+    assert_selector "#shared_rooms a", class: "!unread", text: "#{room.name}", wait: 5
   end
 
   def assert_room_unread(room)
-    assert_selector ".rooms a", class: "unread", text: "#{room.name}", wait: 5
+    assert_selector "#shared_rooms a", class: "unread", text: "#{room.name}", wait: 5
   end
 
   def reveal_message_actions

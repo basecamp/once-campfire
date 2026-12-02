@@ -1,5 +1,7 @@
 <%= link_to_room room,
-      id: dom_id(room, :list), data: { sorted_list_name: room.name },
-      style: "--column-gap: 0.5em", class: [ "align-center gap room btn txt-nowrap", "unread": local_assigns[:unread] ] do %>
-  <span class="overflow-ellipsis"><%= room.name %></span>
+      id: dom_id(room, :list), data: { sorted_list_name: room.name, active_room_target: "room" },
+      class: [ "sidebar-item", "unread": local_assigns[:unread] ] do %>
+  <span class="sidebar-item__icon" aria-hidden="true"><%= room.closed? ? "🔒" : "#" %></span>
+  <span class="sidebar-item__name overflow-ellipsis"><%= room.name %></span>
+  <span class="sidebar-item__badge" aria-hidden="true"></span>
 <% end %>

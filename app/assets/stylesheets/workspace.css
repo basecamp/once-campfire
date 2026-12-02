@@ -1,0 +1,217 @@
+/*
+  Slack-style workspace layout for the Pilot West fork.
+
+  The sidebar sits on the left on wide screens, with rooms listed above direct messages.
+  This file loads after upstream's stylesheets (they're linked alphabetically), so it
+  overrides their layout here instead of editing them, which keeps upstream merges simple.
+*/
+
+/* Layout */
+body.sidebar {
+  @media (min-width: 100ch) {
+    --sidebar-width: clamp(15rem, 20vw, 19rem);
+
+    grid-template-areas:
+      "sidebar nav"
+      "sidebar main";
+    grid-template-columns: var(--sidebar-width) 1fr;
+  }
+}
+
+.sidebar {
+  #nav {
+    inset-inline-end: 0;
+    inset-inline-start: var(--sidebar-width);
+  }
+
+  #main-content {
+    @media (min-width: 100ch) {
+      border-inline: 0;
+      margin-inline: 0;
+    }
+  }
+
+  #app-logo {
+    display: none;
+  }
+
+  #sidebar {
+    @media (min-width: 100ch) {
+      background-color: var(--color-message-bg);
+      border-inline-end: 1px solid var(--color-border-dark);
+    }
+
+    @media (max-width: 100ch) {
+      background-color: var(--color-bg);
+    }
+  }
+}
+
+.sidebar__container {
+  padding-block-start: var(--block-space-half);
+
+  @media (max-width: 100ch) {
+    padding-block-start: calc(var(--btn-size) + var(--block-space) * 1.5);
+  }
+}
+
+.sidebar__tools {
+  @media (min-width: 100ch) {
+    inset-inline: 0 auto;
+  }
+}
+
+/* Sections */
+.sidebar-section {
+  padding-block: var(--block-space-half);
+  padding-inline: calc(var(--inline-space) * 0.75);
+}
+
+.sidebar-section__header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-block-end: 0.2em;
+  padding-inline: 0.6em 0.2em;
+}
+
+.sidebar-section__title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin: 0;
+  opacity: 0.7;
+}
+
+.btn.sidebar-section__add {
+  --btn-background: transparent;
+  --btn-border-color: transparent;
+  --btn-padding: 0.3em;
+
+  opacity: 0.6;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+
+  img {
+    inline-size: 1em;
+  }
+}
+
+.sidebar-section__list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+
+  form {
+    display: contents;
+  }
+}
+
+/* Rows */
+.sidebar-item {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 0.4em;
+  color: var(--color-text);
+  cursor: pointer;
+  display: flex;
+  font-size: 0.95rem;
+  font-weight: 400;
+  gap: 0.6em;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 0.3em 0.6em;
+  text-align: start;
+  text-decoration: none;
+
+  @media (any-hover: hover) {
+    &:hover {
+      background-color: var(--color-border-dark);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: -2px;
+  }
+
+  &.unread {
+    font-weight: 700;
+  }
+}
+
+.sidebar-item__icon {
+  flex-shrink: 0;
+  font-size: 0.9em;
+  inline-size: 1.25em;
+  opacity: 0.6;
+  text-align: center;
+
+  .unread & {
+    opacity: 1;
+  }
+}
+
+.sidebar-item__avatar {
+  --avatar-size: 1.25rem;
+  --avatar-border-radius: 0.3em;
+
+  flex-shrink: 0;
+}
+
+.sidebar-item__avatar--group {
+  align-items: center;
+  background-color: var(--color-border-darker);
+  border-radius: 0.3em;
+  block-size: 1.25rem;
+  display: inline-flex;
+  font-size: 0.7rem;
+  font-weight: 700;
+  inline-size: 1.25rem;
+  justify-content: center;
+}
+
+.sidebar-item__name {
+  flex: 1;
+  min-inline-size: 0;
+  white-space: nowrap;
+}
+
+.sidebar-item__badge {
+  display: none;
+
+  .unread & {
+    --size: 0.5em;
+
+    background-color: currentColor;
+    block-size: var(--size);
+    border-radius: 50%;
+    display: block;
+    flex-shrink: 0;
+    inline-size: var(--size);
+  }
+}
+
+.sidebar-item--placeholder {
+  opacity: 0.55;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+}
+
+.sidebar-item--active {
+  &,
+  &:hover {
+    background-color: var(--color-link);
+    color: var(--color-text-reversed);
+  }
+
+  .sidebar-item__icon {
+    opacity: 1;
+  }
+}

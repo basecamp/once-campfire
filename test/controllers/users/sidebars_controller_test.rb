@@ -13,6 +13,28 @@ class Users::SidebarsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "rooms are listed above direct messages" do
+    get user_sidebar_url
+
+    sections = css_select(".sidebar-section")
+    assert_equal [ "Rooms", "Direct messages" ], sections.map { it.at_css(".sidebar-section__title").text }
+
+    users(:david).rooms.without_directs.each do |room|
+      assert_select sections.first, "##{dom_id(room, :list)}.sidebar-item[data-active-room-target=room]", text: /#{room.name}/
+    end
+
+    users(:david).rooms.directs.each do |room|
+      assert_select sections[1], "##{dom_id(room, :list)}.sidebar-item[data-active-room-target=room]"
+    end
+  end
+
+  test "direct messages name everyone else in them" do
+    get user_sidebar_url
+
+    room = rooms(:david_and_jason)
+    assert_select "##{dom_id(room, :list)} .sidebar-item__name", text: /#{users(:jason).name}/
+  end
+
   test "unread directs" do
     rooms(:david_and_jason).messages.create! client_message_id: 999, body: "Hello", creator: users(:jason)
 

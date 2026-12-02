@@ -3,45 +3,48 @@
   <%= turbo_stream_from Current.user, :rooms %>
 
   <div class="sidebar__container overflow-y overflow-hide-scrollbar"
-      data-controller="badge-dot"
+      data-controller="badge-dot active-room"
       data-badge-dot-unread-class="unread"
-      data-action="rooms-list:unread@window->badge-dot#update rooms-list:read@window->badge-dot#update turbo:submit-start->turbo-frame#unpermanize">
-    <turbo-frame id="direct_rooms_control" target="_top">
-      <div class="directs gap overflow-x overflow-hide-scrollbar">
-        <%= link_to new_rooms_direct_path, class: "direct direct__new", data: { turbo_frame: "_self" } do %>
-          <span class="avatar avatar--icon">
-            <%= image_tag "messages-add.svg", size: 20, aria: { hidden: "true" }, class: "colorize--black" %>
-          </span>
-
-          <span class="direct__author flex max-width min-width border-radius pad-inline-half">
-            <span class="for-screen-reader">New</span>
-            <span class="txt-small overflow-clip">Ping</span>
-          </span>
+      data-action="rooms-list:unread@window->badge-dot#update rooms-list:read@window->badge-dot#update turbo:submit-start->turbo-frame#unpermanize turbo:load@document->active-room#highlight">
+    <section class="sidebar-section" aria-labelledby="sidebar_rooms_heading">
+      <div class="sidebar-section__header">
+        <h2 id="sidebar_rooms_heading" class="sidebar-section__title">Rooms</h2>
+        <% if Current.user.administrator? || !Current.account.settings.restrict_room_creation_to_administrators? %>
+          <%= link_to new_rooms_open_path, class: "btn sidebar-section__add", title: "New room" do %>
+            <%= image_tag "add.svg", size: 16, aria: { hidden: "true" }, class: "colorize--black" %>
+            <span class="for-screen-reader">New room</span>
+          <% end %>
         <% end %>
-
-        <div id="direct_rooms" contents data-controller="sorted-list" data-action="rooms-list:unread@window->sorted-list#updateItem">
-          <%= render partial: "users/sidebars/rooms/direct", collection: @direct_memberships, as: :membership, cached: true %>
-        </div>
-
-        <div contents>
-          <%= render partial: "users/sidebars/rooms/direct_placeholder", collection: @direct_placeholder_users, as: :user %>
-        </div>
       </div>
-    </turbo-frame>
 
-    <div class="rooms position-relative flex flex-column gap">
-      <div id="shared_rooms" contents data-controller="sorted-list">
+      <div id="shared_rooms" class="sidebar-section__list" data-controller="sorted-list">
         <% @other_memberships.each do |membership| %>
           <%= render "users/sidebars/rooms/shared", room: membership.room, unread: membership.unread? %>
         <% end %>
       </div>
+    </section>
 
-      <% if Current.user.administrator? || !Current.account.settings.restrict_room_creation_to_administrators? %>
-        <%= link_to new_rooms_open_path, class: "rooms__new-btn btn room align-center gap txt-reversed", aria: { label: "New Chat Room" } do %>
-          <%= image_tag "add.svg", size: 20, aria: { hidden: "true" }, style: "view-transition-name: new-room" %>
-        <% end %>
-      <% end %>
-    </div>
+    <turbo-frame id="direct_rooms_control" target="_top">
+      <section class="sidebar-section" aria-labelledby="sidebar_directs_heading">
+        <div class="sidebar-section__header">
+          <h2 id="sidebar_directs_heading" class="sidebar-section__title">Direct messages</h2>
+          <%= link_to new_rooms_direct_path, class: "btn sidebar-section__add", title: "New direct message", data: { turbo_frame: "_self" } do %>
+            <%= image_tag "add.svg", size: 16, aria: { hidden: "true" }, class: "colorize--black" %>
+            <span class="for-screen-reader">New direct message</span>
+          <% end %>
+        </div>
+
+        <div class="sidebar-section__list">
+          <div id="direct_rooms" contents data-controller="sorted-list" data-action="rooms-list:unread@window->sorted-list#updateItem">
+            <%= render partial: "users/sidebars/rooms/direct", collection: @direct_memberships, as: :membership, cached: true %>
+          </div>
+
+          <div contents>
+            <%= render partial: "users/sidebars/rooms/direct_placeholder", collection: @direct_placeholder_users, as: :user %>
+          </div>
+        </div>
+      </section>
+    </turbo-frame>
 
     <button class="btn sidebar__toggle" data-action="toggle-class#toggle">
       <%= image_tag "menu.svg", size: 20, aria: { hidden: "true" } %>
