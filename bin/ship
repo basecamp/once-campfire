@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Build the current commit on chum-bucket and deploy it to production.
+#
+#   bin/ship        # asks for confirmation before deploying
+#   bin/ship -y     # skips the confirmation
+#
+# There is no staging: this deploys straight to https://campfire.pilotweststudios.com.
+# The server's deploy script backs up the database, health-checks the new container
+# and rolls back on its own if the check fails. To revert by hand:
+#
+#   ssh chum-bucket ~/services/campfire/bin/rollback
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+DOCKER_CONTEXT_NAME="chum-bucket"
+SSH_HOST="chum-bucket"
+# shellcheck disable=SC2088 # expanded by the remote shell
+DEPLOY_SCRIPT="~/services/campfire/bin/deploy"
+
+assume_yes=false
+if [[ "${1:-}" == "-y" || "${1:-}" == "--yes" ]]; then
+  assume_yes=true
+fi
+
+if [[ -n "$(git status --porcelain)" ]]; then
+  echo "✗ You have uncommitted changes. Commit or stash them before shipping." >&2
+  git status --short >&2
+  exit 1
+fi
+
+sha="$(git rev-parse --short HEAD)"
+image="campfire-pws:${sha}"
+
+if ! git branch -r --contains HEAD 2>/dev/null | grep -q "origin/"; then
+  echo "! ${sha} has not been pushed to origin yet."
+fi
+
+echo "▸ Building ${image} on ${DOCKER_CONTEXT_NAME}"
+docker --context "$DOCKER_CONTEXT_NAME" build -t "$image" .
+echo
+
+echo "About to deploy ${image} to production:"
+git log -1 --format="  %h %s (%an, %ar)"
+echo
+
+if [[ "$assume_yes" != true ]]; then
+  read -r -p "Deploy to production? [y/N] " answer
+  if [[ ! "$answer" =~ ^[Yy]([Ee][Ss])?$ ]]; then
+    echo "Not deploying. The image ${image} is built on ${DOCKER_CONTEXT_NAME} if you change your mind."
+    exit 1
+  fi
+fi
+
+echo "▸ Deploying ${image}"
+if ssh "$SSH_HOST" "$DEPLOY_SCRIPT" "$image"; then
+  echo
+  echo "✓ Shipped ${image}"
+else
+  status=$?
+  echo
+  echo "✗ Deploy of ${image} failed (exit ${status}). See the output above." >&2
+  exit "$status"
+fi
