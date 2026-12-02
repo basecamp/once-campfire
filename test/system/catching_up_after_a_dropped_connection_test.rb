@@ -62,19 +62,17 @@ class CatchingUpAfterADroppedConnectionTest < ApplicationSystemTestCase
   end
 
   private
-    # The server drops the connection, as it does when the user signs out elsewhere, and Chrome keeps it from coming
-    # back until restore_connection, while the rest of the page still reaches the server.
+    # The server drops the connection, as it does when the user signs out elsewhere, and it stays down until
+    # restore_connection, while the rest of the page still reaches the server.
     def drop_connection
-      page.driver.browser.execute_cdp "Network.enable"
-      page.driver.browser.execute_cdp "Network.setBlockedURLs", urls: [ "*/cable*" ]
+      keep_cable_down
       users(:jz).reset_remote_connections
       assert_no_selector "turbo-cable-stream-source[connected]", visible: false
     end
 
     def restore_connection
-      page.driver.browser.execute_cdp "Network.setBlockedURLs", urls: []
-      # Action Cable tries again on its own schedule, several seconds apart.
-      assert_selector "turbo-cable-stream-source[connected]", count: 3, visible: false, wait: 30
+      let_cable_up
+      wait_for_cable_connection
     end
 
     # A refresh that brings the message again replaces its element, and the mark with it.

@@ -67,4 +67,32 @@ module SystemTestHelper
     ensure
       assert_selector ".message__boost-btn", visible: true
   end
+
+  # Keeps the page's cable from connecting again, while the rest of the page still reaches the server. Chrome can't do
+  # it: neither request blocking nor an offline rule for the cable's URL stops a new WebSocket.
+  def keep_cable_down
+    with_cable_connection <<~JS
+      connection.openWhenUp = connection.open
+      connection.open = () => false
+    JS
+  end
+
+  def let_cable_up
+    with_cable_connection <<~JS
+      connection.open = connection.openWhenUp
+      connection.open()
+    JS
+  end
+
+  private
+    def with_cable_connection(script)
+      evaluate_async_script <<~JS
+        const done = arguments[0]
+        import("@hotwired/turbo-rails").then(async ({ cable }) => {
+          const { connection } = await cable.getConsumer()
+          #{script}
+          done()
+        })
+      JS
+    end
 end
