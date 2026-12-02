@@ -31,7 +31,7 @@ class UnreadRoomsTest < ApplicationSystemTestCase
   test "a notice about a message from before the room was read in another tab doesn't mark it unread again" do
     using_session("Kevin in HQ") do
       sign_in "kevin@37signals.com"
-      join_room_after_sidebar_reload rooms(:hq)
+      join_room rooms(:hq)
       broadcast_unread_notice rooms(:designers), to: users(:kevin), at: Time.current
       assert_room_unread rooms(:designers)
     end
@@ -39,7 +39,7 @@ class UnreadRoomsTest < ApplicationSystemTestCase
     sent_before_reading = Time.current
     using_session("Kevin in Designers") do
       sign_in "kevin@37signals.com"
-      join_room_after_sidebar_reload rooms(:designers)
+      join_room rooms(:designers)
     end
 
     using_session("Kevin in HQ") do
@@ -58,7 +58,7 @@ class UnreadRoomsTest < ApplicationSystemTestCase
   test "a message after a read in the same second marks the room unread" do
     room = rooms(:designers)
     user = users(:jz)
-    join_room_after_sidebar_reload rooms(:hq)
+    join_room rooms(:hq)
     read_at = Time.current.change(usec: 100_000)
 
     broadcast_unread_notice room, to: user, at: read_at - 1
@@ -84,13 +84,14 @@ class UnreadRoomsTest < ApplicationSystemTestCase
     JS
 
     error = assert_raises(Minitest::Assertion) do
-      join_room_after_sidebar_reload rooms(:hq)
+      join_room rooms(:hq)
     end
-    assert_includes error.message, "data-system-test-ready"
+    assert_includes error.message, "turbo-frame#user_sidebar[complete]"
     assert_selector "#user_sidebar[data-system-test-render-held]", visible: false
 
     page.execute_script "window.resumeSidebarRender()"
-    assert_selector "#user_sidebar[data-system-test-ready]", visible: false
+    wait_for_sidebar_reload
+    wait_for_cable_connection
     broadcast_unread_notice rooms(:designers), to: users(:jz), at: Time.current
     assert_room_unread rooms(:designers)
   ensure
@@ -102,28 +103,6 @@ class UnreadRoomsTest < ApplicationSystemTestCase
   end
 
   private
-    def join_room_after_sidebar_reload(room)
-      script = page.driver.browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)
-        customElements.whenDefined("turbo-frame").then(() => {
-          const prototype = customElements.get("turbo-frame").prototype
-          const reload = prototype.reload
-          prototype.reload = function(...args) {
-            const loaded = reload.apply(this, args)
-            if (this.id === "user_sidebar") {
-              prototype.reload = reload
-              loaded.then(() => this.setAttribute("data-system-test-ready", ""))
-            }
-            return loaded
-          }
-        })
-      JS
-
-      join_room room
-      assert_selector "#user_sidebar[data-system-test-ready]", visible: false
-    ensure
-      page.driver.browser.execute_cdp("Page.removeScriptToEvaluateOnNewDocument", identifier: script.fetch("identifier")) if script
-    end
-
     def broadcast_unread_notice(room, to:, at:)
       ActionCable.server.broadcast UnreadRoomsChannel.stream_name_for(to.id), { roomId: room.id, at: at.to_f }
     end
