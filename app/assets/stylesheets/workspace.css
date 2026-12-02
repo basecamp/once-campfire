@@ -157,7 +157,6 @@ body.sidebar {
 
 .sidebar-item__avatar {
   --avatar-size: 1.25rem;
-  --avatar-border-radius: 0.3em;
 
   flex-shrink: 0;
 }
@@ -221,4 +220,25 @@ body.sidebar {
   font-weight: 400;
   margin-inline-start: 0.4em;
   opacity: 0.6;
+}
+
+/* Avatars are rounded squares everywhere, as in Slack */
+.avatar {
+  --avatar-border-radius: 22%;
+}
+
+/* Mentions read as "@Name" on a soft highlight, without the person's picture */
+.mention {
+  background-color: oklch(var(--lch-blue) / 0.12);
+  border-radius: 0.25em;
+  color: var(--color-link);
+  padding-inline: 0.15em 0.2em !important;
+
+  &::before {
+    content: "@";
+  }
+
+  .avatar {
+    display: none;
+  }
 }

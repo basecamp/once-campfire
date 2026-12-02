@@ -91,7 +91,6 @@
 }
 
 .message__avatar {
-  --avatar-border-radius: 0.4rem;
   --avatar-size: var(--row-gutter);
 
   align-self: start;
