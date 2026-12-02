@@ -227,7 +227,7 @@ body.sidebar {
   --avatar-border-radius: 22%;
 }
 
-/* Mentions read as "@Name" on a soft highlight, without the person's picture */
+/* Mentions read as "@Name" on a soft highlight. The partial no longer renders the person's picture. */
 .mention {
   background-color: oklch(var(--lch-blue) / 0.12);
   border-radius: 0.25em;
@@ -236,9 +236,5 @@ body.sidebar {
 
   &::before {
     content: "@";
-  }
-
-  .avatar {
-    display: none;
   }
 }
