@@ -45,18 +45,15 @@ class MessagesRemovedWhileAwayTest < ApplicationSystemTestCase
     # brings it back. A message edited meanwhile comes back with the refresh after reconnecting, so once it shows the
     # refresh has been answered.
     def while_disconnected
-      page.driver.browser.execute_cdp("Network.enable")
-      page.driver.browser.execute_cdp("Network.setBlockedURLs", urls: [ "*/cable*" ])
+      keep_cable_down
       ActionCable.server.remote_connections.where(current_user: users(:jz)).disconnect(reconnect: true)
       assert_no_selector "turbo-cable-stream-source[connected]", visible: false, wait: 10
 
       yield
       @edited.update!(body: "Edited while away")
 
-      page.driver.browser.execute_cdp("Network.setBlockedURLs", urls: [])
-      assert_message_text "Edited while away", wait: 60
-    ensure
-      page.driver.browser.execute_cdp("Network.setBlockedURLs", urls: [])
+      let_cable_up
+      assert_message_text "Edited while away"
     end
 
     def assert_no_message_text(text)
