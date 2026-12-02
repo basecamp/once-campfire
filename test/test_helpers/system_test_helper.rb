@@ -65,7 +65,15 @@ module SystemTestHelper
     rescue Capybara::ElementNotFound
       find(".message__options-btn", visible: false).hover.click
     ensure
-      assert_selector ".message__boost-btn", visible: true
+      assert_selector ".message__actions-grid", visible: true
+  end
+
+  def reveal_reaction_picker
+    find(".reaction-picker__btn").click
+    rescue Capybara::ElementNotFound
+      find(".reaction-picker__btn", visible: false).hover.click
+    ensure
+      assert_selector ".reaction-picker__grid", visible: true
   end
 
   # Keeps the page's cable from connecting again, while the rest of the page still reaches the server. Chrome can't do

@@ -36,18 +36,18 @@ class MessagesCachingTest < ActionDispatch::IntegrationTest
 
       get room_messages_url(rooms(:watercooler))
       assert_response :success
-      assert_select "#" + dom_id(boosts(:fourth_by_bender))
-      assert_select "#" + dom_id(boosts(:thirteenth))
-      assert_empty cache_keys.grep(%r{messages/boosts/_boost})
+      assert_select "##{dom_id(messages(:fourth), :boosts)} .reaction input[value=?]", boosts(:fourth_by_bender).content
+      assert_select "##{dom_id(messages(:thirteenth), :boosts)} .reaction input[value=?]", boosts(:thirteenth).content
+      assert_empty cache_keys.grep(%r{messages/boosts/_(boost|reaction)})
 
-      boost = messages(:fourth).boosts.create! booster: users(:jason), content: "🎉"
+      messages(:fourth).boosts.create! booster: users(:jason), content: "🎉"
       get room_messages_url(rooms(:watercooler))
       refreshed = response.body
 
       Rails.cache.clear
       get room_messages_url(rooms(:watercooler))
       assert_equal refreshed, response.body
-      assert_select "##{dom_id(messages(:fourth))} ##{dom_id(boost)}", text: /🎉/
+      assert_select "##{dom_id(messages(:fourth))} .reaction", text: /🎉/
     ensure
       ActiveSupport::Notifications.unsubscribe(subscriber)
     end
@@ -55,16 +55,16 @@ class MessagesCachingTest < ActionDispatch::IntegrationTest
 
   test "messages render their preloaded boosts in order without querying them again" do
     earlier = messages(:fourth).boosts.create! booster: users(:jason), content: "🥇", created_at: 1.day.ago
-    in_order = [ dom_id(earlier), dom_id(boosts(:fourth_by_bender)) ]
+    in_order = [ earlier.content, boosts(:fourth_by_bender).content ]
 
     assert_no_queries_match(/ORDER BY "boosts"/) do
       get room_messages_url(rooms(:watercooler))
     end
     assert_response :success
-    assert_equal in_order, css_select("##{dom_id(messages(:fourth), :boosts)} .boost").map { it["id"] }
+    assert_equal in_order, css_select("##{dom_id(messages(:fourth), :boosts)} .reaction input").map { it["value"] }
 
     get message_boosts_url(messages(:fourth))
-    assert_equal in_order, css_select("##{dom_id(messages(:fourth), :boosts)} .boost").map { it["id"] }
+    assert_equal in_order, css_select("##{dom_id(messages(:fourth), :boosts)} .reaction input").map { it["value"] }
   end
 
   test "a page of messages loads whether their previews were made along with the messages, not one at a time" do

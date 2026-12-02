@@ -1,0 +1,3 @@
+<% message.reactions.each do |reaction| %>
+  <%= render "messages/boosts/reaction", message: message, reaction: reaction %>
+<% end %>

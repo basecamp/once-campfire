@@ -1,15 +1,15 @@
 <%= turbo_frame_tag message, :boosting do %>
-  <div class="boosts flex flex-wrap align-center gap full-width" style="--column-gap: 0.4ch; --row-gap: 0"
-      data-controller="turbo-streaming" data-action="turbo:submit-start->turbo-streaming#unsubscribe">
-    <div class="flex-inline flex-wrap gap" id="<%= dom_id(message, :boosts) %>" data-turbo-streaming-target="container">
-      <%= render partial: "messages/boosts/boost", collection: message.boosts.loaded? ? message.boosts.sort_by(&:created_at) : message.boosts.ordered.includes(:booster) %>
+  <div class="boosts reactions flex flex-wrap align-center gap full-width" style="--column-gap: 0.3em; --row-gap: 0.3em"
+      data-controller="turbo-streaming reactions" data-action="turbo:submit-start->turbo-streaming#unsubscribe">
+    <div class="flex-inline flex-wrap gap" style="--column-gap: 0.3em; --row-gap: 0.3em" id="<%= dom_id(message, :boosts) %>" data-turbo-streaming-target="container">
+      <%= render "messages/boosts/reactions", message: message %>
     </div>
 
     <%= turbo_frame_tag message, :new_boost do %>
       <div class="flex-inline message__boost-inline" data-controller="soft-keyboard">
-        <%= link_to new_message_boost_path(message), class: "boost__action txt-small btn", data: { action: "soft-keyboard#open" } do %>
-          <%= image_tag "boost.svg", size: 20, aria: { hidden: "true" } %>
-          <span class="for-screen-reader">Add a boost</span>
+        <%= link_to new_message_boost_path(message), class: "reaction__add btn", title: "Add reaction", data: { action: "soft-keyboard#open" } do %>
+          <%= image_tag "boost.svg", size: 16, aria: { hidden: "true" } %>
+          <span class="for-screen-reader">Add a reaction</span>
         <% end %>
       </div>
     <% end %>

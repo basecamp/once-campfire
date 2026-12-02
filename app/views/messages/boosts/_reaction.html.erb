@@ -1,0 +1,10 @@
+<%# Rendered once for everyone, inside the shared message cache: the reactions controller marks the current user's pills in the browser. %>
+<%= tag.form action: message_boost_toggle_path(message), method: :post, accept_charset: "UTF-8",
+      class: "reaction", data: { turbo_frame: dom_id(message, :boosting), reactions_target: "reaction", booster_ids: reaction.booster_ids.join(" ") } do %>
+  <%= hidden_field_tag "boost[content]", reaction.content, id: nil %>
+  <button type="submit" class="reaction__pill" title="<%= reaction.description %>" aria-pressed="false">
+    <span class="reaction__content <%= "reaction__content--emoji" if reaction.emoji? %>"><%= reaction.content %></span>
+    <span class="reaction__count"><%= reaction.count %></span>
+    <span class="for-screen-reader"><%= reaction.description %></span>
+  </button>
+<% end %>

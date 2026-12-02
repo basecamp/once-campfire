@@ -11,14 +11,14 @@ class Messages::BoostsController < ApplicationController
   def create
     @boost = @message.boosts.create!(boost_params)
 
-    broadcast_create
+    broadcast_reactions
     redirect_to message_boosts_url(@message)
   end
 
   def destroy
     @boost.destroy!
 
-    broadcast_remove
+    broadcast_reactions
   end
 
   private
@@ -34,12 +34,11 @@ class Messages::BoostsController < ApplicationController
       params.require(:boost).permit(:content)
     end
 
-    def broadcast_create
-      @boost.broadcast_append_to @boost.message.room, :messages,
-        target: helpers.dom_id(@boost.message, :boosts), partial: "messages/boosts/boost", attributes: { maintain_scroll: true }
-    end
-
-    def broadcast_remove
-      @boost.broadcast_remove_to @boost.message.room, :messages
+    # Reactions are grouped by content, so a change to one boost can change a pill's count or
+    # remove it altogether. Re-render the message's reactions rather than patching one boost.
+    def broadcast_reactions
+      Turbo::StreamsChannel.broadcast_update_to @message.room, :messages,
+        target: helpers.dom_id(@message, :boosts), partial: "messages/boosts/reactions",
+        locals: { message: @message }, attributes: { maintain_scroll: true }
     end
 end

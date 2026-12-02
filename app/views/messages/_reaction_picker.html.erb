@@ -1,0 +1,28 @@
+<%= tag.details class: "position-relative reaction-picker",
+    data: { controller: "popup", action: "keydown.esc->popup#close toggle->popup#toggle click@document->popup#closeOnClickOutside", popup_orientation_top_class: "popup-orientation-top" } do %>
+  <summary class="btn message__action-btn reaction-picker__btn" title="Add reaction">
+    <%= image_tag "boost.svg", size: 20, class: "colorize--black", aria: { hidden: "true" } %>
+    <span class="for-screen-reader">Add reaction</span>
+  </summary>
+
+  <div class="message__actions-menu reaction-picker__menu border shadow" data-popup-target="menu">
+    <div class="reaction-picker__grid">
+      <% toggle_path = message_boost_toggle_path(message) %>
+      <% boost_frame = dom_id(message, :boosting) %>
+      <% EmojiHelper::REACTIONS.each do |character, title| %>
+        <form data-turbo-frame="<%= boost_frame %>" data-action="popup#close" action="<%= toggle_path %>" accept-charset="UTF-8" method="post">
+          <%= hidden_field_tag "boost[content]", character, id: nil %>
+          <button name="button" type="submit" title="<%= title %>" class="btn reaction-picker__emoji" data-emoji="<%= character %>">
+            <span aria-hidden="true"><%= character %></span>
+            <span class="for-screen-reader"><%= title %></span>
+          </button>
+        </form>
+      <% end %>
+    </div>
+
+    <%= link_to new_message_boost_path(message), class: "btn reaction-picker__other txt-small",
+          data: { turbo_frame: dom_id(message, :new_boost), action: "soft-keyboard#open popup#close" } do %>
+      Something else…
+    <% end %>
+  </div>
+<% end %>

@@ -71,7 +71,7 @@ class FragmentRenderingTest < ActionDispatch::IntegrationTest
     get room_messages_url(@room)
     assert_response :success
     assert_includes response.body, "Fresh creator with cached controls"
-    assert_select "form[action=?]", message_boosts_path(@message)
+    assert_select "form[action=?]", message_boost_toggle_path(@message)
   end
 
   test "a commit in another room retains content-validated message collection hits" do

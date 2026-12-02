@@ -6,11 +6,11 @@ class Messages::BoostsControllerTest < ActionDispatch::IntegrationTest
     @message = messages(:first)
   end
 
-  test "index wires the new boost link to the soft keyboard" do
+  test "index wires the add reaction link to the soft keyboard" do
     get message_boosts_url(@message)
 
     assert_response :success
-    assert_select ".message__boost-inline a.boost__action[data-action='soft-keyboard#open']"
+    assert_select ".message__boost-inline a.reaction__add[data-action='soft-keyboard#open']"
   end
 
   test "index looks up the boosters of all boosts at once" do
@@ -19,7 +19,7 @@ class Messages::BoostsControllerTest < ActionDispatch::IntegrationTest
 
     boost = @message.boosts.create! booster: users(:kevin), content: "👀"
     assert_equal queries_with_two_boosts, count_queries { get message_boosts_url(@message) }
-    assert_select "#" + dom_id(boost)
+    assert_select ".reaction input[value=?]", boost.content
   end
 
   test "create" do
@@ -31,13 +31,24 @@ class Messages::BoostsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "quick boost controls submit their displayed reaction to the message" do
+  test "index groups identical boosts into one pill per reaction" do
+    @message.boosts.create! booster: users(:jason), content: "Hello"
+
+    get message_boosts_url(@message)
+
+    assert_select ".reaction", count: 1
+    assert_select ".reaction .reaction__content", text: "Hello"
+    assert_select ".reaction .reaction__count", text: "2"
+    assert_select ".reaction[action=?]", message_boost_toggle_path(@message)
+  end
+
+  test "the reaction picker toggles its emoji on the message" do
     get room_url(@message.room)
-    forms = css_select("##{dom_id(@message)} .quick-boosts form")
+    forms = css_select("##{dom_id(@message)} .reaction-picker__grid form")
     assert_equal EmojiHelper::REACTIONS.size, forms.size
     forms.each do |form|
       assert_equal "post", form["method"]
-      assert_equal message_boosts_path(@message), form["action"]
+      assert_equal message_boost_toggle_path(@message), form["action"]
       assert_equal dom_id(@message, :boosting), form["data-turbo-frame"]
       assert_equal "popup#close", form["data-action"]
       input = form.at_css('input[name="boost[content]"]')
@@ -47,14 +58,16 @@ class Messages::BoostsControllerTest < ActionDispatch::IntegrationTest
       assert_nil form.at_css('input[name="authenticity_token"]')
     end
 
-    form = forms.first
-    reaction = form.at_css('input[name="boost[content]"]')["value"]
-    assert_difference -> { @message.boosts.count }, 1 do
-      post form["action"], params: { boost: { content: reaction } }, headers: {
-        "Sec-Fetch-Site" => "same-origin", "Origin" => "http://www.example.com" }
+    reaction = forms.first.at_css('input[name="boost[content]"]')["value"]
+    headers = { "Sec-Fetch-Site" => "same-origin", "Origin" => "http://www.example.com" }
+    assert_difference -> { @message.boosts.where(content: reaction).count }, +1 do
+      post forms.first["action"], params: { boost: { content: reaction } }, headers: headers
       assert_redirected_to message_boosts_url(@message)
     end
-    assert_equal reaction, @message.boosts.order(:id).last.content
+
+    assert_difference -> { @message.boosts.where(content: reaction).count }, -1 do
+      post forms.first["action"], params: { boost: { content: reaction } }, headers: headers
+    end
   end
 
   test "destroy" do

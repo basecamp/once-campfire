@@ -88,6 +88,7 @@ Rails.application.routes.draw do
   resources :messages do
     scope module: "messages" do
       resources :boosts
+      resource :boost_toggle, only: :create
     end
   end
 
