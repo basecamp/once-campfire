@@ -5,7 +5,8 @@ Rails.application.routes.draw do
 
   resource :session do
     scope module: "sessions" do
-      resources :transfers, only: %i[ show update ]
+      resources :password_resets, only: %i[ new create show update ], param: :token
+      resources :transfers, only: %i[ show update ], param: :token
     end
   end
 
@@ -21,12 +22,16 @@ Rails.application.routes.draw do
 
       resource :join_code, only: :create
       resource :logo, only: %i[ show destroy ]
-      resource :custom_styles, only: %i[ edit update ]
+      resource :custom_styles, only: %i[ show edit update ]
     end
   end
 
   direct :fresh_account_logo do |options|
     route_for :account_logo, v: Current.account&.updated_at&.to_fs(:number), size: options[:size]
+  end
+
+  direct :fresh_custom_styles do |options|
+    route_for :account_custom_styles, v: Current.account&.updated_at&.to_fs(:epoch)
   end
 
   get "join/:join_code", to: "users#new", as: :join
@@ -63,6 +68,12 @@ Rails.application.routes.draw do
     resources :messages
 
     nested do
+      scope path: "bot", as: :bot_api, defaults: { format: :json } do
+        resources :messages, controller: "messages/by_bots", only: %i[ index create update destroy ] do
+          resources :boosts, controller: "messages/boosts/by_bots", only: %i[ create destroy ]
+        end
+      end
+
       scope path: ":bot_key", as: :bot, defaults: { format: :json } do
         resources :messages, controller: "messages/by_bots", only: %i[ index create update destroy ] do
           resources :boosts, controller: "messages/boosts/by_bots", only: %i[ create destroy ]
@@ -72,7 +83,6 @@ Rails.application.routes.draw do
 
     scope module: "rooms" do
       resource :refresh, only: :show
-      resource :settings, only: :show
       resource :involvement, only: %i[ show update ]
     end
 
@@ -101,4 +111,6 @@ Rails.application.routes.draw do
   get "service-worker" => "pwa#service_worker"
 
   get "up" => "rails/health#show", as: :rails_health_check
+
+  mount Mailbin::Engine => :mailbin if Rails.env.development?
 end

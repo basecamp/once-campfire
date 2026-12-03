@@ -1,0 +1,13 @@
+[settings]
+idiomatic_version_file_enable_tools = [ "ruby" ]
+
+[tools]
+actionlint = "1.7.12"
+gum = "latest"
+shellcheck = "latest"
+zizmor = "latest"
+
+[bootstrap.packages]
+ffmpeg = "latest"
+sqlite = { names = { apt = "libsqlite3-0" } }
+vips = { names = { apt = "libvips-tools", pacman = "libvips" } }

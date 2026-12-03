@@ -15,6 +15,27 @@ class Messages::ByBotsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "create with the key in an Authorization header instead of the path" do
+    assert_difference -> { Message.count }, +1 do
+      post room_bot_api_messages_url(@room), params: +"Hello from a header", headers: bearer_authorization
+    end
+    assert_response :created
+    assert_equal users(:bender), Message.last.creator
+  end
+
+  test "a key in the path still works when the Authorization header carries another token" do
+    assert_difference -> { Message.count }, +1 do
+      post room_bot_messages_url(@room, users(:bender).bot_key), params: +"Hello", headers: { "Authorization" => "Bearer another-service-token" }
+    end
+    assert_response :created
+    assert_equal users(:bender), Message.last.creator
+  end
+
+  test "the path without a key needs one in the Authorization header" do
+    get room_bot_api_messages_url(@room)
+    assert_redirected_to new_session_url
+  end
+
   test "create with UTF-8 content" do
     assert_difference -> { Message.count }, +1 do
       post room_bot_messages_url(@room, users(:bender).bot_key), params: +"Hello 👋!"
@@ -51,6 +72,23 @@ class Messages::ByBotsControllerTest < ActionDispatch::IntegrationTest
       post room_bot_messages_url(@room, users(:bender).bot_key), params: +"   "
       assert_response :unprocessable_content
     end
+  end
+
+  test "create with a plain text body that isn't UTF-8 is a bad request" do
+    assert_no_difference -> { Message.count } do
+      assert_raises ActionController::BadRequest do
+        post room_bot_messages_url(@room, users(:bender).bot_key), params: "café".encode("ISO-8859-1"), headers: { "Content-Type" => "text/plain" }
+      end
+    end
+  end
+
+  test "update with a plain text body that isn't UTF-8 is a bad request" do
+    message = post_bot_message "Deploying..."
+
+    assert_raises ActionController::BadRequest do
+      patch room_bot_message_url(@room, users(:bender).bot_key, message), params: "café".encode("ISO-8859-1"), headers: { "Content-Type" => "text/plain" }
+    end
+    assert_equal "Deploying...", message.reload.plain_text_body
   end
 
   test "create can't be abused to post messages as any user" do
@@ -112,6 +150,21 @@ class Messages::ByBotsControllerTest < ActionDispatch::IntegrationTest
     json = JSON.parse(response.body)
     assert_equal [ messages(:fourth).id ], json.map { it["id"] }
     assert_nil response.headers["Link"]
+  end
+
+  test "index pages without the key when it came in a header" do
+    (Message::PAGE_SIZE - @room.messages.count + 1).times do |i|
+      @room.messages.create!(body: "Filler #{i}", creator: users(:jason), client_message_id: "filler-#{i}")
+    end
+
+    get room_bot_api_messages_url(@room), headers: bearer_authorization
+    assert_response :success
+
+    next_page = response.headers["Link"][/<(.*)>/, 1]
+    assert_not_includes next_page, users(:bender).bot_key
+
+    get next_page, headers: bearer_authorization
+    assert_equal [ messages(:fourth).id ], JSON.parse(response.body).map { it["id"] }
   end
 
   test "index pages newer messages with after" do
@@ -184,6 +237,18 @@ class Messages::ByBotsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Deployed 🚀!", JSON.parse(response.body)["body"]["plain_text"]
   end
 
+  test "update without a body or attachment" do
+    message = post_bot_message "Deploying..."
+
+    patch room_bot_message_url(@room, users(:bender).bot_key, message)
+    assert_response :unprocessable_content
+
+    patch room_bot_message_url(@room, users(:bender).bot_key, message), params: +"   "
+    assert_response :unprocessable_content
+
+    assert_equal "Deploying...", message.reload.plain_text_body
+  end
+
   test "update can't touch a message the bot did not create" do
     message = messages(:fourth)
     original = message.plain_text_body
@@ -236,6 +301,10 @@ class Messages::ByBotsControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def bearer_authorization
+      { "Authorization" => "Bearer #{users(:bender).bot_key}" }
+    end
+
     def post_bot_message(body)
       post room_bot_messages_url(@room, users(:bender).bot_key), params: +body
       Message.last

@@ -1,0 +1,24 @@
+<%# Shared by every audio message on the page. The audio-player controller fills it in for a message, which arrives with only the browser's own player. %>
+<template id="audio_player_template">
+  <audio preload="none" data-audio-player-target="audio"
+    data-action="play->audio-player#showPlaying pause->audio-player#showPaused timeupdate->audio-player#showPosition durationchange->audio-player#showDuration"></audio>
+
+  <button type="button" class="btn audio-player__toggle" data-action="audio-player#toggle">
+    <%= image_tag "play.svg", aria: { hidden: "true" }, size: 16, class: "colorize--black audio-player__play-icon" %>
+    <%= image_tag "pause.svg", aria: { hidden: "true" }, size: 16, class: "colorize--black audio-player__pause-icon" %>
+    <span class="for-screen-reader" data-audio-player-target="toggleLabel"></span>
+  </button>
+
+  <div class="audio-player__caption">
+    <span class="overflow-ellipsis" data-audio-player-target="name"></span>
+    <span class="audio-player__time" data-audio-player-target="time"></span>
+  </div>
+
+  <a class="btn audio-player__download" data-audio-player-target="download">
+    <%= image_tag "download.svg", aria: { hidden: "true" }, size: 16, class: "colorize--black" %>
+    <span class="for-screen-reader" data-audio-player-target="downloadLabel"></span>
+  </a>
+
+  <input type="range" class="audio-player__position" min="0" max="0" step="any" value="0"
+    data-audio-player-target="position" data-action="audio-player#seek">
+</template>

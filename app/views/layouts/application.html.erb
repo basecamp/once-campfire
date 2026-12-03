@@ -21,7 +21,7 @@
     <%= tag.link rel: "apple-touch-icon", href: fresh_account_logo_path %>
 
     <%= stylesheet_link_tag :all, "data-turbo-track": "reload" %>
-    <%= custom_styles_tag %>
+    <%= custom_styles_link_tag %>
 
     <%= javascript_importmap_tags %>
 
@@ -70,5 +70,6 @@
     <a href="https://once.com" id="app-logo" target="_blank" aria-label="Once software from 37signals home page">
       <%= image_tag "campfire-icon.png", alt: "Campfire logo", width: 256, height: 216 %>
     </a>
+    <%= render "messages/audio_player_template" %>
   </body>
 </html>

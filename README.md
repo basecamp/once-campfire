@@ -43,6 +43,10 @@ once deploy ghcr.io/basecamp/once-campfire --host chat.example.com
 
 If you'd rather run the Docker image yourself, you can read more about that in the [self-hosting guide](docs/self-hosting.md).
 
+### Email
+
+Email is optional. With it, people can reset their own passwords. See the [email guide](docs/email.md) to set it up.
+
 > [!TIP]
 > When you start Campfire for the first time, you'll be guided through a wizard to create an admin account.
 > The email address that you enter for the admin account will be visible on the sign-in page, it's there so
@@ -74,6 +78,9 @@ KLOC counts backend code plus executable code in templates; excludes plain HTML,
 
 Measured with 16 concurrent clients on an AMD Ryzen AI MAX+ 395 with 32 GB RAM,
 with four hardware cores allocated to each app.
+
+To run the Rails HTTP workloads locally, see the [benchmark harness and usage instructions](https://github.com/basecamp/once-campfire-rust/blob/main/bench/run)
+in the Rust repository.
 
 ## Development
 
