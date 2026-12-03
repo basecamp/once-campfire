@@ -13,6 +13,7 @@ export default class extends Controller {
   static outlets = [ "audio-recorder", "messages" ]
 
   #files = []
+  #fileUrls = []
   #sending = Promise.resolve()
 
   connect() {
@@ -134,7 +135,7 @@ export default class extends Controller {
   }
 
   async #finishRecording() {
-    if (this.hasAudioRecorderOutlet && this.audioRecorderOutlet.recordingValue) {
+    if (this.hasAudioRecorderOutlet) {
       await this.audioRecorderOutlet.stop()
     }
   }
@@ -236,6 +237,7 @@ export default class extends Controller {
   }
 
   #updateFileList() {
+    this.#revokeFileUrls()
     this.#files.sort((a, b) => a.name.localeCompare(b.name))
 
     const fileNodes = this.#files.map((file, index) => {
@@ -259,7 +261,7 @@ export default class extends Controller {
     node.dataset.action = "composer#fileUnpicked"
     node.dataset.composerIndexParam = index
     node.className = "btn btn--plain composer__file txt-normal position-relative unpad flex-column"
-    node.innerHTML = file.type.match(/^image\/.*/) ? `<img role="presentation" class="flex-item-no-shrink composer__file-thumbnail" src="${URL.createObjectURL(file)}">` : `<span class="composer__file-thumbnail composer__file-thumbnail--common colorize--black"></span>`
+    node.innerHTML = file.type.match(/^image\/.*/) ? `<img role="presentation" class="flex-item-no-shrink composer__file-thumbnail" src="${this.#urlFor(file)}">` : `<span class="composer__file-thumbnail composer__file-thumbnail--common colorize--black"></span>`
     node.innerHTML += `<span class="pad-inline txt-small flex align-center max-width composer__file-caption"><span class="overflow-ellipsis">${escapeHTML(filename)}.</span><span class="flex-item-no-shrink">${escapeHTML(extension)}</span></span>`
 
     return node
@@ -270,11 +272,23 @@ export default class extends Controller {
     const removeButton = node.querySelector("button")
 
     node.querySelector(".audio-player").dataset.audioPlayerNameValue = file.name
-    node.querySelector("audio").src = URL.createObjectURL(file)
+    node.querySelector("audio").src = this.#urlFor(file)
     removeButton.dataset.composerIndexParam = index
     removeButton.querySelector(".for-screen-reader").textContent = `Remove ${file.name}`
 
     return node
+  }
+
+  #urlFor(file) {
+    const url = URL.createObjectURL(file)
+    this.#fileUrls.push(url)
+    return url
+  }
+
+  #revokeFileUrls() {
+    for (const url of this.#fileUrls.splice(0)) {
+      URL.revokeObjectURL(url)
+    }
   }
 
   #pendingUploadRefusal(filename) {

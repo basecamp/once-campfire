@@ -44,10 +44,8 @@ export default class AudioVisualizer {
 
   stop() {
     cancelAnimationFrame(this.#animationFrame)
-    this.#audioContext?.close()
-    this.#audioContext = null
+    this.#audioContext.close()
   }
-
 
   #createAnalyser() {
     const analyser = this.#audioContext.createAnalyser()

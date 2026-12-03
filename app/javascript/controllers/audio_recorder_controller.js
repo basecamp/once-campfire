@@ -7,12 +7,13 @@ const MIME_TYPES = [ "audio/mp4", "audio/webm", "audio/ogg" ]
 const FILE_EXTENSIONS = { "audio/mp4": "m4a", "audio/webm": "webm", "audio/ogg": "ogg" }
 
 export default class extends Controller {
-  static targets = [ "button", "visualizer", "duration" ]
-  static classes = [ "recording" ]
+  static targets = [ "button", "buttonLabel", "visualizer", "duration" ]
+  static classes = [ "recording", "failed" ]
   static values = { filename: { type: String, default: "Recording" }, recording: Boolean }
 
   #recorder
   #recorded
+  #starting = false
   #startedAt
   #visualizer
   #clock
@@ -30,20 +31,23 @@ export default class extends Controller {
   toggle() {
     if (this.recordingValue) {
       this.stop()
-    } else {
+    } else if (!this.#starting) {
       this.start()
     }
   }
 
   async start() {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    this.#starting = true
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null)
+    this.#starting = false
 
-    this.#discarded = false
-    this.#startedAt = Date.now()
-    this.#record(stream)
-    this.recordingValue = true
-    this.#visualize(stream)
-    this.#runClock()
+    this.element.classList.toggle(this.failedClass, !stream)
+
+    if (stream && this.element.isConnected) {
+      this.#begin(stream)
+    } else if (stream) {
+      this.#release(stream)
+    }
   }
 
   stop() {
@@ -56,10 +60,25 @@ export default class extends Controller {
 
   recordingValueChanged() {
     this.element.classList.toggle(this.recordingClass, this.recordingValue)
+
+    if (this.recordingValue) {
+      this.buttonLabelTarget.textContent = "Stop recording"
+    } else {
+      this.buttonLabelTarget.textContent = "Record a voice note"
+    }
   }
 
   get #browserCanRecord() {
     return Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder)
+  }
+
+  #begin(stream) {
+    this.#discarded = false
+    this.#startedAt = Date.now()
+    this.#record(stream)
+    this.recordingValue = true
+    this.#visualize(stream)
+    this.#runClock()
   }
 
   #record(stream) {
@@ -96,10 +115,7 @@ export default class extends Controller {
   async #finish(stream, chunks) {
     const elapsed = this.#elapsed
 
-    for (const track of stream.getTracks()) {
-      track.stop()
-    }
-
+    this.#release(stream)
     clearInterval(this.#clock)
     this.#visualizer.stop()
     this.recordingValue = false
@@ -121,6 +137,12 @@ export default class extends Controller {
       return fixWebmDuration(blob, duration, { logger: false })
     } else {
       return blob
+    }
+  }
+
+  #release(stream) {
+    for (const track of stream.getTracks()) {
+      track.stop()
     }
   }
 }

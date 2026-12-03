@@ -7,8 +7,8 @@ class ContainerDurationAudioAnalyzer < ActiveStorage::Analyzer::AudioAnalyzer
     end
 
     def container_duration
-      if duration = probe.dig("format", "duration")
-        Float(duration)
+      if seconds = probe.dig("format", "duration")
+        Float(seconds)
       end
     end
 end

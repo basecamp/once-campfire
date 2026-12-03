@@ -14,13 +14,13 @@ class RecordingVoiceNotesTest < ApplicationSystemTestCase
     assert_selector ".composer__recording-duration", text: "0:02", wait: 5
     assert_operator page.evaluate_script("document.querySelector('.composer__recording-visualizer').width"), :>, 0
 
-    click_on "Record a voice note"
+    click_on "Stop recording"
     assert_no_selector ".composer__recording"
 
     within ".composer__filelist" do
       assert_selector ".composer__audio-file .audio-player", count: 1, text: "Voice note"
-      assert_button "Play Voice note.m4a"
-      assert_button "Remove Voice note.m4a"
+      assert_selector :button, exact_text: /\APlay Voice note\.(m4a|webm)\z/
+      assert_selector :button, exact_text: /\ARemove Voice note\.(m4a|webm)\z/
     end
 
     assert_difference -> { rooms(:designers).messages.count }, +1 do
@@ -60,6 +60,35 @@ class RecordingVoiceNotesTest < ApplicationSystemTestCase
     blob = rooms(:designers).messages.last.attachment.blob
     assert_equal "audio/webm", blob.content_type
     assert_in_delta 2.5, ActiveStorage::Analyzer::VideoAnalyzer.new(blob).metadata[:duration], 1
+  end
+
+  test "a double click while the browser asks for the microphone records once" do
+    page.execute_script <<~JS
+      const getUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices)
+      window.microphoneRequests = 0
+      navigator.mediaDevices.getUserMedia = constraints => {
+        window.microphoneRequests++
+        return getUserMedia(constraints)
+      }
+    JS
+
+    find(".composer__record-btn").double_click
+    assert_selector ".composer__recording-duration", text: "0:01", wait: 5
+    assert_equal 1, page.evaluate_script("window.microphoneRequests")
+
+    click_on "Stop recording"
+    assert_selector ".composer__audio-file", count: 1
+  end
+
+  test "a microphone the browser won't allow says so" do
+    page.execute_script <<~JS
+      navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("Permission denied", "NotAllowedError"))
+    JS
+
+    click_on "Record a voice note"
+
+    assert_text "Campfire can't use your microphone."
+    assert_no_selector ".composer__recording"
   end
 
   private

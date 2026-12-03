@@ -58,6 +58,7 @@ module RoomsHelper
         controller: "audio-recorder",
         action: "audio-recorder:recorded->composer#dropFiles",
         audio_recorder_recording_class: "composer--recording",
+        audio_recorder_failed_class: "composer--recording-failed",
         audio_recorder_filename_value: "Voice note"
       }
     else

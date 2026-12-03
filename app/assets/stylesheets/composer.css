@@ -46,6 +46,16 @@
   }
 }
 
+.composer__recording-failure {
+  color: var(--color-negative);
+  display: none;
+  margin-block: 0 var(--block-space-half);
+
+  .composer--recording-failed & {
+    display: block;
+  }
+}
+
 .composer__recording-visualizer {
   block-size: 3.6rem;
   color: var(--color-negative);

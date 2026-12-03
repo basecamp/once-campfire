@@ -23,8 +23,10 @@
             </template>
 
             <% if Current.account.settings.voice_notes_enabled? %>
+              <p class="composer__recording-failure txt-small" role="alert">Campfire can't use your microphone. Allow it in your browser's settings for this site.</p>
+
               <div class="composer__recording">
-                <canvas class="composer__recording-visualizer" data-audio-recorder-target="visualizer"></canvas>
+                <canvas class="composer__recording-visualizer" data-audio-recorder-target="visualizer" aria-hidden="true"></canvas>
                 <div class="composer__recording-status txt-small">
                   <span class="composer__recording-label">Recording…</span>
                   <span class="composer__recording-duration" data-audio-recorder-target="duration">0:00</span>
@@ -61,7 +63,7 @@
                   <button class="btn btn--borderless txt-small flex-item-no-shrink composer__record-btn" type="button" data-audio-recorder-target="button" data-action="audio-recorder#toggle">
                     <%= image_tag "microphone.svg", size: 22, class: "colorize--black composer__record-icon", aria: { hidden: "true" } %>
                     <%= image_tag "stop.svg", size: 22, class: "colorize--black composer__stop-icon", aria: { hidden: "true" } %>
-                    <span class="for-screen-reader">Record a voice note</span>
+                    <span class="for-screen-reader" data-audio-recorder-target="buttonLabel">Record a voice note</span>
                   </button>
                 <% end %>
 
