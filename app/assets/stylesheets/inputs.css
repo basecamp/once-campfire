@@ -194,8 +194,6 @@
     }
   }
 
-  /* Contrast themes drop backgrounds and shadows, which are all a switch is drawn with: outline the track, paint the
-     knob, and show focus with an outline */
   @media (forced-colors: active) {
     border: 1px solid CanvasText;
 

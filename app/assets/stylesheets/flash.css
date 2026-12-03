@@ -21,7 +21,6 @@
     grid-area: 1/1;
   }
 
-  /* Contrast themes would paint this disc the color of the page, which its reversed icon already has */
   @media (forced-colors: active) {
     background-color: CanvasText;
   }
