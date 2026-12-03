@@ -20,4 +20,8 @@
   img {
     grid-area: 1/1;
   }
+
+  @media (forced-colors: active) {
+    background-color: CanvasText;
+  }
 }

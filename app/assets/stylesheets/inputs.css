@@ -200,4 +200,25 @@
       transform: translateX(1.2em);
     }
   }
+
+  @media (forced-colors: active) {
+    border: 1px solid CanvasText;
+
+    &::before {
+      background-color: CanvasText;
+    }
+
+    .switch:focus-within & {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+
+    .switch__input:checked + & {
+      background-color: CanvasText;
+
+      &::before {
+        background-color: Canvas;
+      }
+    }
+  }
 }
