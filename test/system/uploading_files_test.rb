@@ -17,6 +17,19 @@ class UploadingFilesTest < ApplicationSystemTestCase
     page.driver.browser.delete_network_conditions
   end
 
+  test "a file over the size limit is shown as failed with the limit, and isn't uploaded" do
+    with_max_attachment_size 10.kilobytes do
+      join_room rooms(:designers)
+
+      assert_no_difference -> { Message.count } do
+        attach_files "moon.jpg"
+        click_on "send"
+
+        assert_selector ".message--failed .message__pending-upload", text: "moon.jpg is larger than 10 KB"
+      end
+    end
+  end
+
   test "a file the server refuses is shown as failed, and the files sent with it still arrive" do
     attach_files "black_hole.jpg", "moon.jpg"
     refuse_first_upload

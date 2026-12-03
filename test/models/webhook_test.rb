@@ -40,6 +40,20 @@ class WebhookTest < ActiveSupport::TestCase
     assert reply_message.attachment.present?
   end
 
+  test "delivery with an attachment reply over the size limit posts a failure instead, and stores no file" do
+    WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200, body: file_fixture("moon.jpg"), headers: { "Content-Type" => "image/jpeg" })
+
+    with_max_attachment_size 10.kilobytes do
+      assert_no_difference -> { ActiveStorage::Blob.count } do
+        webhooks(:bender).deliver(messages(:first))
+      end
+    end
+
+    reply = Message.last
+    assert_equal users(:bender), reply.creator
+    assert_equal "Failed to respond with a file larger than 10 KB", reply.plain_text_body
+  end
+
   test "delivery with an empty text reply posts nothing" do
     assert_no_difference -> { Message.count } do
       WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200, body: "", headers: { "Content-Type" => "text/html; charset=utf-8" })

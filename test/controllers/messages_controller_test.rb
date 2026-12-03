@@ -80,6 +80,18 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "creating a message with a file over the size limit is refused" do
+    with_max_attachment_size 10.kilobytes do
+      assert_no_difference -> { Message.count } do
+        post room_messages_url(@room, format: :turbo_stream), params: { message: {
+          attachment: fixture_file_upload("moon.jpg", "image/jpeg"), client_message_id: 999 } }
+      end
+    end
+
+    assert_response :unprocessable_content
+    assert_equal "Attachment is larger than 10 KB", response.body
+  end
+
   test "creating an audio message broadcasts it with the browser's player, its name and its duration" do
     post room_messages_url(@room, format: :turbo_stream), params: { message: {
       attachment: fixture_file_upload("tone.mp3", "audio/mpeg"), client_message_id: 999 } }

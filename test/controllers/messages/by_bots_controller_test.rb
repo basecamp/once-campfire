@@ -36,6 +36,17 @@ class Messages::ByBotsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_url
   end
 
+  test "create with a file over the size limit is refused" do
+    with_max_attachment_size 10.kilobytes do
+      assert_no_difference -> { Message.count } do
+        post room_bot_messages_url(@room, users(:bender).bot_key), params: { attachment: fixture_file_upload("moon.jpg", "image/jpeg") }
+      end
+    end
+
+    assert_response :unprocessable_content
+    assert_equal "Attachment is larger than 10 KB", response.body
+  end
+
   test "create with UTF-8 content" do
     assert_difference -> { Message.count }, +1 do
       post room_bot_messages_url(@room, users(:bender).bot_key), params: +"Hello 👋!"
