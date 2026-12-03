@@ -50,6 +50,7 @@
                           action: "#{rich_text_data_actions} lexxy:change->composer#saveDraft lexxy:insert-link->unfurl#unfurl",
                           composer_target: "text" } do %>
                     <%= mention_prompt_tag room %>
+                    <%= custom_emoji_prompt_tag %>
                   <% end %>
                 </div>
 

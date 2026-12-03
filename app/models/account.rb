@@ -6,7 +6,11 @@ class Account < ApplicationRecord
     attachable.variant :small, resize_to_limit: [ 192, 192 ], format: :png
   end
 
-  has_json :settings, restrict_room_creation_to_administrators: false, voice_notes_enabled: true
+  has_json :settings, restrict_room_creation_to_administrators: false, restrict_custom_emoji_to_administrators: false, voice_notes_enabled: true
+
+  def custom_emoji_addable_by?(user)
+    user.administrator? || !settings.restrict_custom_emoji_to_administrators?
+  end
 
   def logo_variant(size)
     logo.variant(size).processed if logo.variable?

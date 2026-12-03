@@ -1,0 +1,34 @@
+omarchy_image:
+  name: image
+  record: omarchy (CustomEmoji)
+  blob: omarchy_image
+
+thirty_seven_signals_image:
+  name: image
+  record: thirty_seven_signals (CustomEmoji)
+  blob: thirty_seven_signals_image
+
+campfire_image:
+  name: image
+  record: campfire (CustomEmoji)
+  blob: campfire_image
+
+writebook_image:
+  name: image
+  record: writebook (CustomEmoji)
+  blob: writebook_image
+
+once_image:
+  name: image
+  record: once (CustomEmoji)
+  blob: once_image
+
+basecamp_image:
+  name: image
+  record: basecamp (CustomEmoji)
+  blob: basecamp_image
+
+hey_image:
+  name: image
+  record: hey (CustomEmoji)
+  blob: hey_image

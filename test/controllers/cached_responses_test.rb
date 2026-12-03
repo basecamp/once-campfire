@@ -231,4 +231,16 @@ class CachedResponsesTest < ActionDispatch::IntegrationTest
       # Fixtures share this thread's query cache outside the request executor.
       ActiveRecord::Base.clear_query_caches_for_current_thread
     end
+
+  test "a cached message shows a custom emoji added after it was cached" do
+    message = @room.messages.create!(body: "Time to :wave:", creator: users(:david), client_message_id: "wave-later")
+
+    get room_url(@room)
+    assert_select "##{dom_id(message)} .message__body", text: /:wave:/
+
+    CustomEmoji.create!(name: "wave", image: fixture_file_upload("campfire.png", "image/png"), creator: users(:david))
+
+    get room_url(@room)
+    assert_select "##{dom_id(message)} .message__body img.custom-emoji[alt=':wave:']"
+  end
 end
