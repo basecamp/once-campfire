@@ -106,4 +106,85 @@ class SendingMessagesTest < ApplicationSystemTestCase
       assert_message_text "Third time's a charm.", count: 0
     end
   end
+
+  test "a message isn't lost when the next one is sent before it left the browser" do
+    holding_back_posts_of "Held one" do
+      join_room rooms(:designers)
+
+      send_message_without_waiting "Held one"
+      send_message_without_waiting "Next one"
+
+      assert_selector ".message[data-message-id]:not([data-pending-message]) .message__body", text: "Held one", wait: 5
+      assert_selector ".message[data-message-id]:not([data-pending-message]) .message__body", text: "Next one"
+    end
+
+    assert_no_selector ".message--failed"
+    assert_equal [ "Held one", "Next one" ], rooms(:designers).messages.ordered.last(2).map { it.plain_text_body.strip }
+  end
+
+  test "sending to a deleted room says so and marks the message failed" do
+    rooms(:designers).destroy!
+
+    send_message_without_waiting "Anyone here?"
+
+    within ".composer" do
+      assert_text "This room was deleted."
+      assert_no_selector "form"
+    end
+    assert_selector ".message--failed .message__body", text: "Anyone here?"
+  end
+
+  test "sending a message after the session ended leads to signing in" do
+    users(:jz).sessions.destroy_all
+
+    send_message_without_waiting "Still there?"
+
+    assert_current_path new_session_path
+  end
+
+  test "sending a message stops showing its author as typing" do
+    using_session("Kevin") do
+      sign_in "kevin@37signals.com"
+      join_room rooms(:designers)
+      type_in_composer "On my way"
+    end
+
+    assert_selector ".typing-indicator--active", text: "Kevin"
+
+    using_session("Kevin") do
+      press_in_composer :enter
+    end
+
+    assert_no_selector ".typing-indicator--active", wait: 3
+  end
+
+  private
+    def send_message_without_waiting(text)
+      type_in_composer text
+      press_in_composer :enter
+      assert_no_selector "#composer lexxy-editor", text: text
+    end
+
+    def holding_back_posts_of(text, seconds: 1.5)
+      script = page.driver.browser.execute_cdp "Page.addScriptToEvaluateOnNewDocument", source: <<~JS
+        {
+          const fetch = window.fetch
+          window.fetch = (resource, options = {}) => {
+            if (!String(options.body?.get?.("message[body]")).includes(#{text.to_json})) return fetch(resource, options)
+
+            return new Promise((resolve, reject) => {
+              const timer = setTimeout(() => fetch(resource, options).then(resolve, reject), #{(seconds * 1000).round})
+              options.signal?.addEventListener("abort", () => {
+                clearTimeout(timer)
+                reject(new DOMException("The request was cancelled.", "AbortError"))
+              })
+            })
+          }
+        }
+      JS
+
+      yield
+    ensure
+      page.driver.browser.execute_cdp "Page.removeScriptToEvaluateOnNewDocument", identifier: script["identifier"] if script
+    end
 end
