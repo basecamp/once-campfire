@@ -16,20 +16,19 @@ if [ "$RAILS_ENV" = "production" ]; then
   exit 1
 fi
 
-# Install gum if needed
-if ! command -v gum &>/dev/null; then
+# Install mise if needed
+if ! command -v mise &>/dev/null; then
   echo
-  echo "▸ Installing gum"
-  if command -v pacman &>/dev/null; then
-    sudo pacman -S --noconfirm gum
-  elif command -v brew &>/dev/null; then
-    brew install gum
-  else
-    echo "Please install gum: https://github.com/charmbracelet/gum"
-    exit 1
-  fi
+  echo "▸ Installing mise"
+  curl -fsSL https://mise.run | sh
+  export PATH="$HOME/.local/bin:$PATH"
   echo
 fi
+
+echo "▸ Installing tools"
+mise trust --quiet
+mise install --yes
+eval "$(mise hook-env -s bash)"
 
 step() {
   local step_name="$1"
@@ -56,24 +55,7 @@ gum style --foreground 202 "  ( ( ("
 gum style --foreground 94  "  .^^^."
 echo
 
-# Install dependencies
-if command -v brew &>/dev/null; then
-  step "Installing packages" brew install sqlite ffmpeg mise
-elif command -v pacman &>/dev/null; then
-  step "Installing packages" sudo pacman -S --noconfirm --needed sqlite ffmpeg mise
-elif command -v apt &>/dev/null; then
-  step "Installing packages" sudo apt-get install --no-install-recommends -y libsqlite3-0 ffmpeg
-fi
-
-if ! command -v mise &>/dev/null; then
-  echo "Couldn't install mise"
-  echo "Install mise using your package manager or via:"
-  echo "https://mise.jdx.dev/installing-mise.html"
-  exit 1
-fi
-
-step "Installing Ruby" mise install --yes
-eval "$(mise hook-env)"
+step "Installing packages" mise bootstrap packages apply --yes
 
 bundle config set --local auto_install true
 step "Installing RubyGems" bundle install
