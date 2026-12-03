@@ -6,7 +6,7 @@ import { escapeHTML } from "helpers/string_helpers"
 export default class extends Controller {
   static classes = ["toolbar"]
   static targets = [ "clientid", "fields", "fileList", "text" ]
-  static values = { roomId: Number }
+  static values = { roomId: Number, maxAttachmentSize: Number, maxAttachmentSizeLabel: String }
   static outlets = [ "messages" ]
 
   #files = []
@@ -159,16 +159,32 @@ export default class extends Controller {
 
     for (const file of files) {
       const clientMessageId = this.#generateClientId()
-      const uploader = new FileUploader(file, this.element.action, clientMessageId, this.#uploadProgress.bind(this))
 
-      const body = this.#pendingUploadProgress(file.name)
-      await this.messagesOutlet.insertPendingMessage(clientMessageId, body)
-
-      await uploader.upload().then(
-        response => Turbo.renderStreamMessage(response),
-        () => this.messagesOutlet.failPendingMessage(clientMessageId)
-      )
+      if (this.#tooLarge(file)) {
+        await this.#refuseFile(file, clientMessageId)
+      } else {
+        await this.#uploadFile(file, clientMessageId)
+      }
     }
+  }
+
+  #tooLarge(file) {
+    return this.maxAttachmentSizeValue > 0 && file.size > this.maxAttachmentSizeValue
+  }
+
+  async #refuseFile(file, clientMessageId) {
+    await this.messagesOutlet.insertPendingMessage(clientMessageId, this.#pendingUploadRefusal(file.name))
+    this.messagesOutlet.failPendingMessage(clientMessageId)
+  }
+
+  async #uploadFile(file, clientMessageId) {
+    const uploader = new FileUploader(file, this.element.action, clientMessageId, this.#uploadProgress.bind(this))
+
+    await this.messagesOutlet.insertPendingMessage(clientMessageId, this.#pendingUploadProgress(file.name))
+    await uploader.upload().then(
+      response => Turbo.renderStreamMessage(response),
+      () => this.messagesOutlet.failPendingMessage(clientMessageId)
+    )
   }
 
   #uploadProgress(percent, clientMessageId, file) {
@@ -205,6 +221,15 @@ export default class extends Controller {
     })
 
     this.fileListTarget.replaceChildren(...fileNodes)
+  }
+
+  #pendingUploadRefusal(filename) {
+    return `
+      <div class="message__pending-upload flex align-center gap">
+        <div class="composer__file-thumbnail composer__file-thumbnail--common colorize--black borderless flex-item-no-shrink"></div>
+        <div>${escapeHTML(filename)} is larger than ${escapeHTML(this.maxAttachmentSizeLabelValue)}</div>
+      </div>
+    `
   }
 
   #pendingUploadProgress(filename, percent=0) {

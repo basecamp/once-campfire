@@ -10,6 +10,8 @@ class Webhook < ApplicationRecord
     post(payload(message)).tap do |response|
       if text = extract_text_from(response)
         receive_text_reply_to(message.room, text: text)
+      elsif replied_with_too_large_file?(response)
+        receive_text_reply_to message.room, text: "Failed to respond with a file larger than #{Message.human_max_attachment_size}"
       elsif attachment = extract_attachment_from(response)
         receive_attachment_reply_to(message.room, attachment: attachment)
       end
@@ -74,6 +76,10 @@ class Webhook < ApplicationRecord
 
     def receive_text_reply_to(room, text:)
       room.messages.create!(body: text, creator: user).broadcast_create
+    end
+
+    def replied_with_too_large_file?(response)
+      replied?(response) && !Message.attachment_size_allowed?(response.body.bytesize)
     end
 
     def extract_attachment_from(response)

@@ -19,6 +19,29 @@ class Message::AttachmentTest < ActiveSupport::TestCase
     assert_equal message.plain_text_body, "moon.jpg"
   end
 
+  test "an attachment over the size limit is refused, and one at it is kept" do
+    with_max_attachment_size 10.kilobytes do
+      error = assert_raises(ActiveRecord::RecordInvalid) { create_attachment_message("moon.jpg", "image/jpeg") }
+      assert_equal "Attachment is larger than 10 KB", error.record.errors.full_messages.to_sentence
+    end
+
+    with_max_attachment_size file_fixture("moon.jpg").size do
+      assert create_attachment_message("moon.jpg", "image/jpeg").persisted?
+    end
+
+    with_max_attachment_size 0 do
+      assert create_attachment_message("moon.jpg", "image/jpeg").persisted?
+    end
+  end
+
+  test "a message posted before the size limit was lowered can still be changed" do
+    message = create_attachment_message("moon.jpg", "image/jpeg")
+
+    with_max_attachment_size 10.kilobytes do
+      assert message.update(body: "The moon")
+    end
+  end
+
   test "creating a message keeps an image that can't be decoded" do
     webp = Vips::Image.new_from_file(file_fixture("moon.jpg").to_s).webpsave_buffer
     message = create_unreadable_attachment_message(webp.byteslice(0, webp.bytesize / 2), "broken.webp")

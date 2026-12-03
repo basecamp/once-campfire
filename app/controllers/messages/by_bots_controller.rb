@@ -15,7 +15,7 @@ class Messages::ByBotsController < MessagesController
 
   def create
     super
-    head :created, location: message_url(@message)
+    head :created, location: message_url(@message) unless performed?
   end
 
   def destroy

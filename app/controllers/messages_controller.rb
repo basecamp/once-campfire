@@ -34,6 +34,8 @@ class MessagesController < ApplicationController
     deliver_webhooks_to_bots
   rescue ActiveRecord::RecordNotFound
     render action: :room_not_found
+  rescue ActiveRecord::RecordInvalid => error
+    render plain: error.record.errors.full_messages.to_sentence, status: :unprocessable_content
   end
 
   def show
