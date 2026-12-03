@@ -144,6 +144,13 @@
       filter: brightness(0.7);
       box-shadow: none;
     }
+
+    /* Darkening a dark track would sink it into the black knob of a switch that's off: lighten it instead */
+    @media (prefers-color-scheme: dark) {
+      &:where(:not(:active):hover) .switch__input:not(:checked) + .switch__btn {
+        filter: brightness(1.3);
+      }
+    }
   }
 
   &:focus-within .switch__btn {
@@ -162,7 +169,7 @@
 }
 
 .switch__btn {
-  background-color: var(--color-border-darker);
+  background-color: var(--color-switch-track);
   border-radius: 2em;
   cursor: pointer;
   inset: 0;

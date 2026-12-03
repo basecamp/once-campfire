@@ -8,7 +8,7 @@ First, get everything installed and configured with:
 bin/setup
 ```
 
-This installs the system packages Campfire needs (SQLite, ffmpeg), the right Ruby version (via [mise](https://mise.jdx.dev)), and the app's gems; prepares the database; and starts Redis (in a Docker container called `campfire-redis`, if it isn't already running locally).
+This installs [mise](https://mise.jdx.dev) if it's missing, and through it the right Ruby version, the development tools in `mise.toml`, and the system packages Campfire needs (SQLite, ffmpeg, libvips); then it installs the app's gems, prepares the database, and starts Redis (in a Docker container called `campfire-redis`, if it isn't already running locally).
 
 If you want to start over at any point, run:
 

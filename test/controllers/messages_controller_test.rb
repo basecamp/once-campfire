@@ -49,19 +49,141 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "creating a message broadcasts the message to the room" do
+    ContentFilters::TextMessagePresentationFilters.expects(:apply).once.with { |body| body.to_plain_text == "New one" }.returns(ActionText::Content.new("New one"))
     post room_messages_url(@room, format: :turbo_stream), params: { message: { body: "New one", client_message_id: 999 } }
+
+    assert_response :success
+    assert_select "turbo-stream[action=append] .message__body", text: /New one/
 
     assert_rendered_turbo_stream_broadcast @room, :messages, action: "append", target: [ @room, :messages ] do
       assert_select ".message__body", text: /New one/
-      assert_copy_link_button room_at_message_url(@room, Message.last, host: "once.campfire.test")
+      assert_select ".message__options-btn", count: 1
+      assert_select ".message__actions-menu", count: 0
+    end
+  end
+
+  test "creating a message with a file broadcasts it with its own menu" do
+    post room_messages_url(@room, format: :turbo_stream), params: { message: {
+      attachment: fixture_file_upload("moon.jpg", "image/jpeg"), client_message_id: 999 } }
+
+    assert_response :success
+    message = Message.last
+    assert_rendered_turbo_stream_broadcast @room, :messages, action: "append", target: [ @room, :messages ] do
+      assert_select ".message__actions-menu[data-popup-target='menu']", count: 1
+      assert_select ".quick-boosts form[action='#{message_boosts_path(message)}'][data-turbo-frame='#{dom_id(message, :boosting)}']", count: EmojiHelper::REACTIONS.size
+      assert_select "a.message__boost-btn[href='#{new_message_boost_path(message)}'][data-turbo-frame='#{dom_id(message, :new_boost)}']"
+      assert_select "a[title='Download'][href='#{rails_blob_path(message.attachment, disposition: "attachment", only_path: true)}']"
+      assert_select "button[title='Share'][data-web-share-files-value='#{rails_blob_path(message.attachment, only_path: true)}'][data-web-share-title-value='moon.jpg']"
+      assert_select "[title='Reply']", count: 0
+      assert_copy_link_button room_at_message_url(@room, message, host: "once.campfire.test")
+      assert_select "a.message__edit-btn[href='#{edit_room_message_path(@room, message)}'][data-turbo-frame='#{dom_id(message, :edit)}']"
+    end
+  end
+
+  test "creating a message with a file over the size limit is refused" do
+    with_max_attachment_size 10.kilobytes do
+      assert_no_difference -> { Message.count } do
+        post room_messages_url(@room, format: :turbo_stream), params: { message: {
+          attachment: fixture_file_upload("moon.jpg", "image/jpeg"), client_message_id: 999 } }
+      end
+    end
+
+    assert_response :unprocessable_content
+    assert_equal "Attachment is larger than 10 KB", response.body
+  end
+
+  test "creating an audio message broadcasts it with the browser's player, its name and its duration" do
+    post room_messages_url(@room, format: :turbo_stream), params: { message: {
+      attachment: fixture_file_upload("tone.mp3", "audio/mpeg"), client_message_id: 999 } }
+
+    assert_response :success
+    message = Message.last
+    assert_rendered_turbo_stream_broadcast @room, :messages, action: "append", target: [ @room, :messages ] do
+      assert_select ".audio-player[data-controller='audio-player'][data-audio-player-name-value='tone.mp3']" do |players|
+        assert_in_delta 2, players.first["data-audio-player-duration-value"].to_f, 0.1
+        assert_select "audio[controls][preload='none'][src='#{rails_blob_path(message.attachment)}']"
+      end
+    end
+  end
+
+  test "message copy links preserve the request origin in the room's menu, broadcasts and regular reads" do
+    [
+      [ "once.campfire.test:38683", false, "http://once.campfire.test:38683" ],
+      [ "once.campfire.test:8443", true, "https://once.campfire.test:8443" ],
+      [ "once.campfire.test:80", false, "http://once.campfire.test" ],
+      [ "once.campfire.test:443", true, "https://once.campfire.test" ]
+    ].each_with_index do |(host, secure, origin), index|
+      host! host
+      https! secure
+
+      get room_path(@room)
+      assert_response :success
+      text_message = @messages.last
+      copy_link = message_menu_for(text_message).at_css(".btn[title='Copy link']")
+      assert_equal "#{origin}/rooms/#{@room.id}/@#{text_message.id}", copy_link["data-copy-to-clipboard-content-value"]
+
+      # A message with a file is the one that still carries its menu
+      post room_messages_path(@room, format: :turbo_stream), params: { message: {
+        attachment: fixture_file_upload("moon.jpg", "image/jpeg"), client_message_id: "request-origin-#{index}" } }
+      assert_response :success
+      message = Message.last
+      expected_url = "#{origin}/rooms/#{@room.id}/@#{message.id}"
+
+      assert_rendered_turbo_stream_broadcast @room, :messages, action: "append", target: [ @room, :messages ] do
+        assert_copy_link_button expected_url
+      end
+
+      get room_message_path(@room, message)
+      assert_response :success
+      assert_copy_link_button expected_url
+    end
+  end
+
+  test "creating a message with an image that can't be decoded broadcasts the message to the room" do
+    webp = Vips::Image.new_from_file(file_fixture("moon.jpg").to_s).webpsave_buffer
+    broken = Rack::Test::UploadedFile.new(StringIO.new(webp.byteslice(0, webp.bytesize / 2)), "image/webp", original_filename: "broken.webp")
+
+    post room_messages_url(@room, format: :turbo_stream), params: { message: { attachment: broken, client_message_id: 999 } }
+
+    assert_response :success
+    assert_rendered_turbo_stream_broadcast @room, :messages, action: "append", target: [ @room, :messages ] do
+      assert_select ".message__body a[href*='broken.webp']"
     end
   end
 
   test "creating a message broadcasts unread room to each member" do
+    memberships(:david_watercooler).present # the poster is in the room
+
     @room.users.each do |member|
       assert_broadcasts UnreadRoomsChannel.stream_name_for(member.id), 1 do
-        post room_messages_url(@room, format: :turbo_stream), params: { message: { body: "New one #{member.id}", client_message_id: member.id } }
+        perform_enqueued_jobs only: Message::BroadcastUnreadRoomJob do
+          post room_messages_url(@room, format: :turbo_stream), params: { message: { body: "New one #{member.id}", client_message_id: member.id } }
+        end
       end
+    end
+  end
+
+  test "creating a message leaves the unread fanout to a job" do
+    member = @room.users.excluding(users(:david)).first
+
+    assert_no_broadcasts UnreadRoomsChannel.stream_name_for(member.id) do
+      post room_messages_url(@room, format: :turbo_stream), params: { message: { body: "New one", client_message_id: 999 } }
+    end
+
+    assert_enqueued_with job: Message::BroadcastUnreadRoomJob, args: [ Message.last ]
+  end
+
+  test "the unread fanout skips a member who has opened the room since" do
+    membership = memberships(:jason_watercooler)
+
+    post room_messages_url(@room, format: :turbo_stream), params: { message: { body: "New one", client_message_id: 999 } }
+    assert membership.reload.unread?
+
+    membership.present
+    membership.reload.disconnected
+
+    assert_no_broadcasts UnreadRoomsChannel.stream_name_for(membership.user_id) do
+      perform_enqueued_jobs only: Message::BroadcastUnreadRoomJob
     end
   end
 
@@ -71,7 +193,9 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
 
     outsiders.each do |outsider|
       assert_no_broadcasts UnreadRoomsChannel.stream_name_for(outsider.id) do
-        post room_messages_url(@room, format: :turbo_stream), params: { message: { body: "New one", client_message_id: 999 } }
+        perform_enqueued_jobs only: Message::BroadcastUnreadRoomJob do
+          post room_messages_url(@room, format: :turbo_stream), params: { message: { body: "New one", client_message_id: 999 } }
+        end
       end
     end
   end
@@ -148,39 +272,18 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "creating a message with a video attachment transcodes it to mp4" do
-    movie = mock("movie")
-    movie.stubs(:duration).returns(0)
-    movie.stubs(:transcode).with do |output_path, _options|
-      File.binwrite(output_path, File.binread(Rails.root.join("test/fixtures/files/alpha-centuri.mov")))
-      true
-    end
-    FFMPEG::Movie.stubs(:new).returns(movie)
+  test "messages sharing a client_message_id render as distinct elements" do
+    victim = @messages.last
 
-    post room_messages_url(@room, format: :turbo_stream), params: { message: {
-      body: "New one", client_message_id: 999,
-      attachment: fixture_file_upload("alpha-centuri.mov", "video/quicktime") } }
+    post room_messages_url(@room, format: :turbo_stream), params: { message: { body: "Collision", client_message_id: victim.client_message_id } }
+    colliding = @room.messages.ordered.last
+    assert_not_equal victim, colliding
 
-    assert_response :success
-    assert_equal "video/mp4", Message.last.attachment.blob.content_type
-  end
+    get room_messages_url(@room)
 
-  test "creating a message with a video attachment that fails to transcode redirects with an alert" do
-    movie = mock("movie")
-    movie.stubs(:duration).returns(0)
-    movie.stubs(:transcode).raises(RuntimeError, "ffmpeg exploded")
-    FFMPEG::Movie.stubs(:new).returns(movie)
-
-    assert_no_difference -> { Message.count } do
-      post room_messages_url(@room, format: :turbo_stream), params: { message: {
-        body: "New one", client_message_id: 999,
-        attachment: fixture_file_upload("alpha-centuri.mov", "video/quicktime") } }
-    end
-
-    assert_redirected_to root_url
-    assert_equal "Video attachment could not be processed", flash[:alert]
-  ensure
-    FFMPEG::Movie.unstub(:new)
+    ids = css_select(".message[data-message-id]").map { it["id"] }
+    assert_equal ids.uniq, ids
+    ensure_messages_present victim, colliding
   end
 
   private

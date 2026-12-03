@@ -1,0 +1,30 @@
+<% @page_title = "Choose a new password" %>
+
+<section class="txt-align-center">
+  <div class="panel">
+    <%= account_logo_tag style: "center margin-block-end txt-xx-large" %>
+
+    <%= form_with url: session_password_reset_url(params[:token]), method: :patch, class: "flex flex-column gap" do |form| %>
+      <fieldset class="flex flex-column gap center-block upad">
+        <legend class="txt-large txt-align-center"><strong><%= Current.account.name %></strong></legend>
+
+        <%= form.email_field :email_address, value: @user.email_address, autocomplete: "username", hidden: true %>
+
+        <div class="flex align-center gap">
+          <%= translation_button(:update_password) %>
+          <label class="flex align-center gap input input--actor txt-large">
+            <%= form.password_field :password, required: true, class: "input", autofocus: true, autocomplete: "new-password", placeholder: "Choose a new password", maxlength: 72 %>
+            <%= image_tag "password.svg", aria: { hidden: "true" }, size: 24, class: "colorize--black" %>
+          </label>
+        </div>
+
+        <%= form.button class: "btn btn--reversed center txt-large", type: "submit" do %>
+          <%= image_tag "arrow-right.svg", aria: { hidden: "true" } %>
+          <span class="for-screen-reader">Save and sign in</span>
+        <% end %>
+      </fieldset>
+    <% end %>
+  </div>
+
+  <%= render "accounts/help_contact" %>
+</section>

@@ -1,7 +1,11 @@
 <%= turbo_stream.append dom_id(@room, :messages) do %>
-  <%= render partial: "messages/message", collection: @new_messages, cached: true %>
+  <%= render partial: "messages/message", collection: @new_messages, cached: ->(message) { message_fragment_cache_key(message) } %>
 <% end if @new_messages.any? %>
 
 <% @updated_messages.each do |message| %>
   <%= turbo_stream.replace dom_id(message), partial: "messages/message", locals: { message: message } %>
+<% end %>
+
+<% @deleted_message_ids.each do |id| %>
+  <%= turbo_stream.remove Message.new(id: id) %>
 <% end %>

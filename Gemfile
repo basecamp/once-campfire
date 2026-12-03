@@ -12,7 +12,7 @@ gem "sqlite3"
 gem "redis", "~> 5.4"
 
 # Deployment
-gem "puma", "~> 7.2", ">= 7.2.1"
+gem "puma", "~> 8.0"
 
 # Jobs
 gem "resque", "~> 2.7.0"
@@ -26,9 +26,11 @@ gem "importmap-rails", github: "rails/importmap-rails"
 gem "turbo-rails", github: "hotwired/turbo-rails"
 gem "stimulus-rails"
 
+# Rich text
+gem "lexxy", "~> 0.9.24"
+
 # Media handling
 gem "image_processing", ">= 1.2"
-gem "streamio-ffmpeg"
 
 # Telemetry
 gem "sentry-ruby"
@@ -41,9 +43,7 @@ gem "rqrcode"
 gem "rails_autolink"
 gem "geared_pagination"
 gem "jbuilder"
-gem "net-http-persistent"
 gem "surfguard", github: "basecamp/surfguard" # The SSRF address policy behind RestrictedHTTP
-gem "kredis"
 gem "platform_agent"
 gem "thruster"
 
@@ -53,6 +53,10 @@ group :development, :test do
   gem "bundler-audit", require: false
   gem "faker", require: false
   gem "brakeman", require: false
+end
+
+group :development do
+  gem "mailbin"
 end
 
 group :test do

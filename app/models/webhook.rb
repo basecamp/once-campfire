@@ -10,12 +10,17 @@ class Webhook < ApplicationRecord
     post(payload(message)).tap do |response|
       if text = extract_text_from(response)
         receive_text_reply_to(message.room, text: text)
+      elsif replied_with_too_large_file?(response)
+        receive_text_reply_to message.room, text: "Failed to respond with a file larger than #{Message.human_max_attachment_size}"
       elsif attachment = extract_attachment_from(response)
         receive_attachment_reply_to(message.room, attachment: attachment)
       end
     end
   rescue Net::OpenTimeout, Net::ReadTimeout
     receive_text_reply_to message.room, text: "Failed to respond within #{ENDPOINT_TIMEOUT} seconds"
+  rescue SocketError, SystemCallError, IOError, OpenSSL::SSL::SSLError => error
+    Rails.logger.warn "Failed to reach the webhook of bot #{user_id}: #{error.class}: #{error.message}"
+    receive_text_reply_to message.room, text: "Failed to respond"
   end
 
   private
@@ -41,7 +46,7 @@ class Webhook < ApplicationRecord
     def payload(message)
       {
         user:    { id: message.creator.id, name: message.creator.name },
-        room:    { id: message.room.id, name: message.room.name, path: room_bot_messages_path(message) },
+        room:    { id: message.room.id, name: message.room.name, path: room_bot_messages_path(message), api_path: room_bot_api_messages_path(message) },
         message: { id: message.id, body: { html: message.body.body, plain: without_recipient_mentions(message.plain_text_body) }, path: message_path(message) }
       }.to_json
     end
@@ -54,16 +59,31 @@ class Webhook < ApplicationRecord
       Rails.application.routes.url_helpers.room_bot_messages_path(message.room, user.bot_key)
     end
 
+    def room_bot_api_messages_path(message)
+      Rails.application.routes.url_helpers.room_bot_api_messages_path(message.room)
+    end
+
+    # A bot that answers later, through its messages URL, still acknowledges the webhook, often with an empty body
+    # that's labeled text/html anyway, as Rails' head :ok is. Nothing to post then. The bytes are checked, so a body
+    # that isn't valid UTF-8 gets as far as it did.
+    def replied?(response)
+      response.code == "200" && response.body.to_s.b.present?
+    end
+
     def extract_text_from(response)
-      String.new(response.body).force_encoding("UTF-8") if response.code == "200" && response.content_type.in?(%w[ text/html text/plain ])
+      String.new(response.body).force_encoding("UTF-8") if replied?(response) && response.content_type.in?(%w[ text/html text/plain ])
     end
 
     def receive_text_reply_to(room, text:)
       room.messages.create!(body: text, creator: user).broadcast_create
     end
 
+    def replied_with_too_large_file?(response)
+      replied?(response) && !Message.attachment_size_allowed?(response.body.bytesize)
+    end
+
     def extract_attachment_from(response)
-      if response.content_type && mime_type = Mime::Type.lookup(response.content_type)
+      if replied?(response) && response.content_type && mime_type = Mime::Type.lookup(response.content_type)
         ActiveStorage::Blob.create_and_upload! \
           io: StringIO.new(response.body), filename: "attachment.#{mime_type.symbol}", content_type: mime_type.to_s
       end

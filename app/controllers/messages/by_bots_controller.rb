@@ -6,7 +6,7 @@ class Messages::ByBotsController < MessagesController
   before_action :set_room
   before_action :set_message, only: %i[ update destroy ]
   before_action :ensure_can_administer, only: %i[ update destroy ]
-  before_action :ensure_body_or_attachment_present, only: :create
+  before_action :ensure_body_or_attachment_present, only: %i[ create update ]
 
   def index
     @messages = find_paged_messages
@@ -15,9 +15,7 @@ class Messages::ByBotsController < MessagesController
 
   def create
     super
-    return if performed?
-
-    head :created, location: message_url(@message)
+    head :created, location: message_url(@message) unless performed?
   end
 
   def destroy
@@ -39,10 +37,10 @@ class Messages::ByBotsController < MessagesController
     end
 
     def set_pagination_headers
-      headers["X-Total-Count"] = @room.messages.count.to_s
+      headers["X-Total-Count"] = @room.messages_count.to_s
 
       if next_page = next_page_params
-        headers["Link"] = %(<#{room_bot_messages_url(@room, params[:bot_key], **next_page)}>; rel="next")
+        headers["Link"] = %(<#{url_for(next_page)}>; rel="next")
       end
     end
 

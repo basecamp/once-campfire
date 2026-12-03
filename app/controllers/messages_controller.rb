@@ -4,6 +4,7 @@ class MessagesController < ApplicationController
   before_action :set_room, except: :create
   before_action :set_message, only: %i[ show edit update destroy ]
   before_action :ensure_can_administer, only: %i[ edit update destroy ]
+  around_action :cache_read_response, only: :index
 
   layout false, only: :index
 
@@ -11,7 +12,13 @@ class MessagesController < ApplicationController
     @messages = find_paged_messages
 
     if @messages.any?
-      fresh_when @messages
+      body = render_to_string(:index)
+      # Creator, body and boost edits can change HTML without touching messages.
+      fresh_when etag: Digest::SHA256.hexdigest(body), template: false
+      unless performed?
+        response.content_type = "text/html"
+        self.response_body = body
+      end
     else
       head :no_content
     end
@@ -19,21 +26,16 @@ class MessagesController < ApplicationController
 
   def create
     set_room
-    attributes = transcoded_message_params
-    @message = @room.messages.create_with_attachment!(attributes)
+    @message = @room.messages.create_with_attachment!(message_params)
 
-    @message.broadcast_create
+    # Both deliveries contain the same token-free, viewer-independent markup.
+    @message_html = render_to_string partial: "messages/message", formats: :html, locals: { message: @message }
+    @message.broadcast_create(html: @message_html)
     deliver_webhooks_to_bots
-  rescue VideoTranscoder::TranscodeError
-    if request.format.json?
-      head :unprocessable_content
-    else
-      redirect_to root_url, alert: "Video attachment could not be processed"
-    end
   rescue ActiveRecord::RecordNotFound
     render action: :room_not_found
-  ensure
-    VideoTranscoder.cleanup(attributes&.[](:attachment))
+  rescue ActiveRecord::RecordInvalid => error
+    render plain: error.record.errors.full_messages.to_sentence, status: :unprocessable_content
   end
 
   def show
@@ -71,25 +73,17 @@ class MessagesController < ApplicationController
     def find_paged_messages
       case
       when params[:before].present?
-        @room.messages.with_creator.page_before(@room.messages.find(params[:before]))
+        @room.messages.with_presentation.page_before(@room.messages.find(params[:before]))
       when params[:after].present?
-        @room.messages.with_creator.page_after(@room.messages.find(params[:after]))
+        @room.messages.with_presentation.page_after(@room.messages.find(params[:after]))
       else
-        @room.messages.with_creator.last_page
+        @room.messages.with_presentation.last_page
       end
     end
 
 
     def message_params
       params.require(:message).permit(:body, :attachment, :client_message_id)
-    end
-
-    def transcoded_message_params
-      attributes = message_params
-      if attributes[:attachment]
-        attributes[:attachment] = VideoTranscoder.call(attributes[:attachment])
-      end
-      attributes
     end
 
 

@@ -10,18 +10,38 @@ module SystemTestHelper
   end
 
   def wait_for_cable_connection
-    assert_selector "turbo-cable-stream-source[connected]", count: 3, visible: false
+    assert_selector :turbo_cable_stream_source, connected: true, count: 3
   end
 
   def join_room(room)
     visit room_url(room)
+    wait_for_sidebar_reload
     wait_for_cable_connection
-    dismiss_pwa_install_prompt
+  end
+
+  # The sidebar reloads once its channel connects, and the reloaded frame subscribes again, which reopens a connection
+  # dropped meanwhile
+  def wait_for_sidebar_reload
+    page.document.synchronize do
+      if sidebar_request_count < 2
+        raise Capybara::ExpectationNotMet, "Expected the sidebar to reload after its channel connected"
+      end
+    end
+
+    assert_selector "turbo-frame#user_sidebar[complete]", visible: false
+  end
+
+  def sidebar_request_count
+    evaluate_script <<~JS
+      performance.getEntriesByType("resource").filter(entry => entry.name.endsWith("/users/me/sidebar")).length
+    JS
   end
 
   def send_message(message)
     fill_in_rich_text_area "message_body", with: message
     click_on "send"
+    # Keep job helpers active through the actual response, not the optimistic DOM.
+    assert_selector ".message[data-message-id]:not([data-pending-message]) .message__body", text: message
   end
 
   def within_message(message, &block)
@@ -48,9 +68,31 @@ module SystemTestHelper
       assert_selector ".message__boost-btn", visible: true
   end
 
-  def dismiss_pwa_install_prompt
-    if page.has_css?("[data-pwa-install-target~='dialog']", visible: :visible, wait: 5)
-      click_on("Close")
-    end
+  # Keeps the page's cable from connecting again, while the rest of the page still reaches the server. Chrome can't do
+  # it: neither request blocking nor an offline rule for the cable's URL stops a new WebSocket.
+  def keep_cable_down
+    with_cable_connection <<~JS
+      connection.openWhenUp = connection.open
+      connection.open = () => false
+    JS
   end
+
+  def let_cable_up
+    with_cable_connection <<~JS
+      connection.open = connection.openWhenUp
+      connection.open()
+    JS
+  end
+
+  private
+    def with_cable_connection(script)
+      evaluate_async_script <<~JS
+        const done = arguments[0]
+        import("@hotwired/turbo-rails").then(async ({ cable }) => {
+          const { connection } = await cable.getConsumer()
+          #{script}
+          done()
+        })
+      JS
+    end
 end
