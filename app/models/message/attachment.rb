@@ -42,6 +42,7 @@ module Message::Attachment
   def process_attachment
     ensure_attachment_analyzed
     process_attachment_thumbnail
+    transcode_video_later if attachment.video?
   end
 
   private

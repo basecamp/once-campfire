@@ -1,5 +1,5 @@
 class Message < ApplicationRecord
-  include Attachment, Broadcasts, Mentionee, Pagination, Searchable
+  include Attachment, Broadcasts, Mentionee, Pagination, PlayableVideo, Searchable
 
   belongs_to :room, touch: true
   belongs_to :creator, class_name: "User", default: -> { Current.user }
@@ -16,7 +16,7 @@ class Message < ApplicationRecord
   scope :ordered, -> { order(:created_at) }
   scope :with_creator, -> { preload(creator: :avatar_attachment) }
   scope :with_attachment_details, -> {
-    with_rich_text_body_and_embeds.with_attached_attachment
+    with_rich_text_body_and_embeds.with_attached_attachment.with_attached_playable_video
       .includes(attachment_blob: :variant_records)
   }
   scope :with_boosts, -> { includes(boosts: { booster: :avatar_attachment }) }
