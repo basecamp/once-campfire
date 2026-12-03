@@ -23,6 +23,14 @@ class Messages::ByBotsControllerTest < ActionDispatch::IntegrationTest
     assert_equal users(:bender), Message.last.creator
   end
 
+  test "a key in the path still works when the Authorization header carries another token" do
+    assert_difference -> { Message.count }, +1 do
+      post room_bot_messages_url(@room, users(:bender).bot_key), params: +"Hello", headers: { "Authorization" => "Bearer another-service-token" }
+    end
+    assert_response :created
+    assert_equal users(:bender), Message.last.creator
+  end
+
   test "the path without a key needs one in the Authorization header" do
     get room_bot_api_messages_url(@room)
     assert_redirected_to new_session_url

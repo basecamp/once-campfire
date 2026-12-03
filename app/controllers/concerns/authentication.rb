@@ -41,14 +41,20 @@ module Authentication
     end
 
     def bot_authentication
-      if bot_key.present? && bot = User.authenticate_bot(bot_key.strip)
+      if bot = authenticate_bot_by_header || authenticate_bot_by_path
         Current.user = bot
         set_authenticated_by(:bot_key)
       end
     end
 
-    def bot_key
-      authenticate_with_http_token { |token| token } || params[:bot_key]
+    # Services that can only be given a URL may still send a bearer token of their own, so a header that isn't a bot
+    # key leaves the key in the path to try.
+    def authenticate_bot_by_header
+      authenticate_with_http_token { |token| User.authenticate_bot(token.strip) }
+    end
+
+    def authenticate_bot_by_path
+      User.authenticate_bot(params[:bot_key].strip) if params[:bot_key].present?
     end
 
     def request_authentication
