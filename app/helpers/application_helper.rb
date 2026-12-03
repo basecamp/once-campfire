@@ -12,6 +12,12 @@ module ApplicationHelper
     end
   end
 
+  def custom_styles_link_tag
+    if Current.account&.custom_styles.present?
+      tag.link rel: "stylesheet", href: fresh_custom_styles_path, data: { turbo_track: "reload" }
+    end
+  end
+
   def body_classes
     [ @body_class, admin_body_class, account_logo_body_class ].compact.join(" ")
   end

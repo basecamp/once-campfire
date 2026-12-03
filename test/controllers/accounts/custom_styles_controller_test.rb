@@ -33,6 +33,15 @@ class Accounts::CustomStylesControllerTest < ActionDispatch::IntegrationTest
     assert_equal payload, @response.body
   end
 
+  test "pages link the custom styles only when there are some" do
+    get edit_account_custom_styles_url
+    assert_select "link[rel=stylesheet][href^='#{account_custom_styles_path}']", count: 0
+
+    accounts(:signal).update! custom_styles: ":root { --color-text: red; }"
+    get edit_account_custom_styles_url
+    assert_select "link[rel=stylesheet][href^='#{account_custom_styles_path}']", count: 1
+  end
+
   test "edit" do
     get edit_account_custom_styles_url
     assert_response :ok
