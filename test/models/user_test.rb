@@ -14,6 +14,44 @@ class UserTest < ActiveSupport::TestCase
     assert User.find(users(:david).id).update(password: "another secret123456")
   end
 
+  test "a password challenge is checked whenever the email address would change" do
+    assert_not User.find(users(:david).id).update(email_address: "david@example.com", password_challenge: "")
+    assert_not User.find(users(:david).id).update(email_address: "david@example.com", password_challenge: "not my password")
+    assert User.find(users(:david).id).update(email_address: "david@37signals.com", password_challenge: "")
+    assert User.find(users(:david).id).update(email_address: "david@example.com", password_challenge: "secret123456")
+    assert User.find(users(:david).id).update(email_address: "david@37signals.com")
+  end
+
+  test "a blank email address is no email address" do
+    user = users(:david)
+    user.update!(email_address: "")
+
+    assert_nil user.reload.email_address
+    assert User.find(user.id).update(name: "Dave", email_address: "", password_challenge: "")
+  end
+
+  test "resetting a password with its token works once" do
+    user = users(:david)
+    token = user.password_reset_token
+
+    assert_equal user, User.reset_password(token, "a new secret123456")
+    assert_nil User.reset_password(token, "another secret123456")
+    assert user.reload.authenticate("a new secret123456")
+  end
+
+  test "resetting a password needs an active user and a live token" do
+    user = users(:david)
+    token = user.password_reset_token
+
+    travel User::PASSWORD_RESET_TOKEN_EXPIRES_IN + 1.second do
+      assert_nil User.reset_password(token, "a new secret123456")
+    end
+
+    user.update!(status: :deactivated)
+    assert_nil User.reset_password(token, "a new secret123456")
+    assert user.reload.authenticate("secret123456")
+  end
+
   test "creating users grants membership to the open rooms" do
     assert_difference -> { Membership.count }, +Rooms::Open.count do
       create_new_user

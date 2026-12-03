@@ -1,5 +1,6 @@
 require "active_support/core_ext/integer/time"
 require "active_support/core_ext/numeric/bytes"
+require_relative "../../lib/rails_ext/email_settings"
 require_relative "../../lib/rails_ext/log_scrubbing_formatter"
 
 Rails.application.configure do
@@ -39,6 +40,10 @@ Rails.application.configure do
 
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = :local
+
+  # Have Thruster send files from disk. Rack::Sendfile no longer takes this from the
+  # X-Sendfile-Type header Thruster adds to each request, so it is set here.
+  config.action_dispatch.x_sendfile_header = "X-Sendfile"
 
   # Assume all access to the app is happening through a SSL-terminating reverse proxy.
   # config.assume_ssl = true
@@ -94,4 +99,28 @@ Rails.application.configure do
   config.active_record.attributes_for_inspect = [ :id ]
 
   config.active_job.queue_adapter = :resque
+
+  # Email is optional: it's on when the SMTP server, the from address and the public address are all set,
+  # unless SMTP_ENABLED is false. Without it nothing is sent and password resets are turned off.
+  email = EmailSettings.new(ENV)
+
+  if email.enabled?
+    config.action_mailer.delivery_method = :smtp
+    config.action_mailer.smtp_settings = email.smtp_settings
+    config.action_mailer.default_options = { from: email.from_address }
+    config.action_mailer.default_url_options = email.url_options
+  else
+    config.action_mailer.perform_deliveries = false
+  end
+
+  # Logged once by the web server, not by every console, worker and script
+  config.after_initialize do
+    if defined?(Rails::Server)
+      if email.incomplete?
+        Rails.logger.warn email.status
+      else
+        Rails.logger.info email.status
+      end
+    end
+  end
 end

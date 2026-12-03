@@ -5,6 +5,43 @@ class Accounts::CustomStylesControllerTest < ActionDispatch::IntegrationTest
     sign_in :david
   end
 
+  test "show serves custom styles as plain CSS" do
+    accounts(:signal).update! custom_styles: ":root { --color-text: red; }"
+
+    get account_custom_styles_url
+    assert_response :ok
+    assert_equal "text/css", @response.media_type
+    assert_equal ":root { --color-text: red; }", @response.body
+  end
+
+  test "show is accessible without authentication" do
+    accounts(:signal).update! custom_styles: ":root { --color-text: red; }"
+    reset!
+
+    get account_custom_styles_url
+    assert_response :ok
+    assert_equal "text/css", @response.media_type
+  end
+
+  test "show serves markup verbatim as inert CSS text, never HTML" do
+    payload = "</style><script>alert(1)</script>"
+    accounts(:signal).update! custom_styles: payload
+
+    get account_custom_styles_url
+    assert_response :ok
+    assert_equal "text/css", @response.media_type
+    assert_equal payload, @response.body
+  end
+
+  test "pages link the custom styles only when there are some" do
+    get edit_account_custom_styles_url
+    assert_select "link[rel=stylesheet][href^='#{account_custom_styles_path}']", count: 0
+
+    accounts(:signal).update! custom_styles: ":root { --color-text: red; }"
+    get edit_account_custom_styles_url
+    assert_select "link[rel=stylesheet][href^='#{account_custom_styles_path}']", count: 1
+  end
+
   test "edit" do
     get edit_account_custom_styles_url
     assert_response :ok
