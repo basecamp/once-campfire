@@ -20,7 +20,8 @@
     <%= tag.link rel: "icon", href: fresh_account_logo_path, type: "image/png" %>
     <%= tag.link rel: "apple-touch-icon", href: fresh_account_logo_path %>
 
-    <%= stylesheet_link_tag :all, "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag "lexxy-variables", "lexxy", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= custom_styles_link_tag %>
 
     <%= javascript_importmap_tags %>
