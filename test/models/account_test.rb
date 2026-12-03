@@ -4,16 +4,23 @@ class AccountTest < ActiveSupport::TestCase
   test "settings" do
     accounts(:signal).settings.restrict_room_creation_to_administrators = true
     assert accounts(:signal).settings.restrict_room_creation_to_administrators?
-    assert_equal({ "restrict_room_creation_to_administrators" => true }, accounts(:signal)[:settings])
+    assert_equal({ "restrict_room_creation_to_administrators" => true, "voice_notes_enabled" => true }, accounts(:signal)[:settings])
 
     accounts(:signal).update!(settings: { "restrict_room_creation_to_administrators" => "true" })
     assert accounts(:signal).reload.settings.restrict_room_creation_to_administrators?
 
     accounts(:signal).settings.restrict_room_creation_to_administrators = false
     assert_not accounts(:signal).settings.restrict_room_creation_to_administrators?
-    assert_equal({ "restrict_room_creation_to_administrators" => false }, accounts(:signal)[:settings])
+    assert_equal({ "restrict_room_creation_to_administrators" => false, "voice_notes_enabled" => true }, accounts(:signal)[:settings])
     accounts(:signal).update!(settings: { "restrict_room_creation_to_administrators" => "false" })
     assert_not accounts(:signal).reload.settings.restrict_room_creation_to_administrators?
+  end
+
+  test "voice notes are enabled until turned off" do
+    assert accounts(:signal).settings.voice_notes_enabled?
+
+    accounts(:signal).update!(settings: { "voice_notes_enabled" => "false" })
+    assert_not accounts(:signal).reload.settings.voice_notes_enabled?
   end
 
   test "logo_variant is a resized variant of a variable logo" do

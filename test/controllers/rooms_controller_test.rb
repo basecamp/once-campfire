@@ -15,6 +15,17 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "show offers voice notes only while they're enabled" do
+    get room_url(users(:david).rooms.last)
+    assert_select "#composer [data-controller='audio-recorder'] button[data-action='audio-recorder#toggle']"
+
+    accounts(:signal).update!(settings: { voice_notes_enabled: false })
+
+    get room_url(users(:david).rooms.last)
+    assert_select "#composer [data-controller='audio-recorder']", count: 0
+    assert_select "#composer button[data-action='audio-recorder#toggle']", count: 0
+  end
+
   test "show carries the message menu once and each message only its button" do
     room = rooms(:watercooler)
     message = room.messages.ordered.last
