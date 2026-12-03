@@ -11,7 +11,7 @@
 
       <button class="btn" data-action="sessions#logout:prevent">
         <%= image_tag "logout.svg", aria: { hidden: "true" } %>
-        <span class="for-screen-reader">Log out</span>
+        <span>Log out</span>
       </button>
     <% end %>
   </div>
@@ -26,7 +26,7 @@
         <%= image_tag "camera.svg", aria: { hidden: "true" }, size: 20 %>
         <%= form.file_field :avatar, id: "file", class: "input", accept: "image/*",
             data: { upload_preview_target: "input", action: "upload-preview#previewImage change->form#submit" } %>
-        <span class="for-screen-reader">Upload avatar</span>
+        <span>Upload picture</span>
       </label>
     <% end %>
 
@@ -42,7 +42,7 @@
     <% if @user.avatar.attached? %>
       <%= button_to user_avatar_path(@user), method: :delete, class: "btn btn--negative txt-small avatar__delete-btn" do %>
         <%= image_tag "minus.svg", aria: { hidden: "true" }, size: 20 %>
-        <span class="for-screen-reader">Delete avatar</span>
+        <span>Remove</span>
       <% end %>
     <% end %>
   </div>
@@ -50,7 +50,6 @@
   <%= profile_form_with @user do |form| %>
     <div class="flex flex-column gap">
       <div class="flex align-center gap">
-        <%= translation_button(:user_name) %>
 
         <label class="flex align-center gap flex-item-grow input input--actor">
           <%= form.text_field :name, class: "input txt-large ", autocomplete: "name", placeholder: "Enter your name",
@@ -60,7 +59,6 @@
       </div>
 
       <div class="flex align-center gap">
-        <%= translation_button(:email_address) %>
 
         <label class="flex align-center gap flex-item-grow input input--actor">
           <%= form.email_field :email_address, class: "input txt-large", value: @user.email_address, autocomplete: "username",
@@ -70,7 +68,6 @@
       </div>
 
       <div class="flex align-center gap">
-        <%= translation_button(:current_password) %>
 
         <label class="flex align-center gap flex-item-grow input input--actor">
           <%= form.password_field :password_challenge, class: "input txt-large", autocomplete: "current-password",
@@ -80,7 +77,6 @@
       </div>
 
       <div class="flex align-center gap">
-        <%= translation_button(:update_password) %>
 
         <label class="flex align-center gap flex-item-grow input input--actor">
           <%= form.password_field :password, class: "input txt-large", autocomplete: "new-password", placeholder: "Change password",
@@ -90,7 +86,6 @@
       </div>
 
       <div class="flex align-start gap">
-        <%= translation_button(:bio) %>
 
         <label class="flex align--center gap flex-item--grow input input--actor">
           <%= form.text_area :bio, class: "input txt-large", placeholder: "A few words about yourself…", maxlength: 200,

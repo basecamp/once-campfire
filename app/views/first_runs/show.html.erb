@@ -16,7 +16,7 @@
             <%= image_tag "camera.svg", aria: { hidden: "true" } %>
             <%= form.file_field :avatar, class: "input", accept: "image/*",
                   data: { upload_preview_target: "input", action: "upload-preview#previewImage" } %>
-            <span class="for-screen-reader">Add your avatar</span>
+            <span>Upload picture</span>
           </div>
 
           <div class="btn avatar input--file txt-xx-large">
@@ -27,7 +27,6 @@
       </fieldset>
 
       <div class="flex align-center gap">
-        <%= translation_button(:user_name) %>
         <label class="flex align-center gap flex-item-grow txt-large input input--actor">
           <%= form.text_field :name, class: "input", autocomplete: "name", placeholder: "Name", autofocus: true, required: true,
                 data: { "1p-ignore": true } %>
@@ -36,7 +35,6 @@
       </div>
 
       <div class="flex align-center gap">
-        <%= translation_button(:email_address) %>
         <label class="flex align-center gap flex-item-grow txt-large input input--actor">
           <%= form.email_field :email_address, class: "input", autocomplete: "username", placeholder: "Email address", required: true %>
           <%= image_tag "email.svg", aria: { hidden: "true" }, size: 24, class: "colorize--black" %>
@@ -44,16 +42,15 @@
       </div>
 
       <div class="flex align-center gap">
-        <%= translation_button(:password) %>
         <label class="flex align-center gap flex-item-grow txt-large input input--actor">
           <%= form.password_field :password, class: "input", autocomplete: "new-password", placeholder: "Password", required: true, maxlength: 72 %>
           <%= image_tag "password.svg", aria: { hidden: "true" }, size: 24, class: "colorize--black" %>
         </label>
       </div>
 
-      <%= form.button class: "btn btn--reversed center txt-large", type: "submit" do %>
+      <%= form.button class: "btn btn--reversed center", type: "submit" do %>
         <%= image_tag "arrow-right.svg", aria: { hidden: "true" } %>
-        <span class="for-screen-reader">Save</span>
+        <span>Create account</span>
       <% end %>
     </div>
   </section>

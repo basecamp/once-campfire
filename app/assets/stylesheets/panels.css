@@ -27,8 +27,3 @@
   --panel-width: 80ch;
 }
 
-.panel__button {
-  inset-block-start: var(--block-space);
-  inset-inline-start: var(--block-space);
-  position: absolute;
-}

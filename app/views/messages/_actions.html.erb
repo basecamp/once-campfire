@@ -12,29 +12,34 @@
     </summary>
 
     <div class="message__actions-menu border shadow" data-popup-target="menu">
-      <div class="flex flex-wrap message__actions-grid">
+      <div class="flex flex-column message__actions-grid">
         <% if message.attachment? %>
-          <%= link_to rails_blob_path(message.attachment, disposition: "attachment", only_path: true), class: "btn message__action-btn center full-width hide-in-ios-pwa", title: "Download", aria: { label: "Download" } do %>
+          <%= link_to rails_blob_path(message.attachment, disposition: "attachment", only_path: true), class: "btn message__action-btn full-width hide-in-ios-pwa" do %>
             <%= image_tag "download.svg", class: "colorize--black", size: 20, aria: { hidden: "true" } %>
+            <span>Download</span>
           <% end %>
 
-          <%= tag.button class: "btn message__action-btn center full-width",
-              data: { controller: "web-share", action: "web-share#share", web_share_files_value: rails_blob_path(message.attachment, only_path: true), web_share_title_value: message.attachment.filename.to_s }, title: "Share", aria: { label: "Share" } do %>
+          <%= tag.button class: "btn message__action-btn full-width",
+              data: { controller: "web-share", action: "web-share#share", web_share_files_value: rails_blob_path(message.attachment, only_path: true), web_share_title_value: message.attachment.filename.to_s } do %>
             <%= image_tag "share.svg", class: "colorize--black", size: 20, aria: { hidden: "true" } %>
+            <span>Share</span>
           <% end %>
         <% else %>
-          <%= tag.button class: "btn message__action-btn center full-width", data: { action: "reply#reply" }, title: "Reply", aria: { label: "Reply" } do %>
+          <%= tag.button class: "btn message__action-btn full-width", data: { action: "reply#reply" } do %>
             <%= image_tag "reply.svg", class: "colorize--black", size: 20, aria: { hidden: "true" } %>
+            <span>Reply</span>
           <% end %>
         <% end %>
 
-        <%= tag.button class: "btn message__action-btn center full-width", title: "Copy link", aria: { label: "Copy link" }, data: { controller: "copy-to-clipboard", action: "copy-to-clipboard#copy", copy_to_clipboard_success_class: "btn--success", copy_to_clipboard_content_value: url } do %>
+        <%= tag.button class: "btn message__action-btn full-width", data: { controller: "copy-to-clipboard", action: "copy-to-clipboard#copy", copy_to_clipboard_success_class: "btn--success", copy_to_clipboard_content_value: url } do %>
           <%= image_tag "link.svg", class: "colorize--black", size: 20, aria: { hidden: "true" } %>
+          <span>Copy link</span>
         <% end %>
 
-        <%= link_to edit_room_message_path(message.room, message), class: "btn message__action-btn center full-width message__edit-btn",
-              data: { turbo_frame: dom_id(message, :edit) }, title: "Edit", aria: { label: "Edit"} do %>
+        <%= link_to edit_room_message_path(message.room, message), class: "btn message__action-btn full-width message__edit-btn",
+              data: { turbo_frame: dom_id(message, :edit) } do %>
           <%= image_tag "pencil.svg", class: "colorize--black", size: 20, aria: { hidden: "true" } %>
+          <span>Edit</span>
         <% end %>
       </div>
     </div>

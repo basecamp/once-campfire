@@ -9,10 +9,6 @@
 <section class="panel panel--wide txt-align-center flex flex-column position-relative" style="view-transition-name: custom-styles">
   <%= form_with model: @account, url: account_custom_styles_url, class: "flex flex-column gap",
       data: { controller: "form", action: "keydown.ctrl+enter->form#submit keydown.meta+enter->form#submit" } do |form| %>
-    <div class="panel__button">
-      <%= translation_button(:custom_styles) %>
-    </div>
-
     <div class="pad-inline-double margin-inline">
       <h1 class="margin-none">Custom CSS</h1>
       <p class="flex flex-wrap align-center justify-center gap margin-none-block-start" style="--column-gap: 0.5ch; --row-gap: 0">
@@ -28,9 +24,9 @@
             rows: 16, required: false %>
     </label>
 
-    <%= form.button class: "btn btn--reversed center txt-large", type: "submit" do %>
+    <%= form.button class: "btn btn--reversed center", type: "submit" do %>
       <%= image_tag "check.svg", aria: { hidden: "true" }, size: 20 %>
-      <span class="for-screen-reader">Save changes</span>
+      <span>Save</span>
     <% end %>
   <% end %>
 </section>

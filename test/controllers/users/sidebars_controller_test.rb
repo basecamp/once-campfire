@@ -13,6 +13,13 @@ class Users::SidebarsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the workspace header links staff to account settings, and the profile shows who is signed in" do
+    get user_sidebar_url
+
+    assert_select "a.sidebar-workspace[href=?]", edit_account_path, text: /#{accounts(:signal).name}/
+    assert_select "a.sidebar-profile[href=?]", user_profile_path, text: /#{users(:david).name}/
+  end
+
   test "rooms are listed above direct messages" do
     get user_sidebar_url
 

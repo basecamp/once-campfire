@@ -47,6 +47,13 @@ body.sidebar {
   }
 }
 
+/* On wide screens the sidebar's workspace header shows the logo, so the room's top bar doesn't repeat it */
+.sidebar #nav > .account-logo {
+  @media (min-width: 100ch) {
+    display: none;
+  }
+}
+
 .sidebar__container {
   padding-block-start: var(--block-space-half);
 
@@ -56,6 +63,10 @@ body.sidebar {
 }
 
 .sidebar__tools {
+  display: flex;
+  padding-block: var(--block-space-half);
+  padding-inline: calc(var(--inline-space) * 0.75);
+
   @media (min-width: 100ch) {
     inset-inline: 0 auto;
   }
@@ -256,4 +267,126 @@ body.sidebar {
   @media (prefers-color-scheme: dark) and (min-width: 100ch) {
     background-color: oklch(var(--lch-sidebar));
   }
+}
+
+/* Button labels stay on one line beside their icon (see "Buttons say what they do" in docs/fork.md) */
+.btn > span:not(.for-screen-reader, .overflow-ellipsis) {
+  white-space: nowrap;
+}
+
+/* A labelled upload button lays its invisible file input over the whole button, rather than beside the label */
+.btn.input--file:not(:has(.for-screen-reader)) {
+  position: relative;
+
+  input[type="file"] {
+    border-radius: inherit;
+    inset: 0;
+    opacity: 0;
+    position: absolute;
+  }
+}
+
+/* Button size. Upstream sizes every button for a thumb, which looks oversized next to a mouse pointer.
+   With a mouse or trackpad, buttons are about 32px tall with 14px text; touch screens keep upstream's
+   larger targets. :where() keeps these as defaults, so variants that set their own size still win. */
+@media (pointer: fine) {
+  :root {
+    --btn-size: 2.3em;
+  }
+
+  :where(.btn) {
+    --btn-padding: 0.4em 0.95em;
+  }
+
+  /* :is() gives this the weight of one element selector: enough to beat the reset's `button { font: inherit }`,
+     but not a class such as .txt-small. */
+  :where(.btn):is(a, button, label, summary, span, div) {
+    font-size: 0.875rem;
+  }
+}
+
+/* Workspace header at the top of the sidebar: the account's logo and name. Staff get a link to
+   account settings with a hover state and a settings hint; guests see the same row as plain text. */
+.sidebar-workspace {
+  align-items: center;
+  border-radius: 0.5em;
+  color: var(--color-text);
+  display: flex;
+  font-size: 1rem;
+  font-weight: 700;
+  gap: 0.6em;
+  margin-block-end: var(--block-space-half);
+  margin-inline: calc(var(--inline-space) * 0.75);
+  min-inline-size: 0;
+  padding: 0.4em 0.6em;
+  text-decoration: none;
+}
+
+.sidebar-workspace__logo {
+  block-size: 2rem;
+  border-radius: 0.4em;
+  flex-shrink: 0;
+  inline-size: 2rem;
+  object-fit: cover;
+}
+
+.sidebar-workspace__name {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.sidebar-workspace--link {
+  .sidebar-workspace__hint {
+    flex-shrink: 0;
+    opacity: 0.5;
+  }
+
+  @media (any-hover: hover) {
+    &:hover {
+      background-color: var(--color-border-dark);
+
+      .sidebar-workspace__hint {
+        opacity: 0.9;
+      }
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: -2px;
+  }
+}
+
+/* The signed-in person, at the bottom left of the sidebar */
+.sidebar-profile {
+  align-items: center;
+  border-radius: 0.5em;
+  color: var(--color-text);
+  display: flex;
+  font-size: 0.95rem;
+  font-weight: 600;
+  gap: 0.6em;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: 0.4em 0.6em;
+  text-decoration: none;
+
+  @media (any-hover: hover) {
+    &:hover {
+      background-color: var(--color-border-dark);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: -2px;
+  }
+}
+
+.sidebar-profile__avatar {
+  block-size: 2rem;
+  border-radius: var(--avatar-border-radius, 0.4em);
+  flex-shrink: 0;
+  inline-size: 2rem;
+  object-fit: cover;
 }

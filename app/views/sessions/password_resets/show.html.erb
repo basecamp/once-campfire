@@ -11,16 +11,15 @@
         <%= form.email_field :email_address, value: @user.email_address, autocomplete: "username", hidden: true %>
 
         <div class="flex align-center gap">
-          <%= translation_button(:update_password) %>
           <label class="flex align-center gap input input--actor txt-large">
             <%= form.password_field :password, required: true, class: "input", autofocus: true, autocomplete: "new-password", placeholder: "Choose a new password", maxlength: 72 %>
             <%= image_tag "password.svg", aria: { hidden: "true" }, size: 24, class: "colorize--black" %>
           </label>
         </div>
 
-        <%= form.button class: "btn btn--reversed center txt-large", type: "submit" do %>
+        <%= form.button class: "btn btn--reversed center", type: "submit" do %>
           <%= image_tag "arrow-right.svg", aria: { hidden: "true" } %>
-          <span class="for-screen-reader">Save and sign in</span>
+          <span>Save and sign in</span>
         <% end %>
       </fieldset>
     <% end %>

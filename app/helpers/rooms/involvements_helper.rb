@@ -9,13 +9,21 @@ module Rooms::InvolvementsHelper
     button_to room_involvement_path(room, involvement: next_involvement_for(room, involvement: involvement)),
       method: :put,
       role: "checkbox", aria: { checked: true, labelledby: dom_id(room, :involvement_label) }, tabindex: 0,
+      title: HUMANIZE_INVOLVEMENT[involvement],
       class: "btn #{involvement}" do
         image_tag("notification-bell-#{involvement}.svg", aria: { hidden: "true" }, size: 20) +
-        tag.span(HUMANIZE_INVOLVEMENT[involvement], class: "for-screen-reader", id: dom_id(room, :involvement_label))
+        tag.span(INVOLVEMENT_LABELS[involvement], id: dom_id(room, :involvement_label))
     end
   end
 
   private
+    INVOLVEMENT_LABELS = {
+      "mentions" => "Mentions only",
+      "everything" => "All messages",
+      "nothing" => "Muted",
+      "invisible" => "Muted and hidden"
+    }
+
     HUMANIZE_INVOLVEMENT = {
       "mentions" => "Notifying about @ mentions",
       "everything" => "Notifying about all messages",

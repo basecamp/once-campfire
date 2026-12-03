@@ -9,12 +9,12 @@
     <div class="flex align-center gap flex-item-justify-end">
       <%= link_to account_bots_path, class: "btn", style: "view-transition-name: chat-bots" do %>
         <%= image_tag "bot.svg", aria: { hidden: "true" }, size: 20 %>
-        <span class="for-screen-reader">Set up chat bots</span>
+        <span>Chat bots</span>
       <% end %>
 
       <%= link_to edit_account_custom_styles_path, class: "btn", style: "view-transition-name: custom-styles" do %>
         <%= image_tag "art.svg", size: 20, aria: { hidden: "true" } %>
-        <span class="for-screen-reader">Custom styles</span>
+        <span>Custom styles</span>
       <% end %>
     </div>
   <% end %>
@@ -26,9 +26,9 @@
       <%= form_with model: @account, method: :patch, class: "txt--medium", data: { controller: "form" } do |form| %>
         <label class="btn input--file">
           <%= image_tag "camera.svg", aria: { hidden: "true" }, size: 20 %>
+          <span>Upload logo</span>
           <%= form.file_field :logo, class: "input", accept: "image/*",
                 data: { action: "upload-preview#previewImage change->form#submit" } %>
-          <span class="for-screen-reader">Upload logo</span>
         </label>
       <% end %>
 
@@ -44,14 +44,13 @@
       <% if @account.logo.attached? %>
         <%= button_to fresh_account_logo_path, method: :delete, class: "btn btn--negative txt-small avatar__delete-btn" do %>
           <%= image_tag "minus.svg", aria: { hidden: "true" }, size: 20 %>
-          <span class="for-screen-reader">Delete logo</span>
+          <span>Remove</span>
         <% end %>
       <% end %>
     </div>
 
     <%= form_with model: @account, data: { controller: "form" }, class: "flex flex-column gap" do |form| %>
       <div class="flex align-center gap">
-        <%= translation_button(:account_name) %>
 
         <label class="flex align-center gap flex-item-grow">
           <%= form.text_field :name, class: "input txt-large", autocomplete: "off", placeholder: "Name this account", autofocus: true,
@@ -60,7 +59,7 @@
 
         <%= form.button class: "btn btn--reversed center", type: "submit" do %>
           <%= image_tag "check.svg", aria: { hidden: "true" }, size: 20 %>
-          <span class="for-screen-reader">Save changes</span>
+          <span>Save</span>
         <% end %>
       </div>
     <% end %>

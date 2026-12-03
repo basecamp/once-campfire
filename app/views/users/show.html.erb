@@ -9,7 +9,7 @@
     <% if Current.user == @user %>
       <%= link_to user_profile_path, class: "btn" do %>
         <%= image_tag "pencil.svg", aria: { hidden: "true" } %>
-        <span class="for-screen-reader">Edit my profile</span>
+        <span>Edit profile</span>
       <% end %>
     <% end %>
   </div>
@@ -41,8 +41,9 @@
 
         <% if @user.active? %>
           <div class="pad-inline-double margin-inline margin-block-start">
-            <%= button_to rooms_directs_path(user_ids: [ @user.id ]), class: "btn btn--reversed full-width txt-large" do %>
-              <%= image_tag "messages.svg", aria: { hidden: "true", label: "Ping #{@user.name}" } %>
+            <%= button_to rooms_directs_path(user_ids: [ @user.id ]), class: "btn btn--reversed full-width" do %>
+              <%= image_tag "messages.svg", aria: { hidden: "true" } %>
+              <span>Send a message</span>
             <% end %>
           </div>
 

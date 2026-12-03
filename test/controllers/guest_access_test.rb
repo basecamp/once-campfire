@@ -30,6 +30,7 @@ class GuestAccessTest < ActionDispatch::IntegrationTest
 
     assert_select "a[href=?]", new_rooms_open_path, count: 0
     assert_select "a[href=?]", edit_account_path, count: 0
+    assert_select "div.sidebar-workspace", text: /#{accounts(:signal).name}/
   end
 
   test "autocomplete offers a guest only their roommates" do

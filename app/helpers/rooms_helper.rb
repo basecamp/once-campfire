@@ -23,10 +23,10 @@ module RoomsHelper
   end
 
   def button_to_delete_room(room, url: nil)
-    button_to url || room_url(room), method: :delete, class: "btn btn--negative max-width", aria: { label: "Delete #{room.name}" },
+    button_to url || room_url(room), method: :delete, class: "btn btn--negative max-width",
         data: { turbo_confirm: "Are you sure you want to delete this room and all messages in it? This can’t be undone." } do
       image_tag("trash.svg", aria: { hidden: "true" }, size: 20) +
-      tag.span(room_display_name(room), class: "overflow-ellipsis")
+      tag.span("Delete #{room_display_name(room)}", class: "overflow-ellipsis")
     end
   end
 
@@ -36,14 +36,14 @@ module RoomsHelper
         data: { action: "messages#returnToLatest", messages_target: "latest" },
         hidden: true do
       image_tag("arrow-down.svg", aria: { hidden: "true" }, size: 20) +
-      tag.span("Jump to newest message", class: "for-screen-reader")
+      tag.span("Jump to newest")
     end
   end
 
   def submit_room_button_tag
-    button_tag class: "btn btn--reversed txt-large center", type: "submit" do
+    button_tag class: "btn btn--reversed center", type: "submit" do
       image_tag("check.svg", aria: { hidden: "true" }, size: 20) +
-      tag.span("Save", class: "for-screen-reader")
+      tag.span("Save")
     end
   end
 

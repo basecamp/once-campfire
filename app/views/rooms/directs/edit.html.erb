@@ -20,9 +20,9 @@
     <% end %>
   </section>
 
-  <%= button_to rooms_direct_url(@room), method: :delete, class: "btn btn--negative center", aria: { label: "Delete Ping" },
+  <%= button_to rooms_direct_url(@room), method: :delete, class: "btn btn--negative center",
       data: { turbo_confirm: "Are you sure you want to delete this ping and all messages in it? This can’t be undone." } do %>
     <%= image_tag "trash.svg", aria: { hidden: "true" } %>
-    Ping
+    <span>Delete conversation</span>
   <% end %>
 </div>

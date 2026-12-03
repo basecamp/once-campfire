@@ -6,6 +6,20 @@
       data-controller="badge-dot active-room"
       data-badge-dot-unread-class="unread"
       data-action="rooms-list:unread@window->badge-dot#update rooms-list:read@window->badge-dot#update turbo:submit-start->turbo-frame#unpermanize turbo:load@document->active-room#highlight">
+    <%# Staff can open account settings from here; guests can't, so for them it's a plain heading. %>
+    <% if Current.user.guest? %>
+      <div class="sidebar-workspace">
+        <%= image_tag fresh_account_logo_path, size: 32, aria: { hidden: "true" }, class: "sidebar-workspace__logo" %>
+        <span class="sidebar-workspace__name overflow-ellipsis"><%= Current.account.name %></span>
+      </div>
+    <% else %>
+      <%= link_to edit_account_path, class: "sidebar-workspace sidebar-workspace--link", title: "Account settings" do %>
+        <%= image_tag fresh_account_logo_path, size: 32, aria: { hidden: "true" }, class: "sidebar-workspace__logo" %>
+        <span class="sidebar-workspace__name overflow-ellipsis"><%= Current.account.name %></span>
+        <%= image_tag "settings.svg", size: 16, aria: { hidden: "true" }, class: "sidebar-workspace__hint colorize--black" %>
+      <% end %>
+    <% end %>
+
     <section class="sidebar-section" aria-labelledby="sidebar_rooms_heading">
       <div class="sidebar-section__header">
         <h2 id="sidebar_rooms_heading" class="sidebar-section__title">Rooms</h2>
@@ -52,17 +66,10 @@
     </button>
   </div>
 
-  <div class="flex align-end sidebar__tools gap justify-end">
-    <%= link_to user_profile_path, class: "btn avatar flex-item-no-shrink sidebar__tool" do %>
-      <%= image_tag fresh_user_avatar_path(Current.user), size: 48, aria: { hidden: "true" }, style: "view-transition-name: avatar-#{Current.user.id}" %>
-      <span class="for-screen-reader">My Settings</span>
-    <% end %>
-
-    <% unless Current.user.guest? %>
-      <%= link_to edit_account_path, class: "btn align-center gap txt-reversed sidebar__tool" do %>
-        <%= image_tag "settings.svg", size: 20, aria: { hidden: "true" }, style: "view-transition-name: account-settings" %>
-        <span class="for-screen-reader">Account Settings</span>
-      <% end %>
+  <div class="sidebar__tools">
+    <%= link_to user_profile_path, class: "sidebar-profile" do %>
+      <%= image_tag fresh_user_avatar_path(Current.user), size: 32, aria: { hidden: "true" }, class: "sidebar-profile__avatar", style: "view-transition-name: avatar-#{Current.user.id}" %>
+      <span class="sidebar-profile__name overflow-ellipsis"><%= Current.user.name %></span>
     <% end %>
   </div>
 <% end %>

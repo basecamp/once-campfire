@@ -20,20 +20,20 @@
 
     <input type="text" class="input" value="<%= url %>" id="session_transfer_url" readonly>
 
-    <div class="flex align-center center gap">
+    <div class="flex flex-wrap align-center justify-center gap">
       <%= link_to_zoom_qr_code(url) do %>
-        <span class="for-screen-reader">Show auto-login QR code</span>
         <%= image_tag "qr-code.svg", aria: { hidden: "true" }, size: 20, class: "colorize--black" %>
+        <span>QR code</span>
       <% end %>
 
       <%= button_to_copy_to_clipboard(url) do %>
-        <span class="for-screen-reader">Copy auto-login link</span>
         <%= image_tag "copy-paste.svg", aria: { hidden: "true" }, size: 20, class: "flex-item-no-shrink colorize--black" %>
+        <span>Copy link</span>
       <% end %>
 
       <%= web_share_session_button(url, "Your sign-in link", "This is your own private sign-in URL, DO NOT SHARE IT. Use it to sign-in on another device or if you get locked out.") do %>
-        <span class="for-screen-reader">Share auto-login link</span>
         <%= image_tag "share.svg", aria: { hidden: "true" }, size: 20, class: "flex-item-no-shrink colorize--black" %>
+        <span>Share</span>
       <% end %>
     </div>
   </div>

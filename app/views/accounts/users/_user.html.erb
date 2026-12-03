@@ -13,8 +13,8 @@
     <% unless user.bot? || user.guest? %>
       <%= form_with model: user, url: account_user_path(user), data: { controller: "form" }, method: :patch do | form | %>
         <label class="btn txt-small flex-item-no-shrink" for="<%= dom_id(user, :role) %>">
-          <span class="for-screen-reader">Role: <%= user.administrator? ? "Administrator" : "Member" %></span>
           <%= image_tag "crown.svg", size: 20, aria: { hidden: "true" } %>
+          <span>Admin</span>
           <%= form.check_box :role, { data: { action: "form#submit" }, hidden: true, id: dom_id(user, :role), disabled: user == Current.user }, "administrator", "member" %>
         </label>
       <% end %>
@@ -24,14 +24,14 @@
       <%= button_to account_user_path(user), method: :delete, class: "btn txt-small flex-item-no-shrink btn--negative", data: {
             turbo_confirm: "Are you sure you want to permanently remove this person from the account? This can’t be undone."} do %>
         <%= image_tag "minus.svg", size: 20, aria: { hidden: "true" } %>
-        <span class="for-screen-reader">Delete <%= user.name %></span>
+        <span>Remove</span>
       <% end %>
     <% end %>
   <% end %>
   <% if user == Current.user %>
     <%= link_to user_profile_path, class: "btn txt-small flex-item-no-shrink", target: "_top" do %>
       <%= image_tag "pencil.svg", size: 20, aria: { hidden: "true" } %>
-      <span class="for-screen-reader">My settings</span>
+      <span>Edit</span>
     <% end %>
   <% end %>
 </li>

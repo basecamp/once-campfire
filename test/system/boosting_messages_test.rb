@@ -54,7 +54,7 @@ class BoostingMessagesTest < ApplicationSystemTestCase
   test "boosting a message with any text" do
     within_message messages(:third) do
       fill_in_boost_input "Good morning"
-      click_on "Submit"
+      click_button "Add", exact: true
       assert_reaction "Good morning", count: 1, mine: true
     end
   end
@@ -74,7 +74,7 @@ class BoostingMessagesTest < ApplicationSystemTestCase
         find(".message__edit-btn").click
 
         fill_in_rich_text_area "message_body", with: "Redacted!"
-        click_on "Save changes"
+        click_on "Save", exact: true
       end
     end
 
@@ -96,7 +96,7 @@ class BoostingMessagesTest < ApplicationSystemTestCase
 
       within_message messages(:third) do
         fill_in_boost_input "Morning"
-        click_on "Submit"
+        click_button "Add", exact: true
         assert_reaction "Morning", count: 1, mine: true
       end
     end

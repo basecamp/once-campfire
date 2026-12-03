@@ -4,7 +4,7 @@
     <%= image_tag "camera.svg", aria: { hidden: "true" }, size: 20 %>
     <%= form.file_field :avatar, class: "input", accept: "image/*",
           data: { upload_preview_target: "input", action: "upload-preview#previewImage" } %>
-    <span class="for-screen-reader">Upload bot avatar</span>
+    <span>Upload picture</span>
   </div>
 
   <div class="avatar input--file txt-xx-large" style="--avatar-size: var(--btn-size);">
@@ -13,7 +13,6 @@
 </label>
 
 <div class="flex align-center gap">
-  <%= translation_button(:bot_name) %>
   <label class="flex align-center gap flex-item-grow txt-large input input--actor">
     <%= form.text_field :name, class: "input", autocomplete: "name", placeholder: "Name the bot", autofocus: true, required: true,
           data: { "1p-ignore": true } %>
@@ -22,7 +21,6 @@
 </div>
 
 <div class="flex align-center gap">
-  <%= translation_button(:webhook_url) %>
   <label class="flex align-center gap flex-item-grow txt-large input input--actor">
     <%= form.url_field :webhook_url, class: "input", placeholder: "Webhook URL" %>
     <%= image_tag "web.svg", aria: { hidden: "true" }, size: 24, class: "colorize--black" %>

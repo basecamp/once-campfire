@@ -82,7 +82,7 @@ class ComposerTest < ApplicationSystemTestCase
       reveal_message_actions
       find(".message__edit-btn").click
       assert_edit_editor_text "Jason"
-      click_on "Save changes"
+      click_on "Save", exact: true
     end
 
     assert_selector last_message_selector(".mention"), text: "Jason"
@@ -99,7 +99,7 @@ class ComposerTest < ApplicationSystemTestCase
       reveal_message_actions
       find(".message__edit-btn").click
       assert_edit_editor_text "Jason"
-      click_on "Save changes"
+      click_on "Save", exact: true
     end
 
     assert_selector last_message_selector(".mention"), text: "Jason"
@@ -117,7 +117,7 @@ class ComposerTest < ApplicationSystemTestCase
       reveal_message_actions
       find(".message__edit-btn").click
       assert_edit_editor_text "Heading"
-      click_on "Save changes"
+      click_on "Save", exact: true
     end
 
     assert_selector last_message_selector("strong"), text: "bold"
@@ -142,7 +142,7 @@ class ComposerTest < ApplicationSystemTestCase
       reveal_message_actions
       find(".message__edit-btn").click
       assert_edit_editor_text "Jason"
-      click_on "Save changes"
+      click_on "Save", exact: true
     end
 
     assert_selector last_message_selector(".mention"), text: "Jason"
@@ -163,7 +163,7 @@ class ComposerTest < ApplicationSystemTestCase
   test "replying quotes the original message with attribution" do
     within_message messages(:third) do
       reveal_message_actions
-      find("[aria-label='Reply']").click
+      click_button "Reply"
     end
 
     assert_composer_text "Third time's a charm."
@@ -181,7 +181,7 @@ class ComposerTest < ApplicationSystemTestCase
 
     within_message message do
       reveal_message_actions
-      find("[aria-label='Reply']").click
+      click_button "Reply"
     end
 
     assert_composer_text "<em>Kevin</em> says hi"

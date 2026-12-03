@@ -39,6 +39,16 @@ Guest is a fourth value of upstream's `role` enum, so it needed no migration. Th
 
 One Rails behaviour cost time here: Rails keeps only one commit callback per method name, so `after_update_commit :some_method` silently replaces an `after_create_commit :some_method` declared elsewhere. `User::Guest` uses a lambda for this reason.
 
+## Buttons say what they do
+
+Every button and link that acts as a button shows a text label beside its icon. Upstream leaned on icon-only controls with the label hidden for screen readers, and many of those icons (copy, regenerate, the crown for admin, a bot next to a plus) left people guessing. We only leave an icon on its own when it is close to universal, and Adam approves each one. Ask before adding a new one.
+
+The approved icon-only controls are the composer's send, search, attach and formatting buttons, the search page's submit arrow, back arrows, close and clear buttons (✕), the + buttons beside the sidebar headings, the mobile menu button, the message options (…) and add-reaction buttons, and the room settings (…) button in the room header. Avatars that link to a profile aren't icons, so they need no label either.
+
+The markup follows from this. Write the label as a plain `<span>` after the icon, and mark the icon `aria-hidden`. A `<span class="for-screen-reader">` inside a `.btn` is what turns it into a round icon-only button (`buttons.css`), so use it only for the approved exceptions above. If the full description is too long to show, show a short label and put the long one in `title`, as the notification button does.
+
+Buttons are compact with a mouse or trackpad (about 32px tall with 14px text) and keep upstream's larger touch targets on touch screens. `workspace.css` sets this under `@media (pointer: fine)`. Don't add `txt-large` to a button to make a form's main action stand out: `btn--reversed` already does that.
+
 ## Styling without editing upstream CSS
 
 The layout links every stylesheet, in alphabetical order. The fork's styles live in two new files: `workspace.css` (the left sidebar and its layout), which loads last and overrides upstream's layout, and `reactions.css`. Prefer adding overrides there to editing upstream's stylesheets, since that keeps merges simple.
@@ -54,6 +64,8 @@ The layout links stylesheets through `StylesheetsHelper#app_stylesheet_paths` ra
 - Guests: `app/models/user.rb`, `user/role.rb`, `rooms/open.rb` and `rooms/closed.rb`; the accounts, rooms, directs, autocomplete, sidebar and users controllers; `users/new.html.erb` (the form's URL); the account page and its user row; the closed room's settings and user row; and the room nav and welcome invitation partials.
 - `app/views/layouts/application.html.erb` (the stylesheet tag) and `MessagesHelper` (the actions cache key).
 - The fork deleted `messages/boosts/_boost.html.erb` and `boost_delete_controller.js`. If upstream changes them, port the change to the reaction partials instead.
+- Button labels: most views and button helpers now show a visible label (see "Buttons say what they do"), so upstream edits to a button's markup will conflict. Keep the label when resolving.
+- The fork removed the translate (🌐) button, `TranslationsHelper` and its CSS. If upstream adds a `translation_button` call, drop it.
 - Tests that select on sidebar or boost markup, and the system test helper.
 
 `git diff --stat upstream/main...main` lists the full set.

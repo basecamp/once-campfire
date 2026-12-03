@@ -75,7 +75,7 @@ class SendingMessagesTest < ApplicationSystemTestCase
       reveal_message_actions
       find(".message__edit-btn").click
       fill_in_rich_text_area "message_body", with: "Redacted!"
-      click_on "Save changes"
+      click_on "Save", exact: true
     end
 
     using_session("Kevin") do
@@ -98,7 +98,7 @@ class SendingMessagesTest < ApplicationSystemTestCase
       find(".message__edit-btn").click
 
       accept_confirm do
-        click_on "Delete message"
+        click_on "Delete", exact: true
       end
     end
 

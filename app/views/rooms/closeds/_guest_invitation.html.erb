@@ -14,13 +14,13 @@
 
     <div class="flex align-center justify-center gap">
       <%= button_to_copy_to_clipboard(url) do %>
-        <span class="for-screen-reader">Copy guest invite link</span>
         <%= image_tag "copy-paste.svg", aria: { hidden: "true" }, size: 20, class: "colorize--black" %>
+        <span>Copy link</span>
       <% end %>
 
       <%= button_to room_guest_invitation_path(room), class: "btn btn--regenerate", title: "Replace the link", form: { data: { turbo_confirm: "Replace this link? The current one will stop working." } } do %>
         <%= image_tag "refresh.svg", aria: { hidden: "true" }, size: 20, class: "colorize--black" %>
-        <span class="for-screen-reader">Replace guest invite link</span>
+        <span>Replace link</span>
       <% end %>
 
       <%= button_to room_guest_invitation_path(room), method: :delete, class: "btn btn--negative txt-small", form: { data: { turbo_confirm: "Turn off guest invites? The link will stop working. Guests who already joined keep their access." } } do %>

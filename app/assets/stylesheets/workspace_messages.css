@@ -216,6 +216,22 @@
   }
 }
 
+/* The message options menu lists its actions with labels, one per row */
+.message__actions-grid {
+  min-inline-size: 10rem;
+
+  .message__action-btn {
+    --btn-border-radius: 0.4em;
+
+    flex-basis: auto;
+    font-size: 0.875rem;
+    font-weight: 500;
+    justify-content: flex-start;
+    padding: 0.45em 0.75em;
+    white-space: nowrap;
+  }
+}
+
 /* Reactions sit just under the text */
 .message .boosts:has(.reaction) {
   margin-block-start: 0.3rem;
@@ -359,4 +375,11 @@
       order: 0;
     }
   }
+}
+
+/* The jump-to-newest button carries a label, so centre it by its own width */
+.message-area__return-to-latest {
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
 }

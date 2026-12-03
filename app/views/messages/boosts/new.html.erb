@@ -14,12 +14,12 @@
 
       <%= form.button class: "btn btn--reversed", type: "submit" do %>
         <%= image_tag "check.svg", aria: { hidden: "true" } %>
-        <span class="for-screen-reader">Submit</span>
+        <span>Add</span>
       <% end %>
 
       <%= link_to message_boosts_path(@message), data: { turbo_frame: dom_id(@message, :boosts), form_target: "cancel" }, class: "btn btn--negative" do %>
         <%= image_tag "minus.svg", aria: { hidden: "true" } %>
-        <span class="for-screen-reader">Cancel</span>
+        <span>Cancel</span>
       <% end %>
     <% end %>
   </div>

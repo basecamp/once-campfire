@@ -10,7 +10,7 @@
 
     <%= link_to edit_account_bot_path(bot), class: "btn flex-item-justify-end", style: "view-transition-name: chat-bot-#{ bot.id }" do %>
       <%= image_tag "pencil.svg", aria: { hidden: "true" }, size: 20 %>
-      <span class="for-screen-reader">Edit <%= bot.name %></span>
+      <span>Edit</span>
     <% end %>
   </div>
 
@@ -31,7 +31,7 @@
         <div class="txt-small">
           <%= button_to_copy_to_clipboard(curl_text_line) do %>
             <%= image_tag "copy-paste.svg", aria: { hidden: "true" }, size: 20 %>
-            <span class="for-screen-reader">Copy message command</span>
+            <span>Copy</span>
           <% end %>
         </div>
       </div>
@@ -47,7 +47,7 @@
         <div class="txt-small">
           <%= button_to_copy_to_clipboard(curl_upload_line) do %>
             <%= image_tag "copy-paste.svg", aria: { hidden: "true" }, size: 20 %>
-            <span class="for-screen-reader">Copy attachment command</span>
+            <span>Copy</span>
           <% end %>
         </div>
       </div>
