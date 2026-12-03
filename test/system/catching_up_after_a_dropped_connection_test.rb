@@ -67,7 +67,7 @@ class CatchingUpAfterADroppedConnectionTest < ApplicationSystemTestCase
     def drop_connection
       keep_cable_down
       users(:jz).reset_remote_connections
-      assert_no_selector "turbo-cable-stream-source[connected]", visible: false
+      assert_no_selector :turbo_cable_stream_source, connected: true
     end
 
     def restore_connection
