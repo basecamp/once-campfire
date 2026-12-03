@@ -53,11 +53,9 @@ Email is optional. With it, people can reset their own passwords. See the [email
 > that people have someone to contact if they need help with their account. If that bothers you, put in any
 > email address you want and create yourself a new admin account.
 
-Authenticated room, message, sidebar and search pages use a bounded 64 MiB cache per worker.
-Set `CAMPFIRE_RESPONSE_CACHE_MB=0` to disable it. Every request still checks authentication
-and room access; commits from any SQLite writer invalidate complete cached HTML and gzip bodies.
-Native HTML, JSON and stream fragments have a separate 64 MiB memory limit per worker;
-shared rate limits retain their existing store.
+### Configuration
+
+Campfire is configured with environment variables. The [configuration reference](docs/configuration.md) lists all of them.
 
 ## Other implementations
 

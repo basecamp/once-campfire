@@ -60,6 +60,7 @@ Check the Docker documentation to find out more about what's available.
 
 To configure your Campfire installation, you can use environment variables.
 At a minimum you'll want to configure your secret key and your SSL domain.
+The [configuration reference](configuration.md) lists every variable.
 
 #### Secrets
 
