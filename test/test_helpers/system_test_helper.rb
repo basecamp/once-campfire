@@ -10,7 +10,7 @@ module SystemTestHelper
   end
 
   def wait_for_cable_connection
-    assert_selector "turbo-cable-stream-source[connected]", count: 3, visible: false
+    assert_selector :turbo_cable_stream_source, connected: true, count: 3
   end
 
   def join_room(room)
