@@ -14,17 +14,17 @@ class ActionText::AttachmentTest < ActiveSupport::TestCase
   end
 
   test "from_node with a Rails 7 SGID" do
-    gid = @user.to_gid.to_s
-    marshaled_gid = Base64.urlsafe_encode64(Marshal.dump(gid))
-    rails7_payload = { "_rails" => { "message" => marshaled_gid, "exp" => nil, "pur" => "attachable" } }
-    rails7_message = Base64.strict_encode64(JSON.generate(rails7_payload))
-    rails7_sgid = "#{rails7_message}--invalidsignature"
-
-    html = %Q(<action-text-attachment sgid="#{rails7_sgid}"></action-text-attachment>)
+    html = %Q(<action-text-attachment sgid="#{rails7_sgid_for(@user)}"></action-text-attachment>)
     node = ActionText::Fragment.wrap(html).find_all(ActionText::Attachment.tag_name).first
 
     attachment = ActionText::Attachment.from_node(node)
     assert_equal @user, attachment.attachable
+  end
+
+  test "a rich text body resolves a Rails 7 SGID through from_node" do
+    html = %Q(<action-text-attachment sgid="#{rails7_sgid_for(@user)}"></action-text-attachment>)
+
+    assert_equal [ @user ], ActionText::Content.new(html).attachments.map(&:attachable)
   end
 
   test "from_node with an invalid SGID" do
@@ -38,4 +38,11 @@ class ActionText::AttachmentTest < ActiveSupport::TestCase
     attachment = ActionText::Attachment.from_node(node)
     assert_kind_of ActionText::Attachables::MissingAttachable, attachment.attachable
   end
+
+  private
+    def rails7_sgid_for(record)
+      marshaled_gid = Base64.urlsafe_encode64(Marshal.dump(record.to_gid.to_s))
+      rails7_payload = { "_rails" => { "message" => marshaled_gid, "exp" => nil, "pur" => "attachable" } }
+      "#{Base64.strict_encode64(JSON.generate(rails7_payload))}--invalidsignature"
+    end
 end

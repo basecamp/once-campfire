@@ -26,12 +26,17 @@ module CachedResponses
   end
 
   def combined_fragment_cache_key(key)
-    @fragment_cache_context ||= [
-      request.base_url, request.script_name, request.format.to_s, I18n.locale,
-      Current.user&.id, (Digest::SHA256.hexdigest(Current.session.token) if Current.session)
-    ].freeze
-    version = @response_cache_version unless Array(key).flatten.any? { |part| part.is_a?(FragmentCache::ContentKey) }
-    super([ version, @fragment_cache_context, key ])
+    if Array(key).flatten.any? { |part| part.is_a?(FragmentCache::ContentKey) }
+      # A content key fingerprints everything its fragment renders, and none of it
+      # is the viewer's, so every viewer shares one copy across database commits.
+      super([ request.base_url, request.script_name, request.format.to_s, I18n.locale, key ])
+    else
+      @fragment_cache_context ||= [
+        request.base_url, request.script_name, request.format.to_s, I18n.locale,
+        Current.user&.id, (Digest::SHA256.hexdigest(Current.session.token) if Current.session)
+      ].freeze
+      super([ @response_cache_version, @fragment_cache_context, key ])
+    end
   end
 
   private
@@ -84,10 +89,12 @@ module CachedResponses
 
     def cache_completed_response(key, original_session, encoding)
       if response.status == 200 && response.media_type == "text/html" && session.to_hash == original_session && !response.headers["Content-Encoding"]
-        body = encoding == "gzip" ? Zlib.gzip(response.body) : response.body
-        unless body.empty? || response.headers["ETag"] || response.headers["Last-Modified"]
-          # Match Rack::ETag once, rather than hashing the same bytes on each hit.
-          response.headers["ETag"] = %(W/"#{Digest::SHA256.hexdigest(body).byteslice(0, 32)}")
+        html = response.body
+        body = encoding == "gzip" ? Zlib.gzip(html) : html
+        unless html.empty? || response.headers["ETag"] || response.headers["Last-Modified"]
+          # Match Rack::ETag once, rather than hashing the same bytes on each hit. Hash the HTML, as it
+          # does: gzip bytes carry the time they were compressed, so no render would ever match them.
+          response.headers["ETag"] = %(W/"#{Digest::SHA256.hexdigest(html).byteslice(0, 32)}")
         end
         response.headers["Content-Encoding"] = "gzip" if encoding == "gzip"
         response.headers["Vary"] = (response.headers["Vary"].to_s.split(/,\s*/) | [ "Accept-Encoding" ]).join(", ")

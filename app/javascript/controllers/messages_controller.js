@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { parseHTMLFragment } from "helpers/dom_helpers"
 import { nextEventLoopTick } from "helpers/timing_helpers"
 import ClientMessage from "models/client_message"
 import MessageFormatter, { ThreadStyle } from "models/message_formatter"
@@ -6,7 +7,7 @@ import MessagePaginator from "models/message_paginator"
 import ScrollManager from "models/scroll_manager"
 
 export default class extends Controller {
-  static targets = [ "latest", "message", "body", "messages", "template" ]
+  static targets = [ "latest", "message", "body", "messages", "template", "actionsMenuTemplate" ]
   static classes = [ "firstOfDay", "formatted", "me", "mentioned", "threaded" ]
   static values = { pageUrl: String }
 
@@ -66,10 +67,13 @@ export default class extends Controller {
       if (upToDate) {
         event.detail.render = async (streamElement) => {
           const didScroll = await this.#scrollManager.autoscroll(false, async () => {
+            const messageIds = this.#messageIdsIn(streamElement)
+
             await render(streamElement)
             await nextEventLoopTick()
 
             this.#positionLastMessage()
+            if (this.#paginator.upToDate) this.#positionMessages(messageIds)
             this.#playSoundForLastMessage()
             this.#paginator.trimExcessMessages(true)
           })
@@ -93,8 +97,15 @@ export default class extends Controller {
     const editorEmpty = document.querySelector("#composer lexxy-editor").isBlank
 
     if (editorEmpty && this.#paginator.upToDate) {
-      this.#myLastMessage?.querySelector(".message__edit-btn")?.click()
+      const message = this.#myLastMessage
+
+      this.#ensureActionsMenu(message?.querySelector(".message__actions details"))
+      message?.querySelector(".message__edit-btn")?.click()
     }
+  }
+
+  addActionsMenu({ currentTarget }) {
+    this.#ensureActionsMenu(currentTarget)
   }
 
 
@@ -145,6 +156,18 @@ export default class extends Controller {
     }
   }
 
+  // A message arrives with the button of its menu but, unless it has a file, without
+  // the menu: that is the same for every message but for the message's id, so the room
+  // carries it once and a message gets its copy the first time the menu is wanted.
+  #ensureActionsMenu(details) {
+    if (details && !details.querySelector(".message__actions-menu")) {
+      const { messageId } = details.closest(".message").dataset
+      const menu = this.actionsMenuTemplateTarget.innerHTML.replaceAll("$messageId$", messageId)
+
+      details.append(parseHTMLFragment(menu))
+    }
+  }
+
   async #ensureUpToDate() {
     if (!this.#paginator.upToDate) {
       await this.#paginator.resetToLastPage()
@@ -180,6 +203,23 @@ export default class extends Controller {
 
     if (followingMessage) {
       followingMessage.before(this.#lastMessage)
+    }
+  }
+
+  #messageIdsIn(streamElement) {
+    return Array.from(streamElement.templateContent.querySelectorAll(".message"), (message) => message.id).filter(Boolean)
+  }
+
+  // The refresh after a dropped connection brings what was missed and, again, what came in meanwhile, which Turbo moves
+  // to the end with the rest: a message that arrived live since would stay above them all. Only while the list is at
+  // its end, as one that's catching up pages on from its last message.
+  #positionMessages(ids) {
+    for (const id of ids) {
+      const message = document.getElementById(id)
+
+      if (message?.parentElement === this.messagesTarget) {
+        this.#followingMessage(message)?.before(message)
+      }
     }
   }
 

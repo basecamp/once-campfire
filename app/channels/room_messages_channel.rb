@@ -10,7 +10,7 @@
 # The room is derived from the verified stream name rather than taken as a parameter, so
 # there's nothing for a subscriber to point somewhere else. The subscriber also doesn't
 # get to choose the channel: Turbo::StreamsChannel turns these stream names away, so this
-# is the only way onto them. See config/initializers/turbo_streams_authorization.rb.
+# is the only way onto them. See lib/rails_ext/room_streams_are_authorized.rb.
 class RoomMessagesChannel < ApplicationCable::Channel
   extend  Turbo::Streams::StreamName
   include Turbo::Streams::StreamName::ClassMethods

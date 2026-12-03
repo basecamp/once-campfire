@@ -5,7 +5,9 @@ class Messages::AttachmentPresentation
 
   def render
     if message.attachment.attached?
-      if message.attachment.previewable? || message.attachment.variable?
+      if message.attachment.audio?
+        audio_player_tag
+      elsif message.attachment.previewable? || message.attachment.variable?
         render_preview
       else
         render_link
@@ -35,7 +37,7 @@ class Messages::AttachmentPresentation
 
       inline_media_dimension_constraints(width, height) do
         tag.video \
-          src: rails_blob_path(message.attachment), poster: video_poster_url,
+          src: rails_blob_path(message.video_source), poster: video_poster_url,
           controls: true, preload: :none, width: "100%", height: "100%", class: "message__attachment"
       end
     end
@@ -44,6 +46,16 @@ class Messages::AttachmentPresentation
     def video_poster_url
       poster = message.attachment.preview(:poster)
       url_for(poster) if poster.processed? && poster.image.variant(poster.variation).processed?
+    end
+
+    def audio_player_tag
+      tag.div class: "audio-player", data: {
+        controller: "audio-player",
+        audio_player_name_value: filename,
+        audio_player_duration_value: message.attachment.metadata[:duration]
+      } do
+        tag.audio src: rails_blob_path(message.attachment), controls: true, preload: :none
+      end
     end
 
     def lightboxed_image_preview_tag

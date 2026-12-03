@@ -57,4 +57,12 @@ Rails.application.configure do
 
   # Load test helpers
   config.autoload_paths += %w[ test/test_helpers ]
+
+  config.action_mailer.delivery_method = :test
+  config.action_mailer.default_options = { from: "Campfire <campfire@example.com>" }
+  config.action_mailer.default_url_options = { host: "www.example.com" }
+
+  # System tests wait for the cable themselves. Turbo's wait after each visit holds on to the sidebar's stream sources,
+  # which the sidebar replaces when it reloads.
+  config.turbo.test_connect_after_actions = []
 end

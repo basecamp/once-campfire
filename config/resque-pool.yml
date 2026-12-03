@@ -1,1 +1,3 @@
-default: <%= (Concurrent.processor_count * 0.5).ceil %>
+default: <%= (Concurrent.available_processor_count * 0.5).ceil %>
+# One video at a time, apart from the default queue, so a long transcode never holds up messages
+transcoding: 1

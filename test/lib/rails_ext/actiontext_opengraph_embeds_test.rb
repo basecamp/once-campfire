@@ -65,6 +65,12 @@ class ActionText::Attachment::OpengraphEmbedTest < ActiveSupport::TestCase
     assert_equal "Example description", embed.description
   end
 
+  test "a rich text body resolves an embed through from_node" do
+    html = attachment_html_for(href: "https://example.com/page", url: "https://example.com/image.png")
+
+    assert_kind_of ActionText::Attachment::OpengraphEmbed, ActionText::Content.new(html).attachments.sole.attachable
+  end
+
   test "renders the image and the link when both are web URLs" do
     render_embeds(href: "https://example.com/page", url: "https://example.com/image.png").each do |html|
       assert_match %r{<a rel="noreferrer" target="_blank" href="https://example\.com/page">Title</a>}, html
@@ -97,8 +103,12 @@ class ActionText::Attachment::OpengraphEmbedTest < ActiveSupport::TestCase
       [ attribute_attachment_for(**details), content_attachment_for(**details) ]
     end
 
-    def attribute_attachment_for(href:, url:, filename: "Title", caption: "Description")
-      attachment_from %(<action-text-attachment content-type="application/vnd.actiontext.opengraph-embed" ) +
+    def attribute_attachment_for(**details)
+      attachment_from attachment_html_for(**details)
+    end
+
+    def attachment_html_for(href:, url:, filename: "Title", caption: "Description")
+      %(<action-text-attachment content-type="application/vnd.actiontext.opengraph-embed" ) +
         %(href="#{href}" url="#{url}" filename="#{filename}" caption="#{caption}"></action-text-attachment>)
     end
 

@@ -13,11 +13,25 @@ module Message::Attachment
       attachable.variant :thumb, resize_to_limit: [ THUMBNAIL_MAX_WIDTH, THUMBNAIL_MAX_HEIGHT ]
       attachable.variant :poster, format: :webp, resize_to_limit: [ THUMBNAIL_MAX_WIDTH, THUMBNAIL_MAX_HEIGHT ]
     end
+
+    validate :attachment_within_size_limit, on: :create, if: :attachment?
   end
 
   module ClassMethods
     def create_with_attachment!(attributes)
       create!(attributes).tap(&:process_attachment)
+    end
+
+    def attachment_size_allowed?(byte_size)
+      max_attachment_size.zero? || byte_size <= max_attachment_size
+    end
+
+    def max_attachment_size
+      Rails.configuration.x.max_attachment_size
+    end
+
+    def human_max_attachment_size
+      ActiveSupport::NumberHelper.number_to_human_size(max_attachment_size)
     end
   end
 
@@ -28,9 +42,16 @@ module Message::Attachment
   def process_attachment
     ensure_attachment_analyzed
     process_attachment_thumbnail
+    transcode_video_later if attachment.video?
   end
 
   private
+    def attachment_within_size_limit
+      unless self.class.attachment_size_allowed?(attachment.byte_size)
+        errors.add :attachment, "is larger than #{self.class.human_max_attachment_size}"
+      end
+    end
+
     def ensure_attachment_analyzed
       attachment&.analyze
     end

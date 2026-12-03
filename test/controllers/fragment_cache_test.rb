@@ -63,15 +63,13 @@ class FragmentRenderingTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "foreign conditional body"
   end
 
-  test "message controls survive creator edits while the author is rendered fresh" do
+  test "the author is rendered fresh after a creator edit" do
     get room_messages_url(@room)
     assert_response :success
-    foreign_write("UPDATE users SET name = ? WHERE id = ?", "Fresh creator with cached controls", @message.creator_id)
-    ActionView::Base.any_instance.expects(:form_with).never
+    foreign_write("UPDATE users SET name = ? WHERE id = ?", "Fresh creator", @message.creator_id)
     get room_messages_url(@room)
     assert_response :success
-    assert_includes response.body, "Fresh creator with cached controls"
-    assert_select "form[action=?]", message_boosts_path(@message)
+    assert_includes response.body, "Fresh creator"
   end
 
   test "a commit in another room retains content-validated message collection hits" do
@@ -87,6 +85,26 @@ class FragmentRenderingTest < ActionDispatch::IntegrationTest
     messages = collections.find { |payload| payload[:identifier].end_with?("messages/_message.html.erb") }
     assert messages
     assert_equal @room.messages.count, messages[:cache_hits]
+  end
+
+  test "another viewer reuses content-validated message fragments and sees only their own page" do
+    ResponseCache.instance.stubs(:budget).returns(0)
+    get room_url(@room)
+    assert_response :success
+
+    jason = open_session do |session|
+      session.host! "once.campfire.test"
+      session.post session_url, params: { email_address: users(:jason).email_address, password: "secret123456" }
+    end
+    collections = []
+    ActiveSupport::Notifications.subscribed(->(event) { collections << event.payload }, "render_collection.action_view") do
+      jason.get room_url(@room)
+    end
+    assert_equal 200, jason.response.status
+    messages = collections.find { |payload| payload[:identifier].end_with?("messages/_message.html.erb") }
+    assert_equal messages[:count], messages[:cache_hits]
+    assert_includes jason.response.body, %(<meta name="current-user-id" content="#{users(:jason).id}")
+    assert_not_includes jason.response.body, %(<meta name="current-user-id" content="#{users(:david).id}")
   end
 
   test "a foreign commit after capture bypasses old native fragment lookups" do

@@ -44,7 +44,6 @@ gem "rails_autolink"
 gem "geared_pagination"
 gem "jbuilder"
 gem "surfguard", github: "basecamp/surfguard" # The SSRF address policy behind RestrictedHTTP
-gem "kredis"
 gem "platform_agent"
 gem "thruster"
 
@@ -54,6 +53,10 @@ group :development, :test do
   gem "bundler-audit", require: false
   gem "faker", require: false
   gem "brakeman", require: false
+end
+
+group :development do
+  gem "mailbin"
 end
 
 group :test do
