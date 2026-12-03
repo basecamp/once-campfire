@@ -28,7 +28,7 @@ class User < ApplicationRecord
   after_update :sign_out_all_sessions, if: :saved_change_to_password_digest?
 
   scope :ordered, -> { order("LOWER(name)") }
-  scope :filtered_by, ->(query) { where("name like ?", "%#{query}%") }
+  scope :filtered_by, ->(query) { where("unicode_casefold(name) like unicode_casefold(?)", "%#{query}%") }
 
   # The token is checked inside the transaction, which holds the database's write lock, so two resets with the same
   # token can't both pass the check before either one changes the password. Uncached, so an earlier lookup in the same
