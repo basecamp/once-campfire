@@ -1,7 +1,4 @@
-# Defined as Action Text content loads, like the from_node override that returns
-# it. Naming it before then loads that content.
-ActionText::Attachment.autoload :OpengraphEmbed, "action_text/content"
-
+# Defined as Action Text content loads, like the from_node override that returns it.
 ActiveSupport.on_load(:action_text_content) do
   class ActionText::Attachment::OpengraphEmbed
     include ActiveModel::Model
