@@ -84,6 +84,20 @@ class MessagesHelperTest < ActionView::TestCase
     assert_match %r{<img[^>]+src="[^"]*/representations/[^"]*moon\.jpg"}, presentation
   end
 
+  test "message_presentation shows a GIF's original, so it plays in the message" do
+    presentation = view.message_presentation(attachment_message("blink.gif", "image/gif", processed: true))
+
+    assert_match %r{<img[^>]+src="[^"]*/blobs/[^"]*blink\.gif"}, presentation
+    assert_no_match %r{/representations/}, presentation
+  end
+
+  test "message_presentation links a GIF whose thumbnail wasn't made, rather than showing it" do
+    presentation = view.message_presentation(attachment_message("blink.gif", "image/gif", processed: false))
+
+    assert_no_match %r{<img[^>]+blink\.gif}, presentation
+    assert_match %r{<span>blink\.gif</span>}, presentation
+  end
+
   test "message_presentation links an image whose thumbnail wasn't made, rather than making it on view" do
     presentation = view.message_presentation(attachment_message("moon.jpg", "image/jpeg", processed: false))
 

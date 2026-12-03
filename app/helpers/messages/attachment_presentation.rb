@@ -51,8 +51,18 @@ class Messages::AttachmentPresentation
 
       inline_media_dimension_constraints(width, height) do
         lightbox_link do
-          broadcast_image_tag message.attachment.representation(:thumb), width: width, height: height, class: "message__attachment", loading: "lazy"
+          broadcast_image_tag inline_image, width: width, height: height, class: "message__attachment", loading: "lazy"
         end
+      end
+    end
+
+    # The thumbnail keeps only a GIF's first frame, so a GIF shows the original to play in the message. Its thumbnail
+    # is still made when it's posted, which proves libvips can decode it.
+    def inline_image
+      if message.attachment.content_type == "image/gif"
+        message.attachment
+      else
+        message.attachment.representation(:thumb)
       end
     end
 
