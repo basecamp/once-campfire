@@ -13,11 +13,13 @@
   </div>
 
   <% if Current.account.custom_emoji_addable_by?(Current.user) %>
-    <%= form_with model: @custom_emoji, url: account_custom_emojis_path, class: "flex flex-column gap" do |form| %>
+    <%= form_with model: @custom_emoji, url: account_custom_emojis_path, class: "flex flex-column gap",
+          data: { controller: "file-check", action: "submit->file-check#refuse",
+            file_check_max_size_value: CustomEmoji::MAX_IMAGE_SIZE, file_check_types_value: CustomEmoji::IMAGE_TYPES.to_json } do |form| %>
       <label class="custom-emoji__preview center" data-controller="upload-preview">
         <%= image_tag "boost.svg", alt: "", class: "colorize--black", data: { upload_preview_target: "image" } %>
         <%= form.file_field :image, accept: CustomEmoji::IMAGE_TYPES.join(","), required: true,
-              data: { upload_preview_target: "input", action: "upload-preview#previewImage" } %>
+              data: { upload_preview_target: "input", file_check_target: "input", action: "upload-preview#previewImage file-check#check" } %>
         <span class="for-screen-reader">Choose an image</span>
       </label>
 
@@ -30,9 +32,7 @@
         </label>
       </div>
 
-      <% if @custom_emoji.errors.any? %>
-        <p class="txt-negative txt-small txt-align-center margin-none"><%= @custom_emoji.errors.full_messages.to_sentence %></p>
-      <% end %>
+      <%= render "accounts/custom_emojis/errors", custom_emoji: @custom_emoji %>
 
       <%= tag.button class: "btn btn--reversed center txt-large", type: "submit" do %>
         <%= image_tag "check.svg", aria: { hidden: "true" }, size: 20 %>

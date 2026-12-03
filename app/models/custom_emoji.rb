@@ -1,9 +1,12 @@
 class CustomEmoji < ApplicationRecord
   IMAGE_TYPES = %w[ image/png image/gif image/jpeg image/webp ]
-  MAX_IMAGE_SIZE = 256.kilobytes
+  STILL_IMAGE_TYPES = %w[ image/png image/jpeg ]
+  MAX_IMAGE_SIZE = 128.kilobytes
 
   belongs_to :creator, class_name: "User", default: -> { Current.user }, optional: true
-  has_one_attached :image
+  has_one_attached :image do |attachable|
+    attachable.variant :small, resize_to_limit: [ 128, 128 ], process: :later
+  end
 
   normalizes :name, with: -> { it.strip.downcase.delete(":") }
 
@@ -25,14 +28,23 @@ class CustomEmoji < ApplicationRecord
     ":#{name}:"
   end
 
+  # Resizing an animated image keeps only its first frame, so GIFs and WebPs are shown as they were uploaded
+  def displayed_image
+    if image.content_type.in?(STILL_IMAGE_TYPES)
+      image.variant(:small)
+    else
+      image
+    end
+  end
+
   private
     def image_is_a_small_picture
       if !image.attached?
-        errors.add :image, "is missing"
+        errors.add :image, :blank
       elsif IMAGE_TYPES.exclude?(image.content_type)
-        errors.add :image, "must be a PNG, GIF, JPEG or WebP"
+        errors.add :image, :wrong_type, message: "must be a PNG, GIF, JPEG or WebP"
       elsif image.byte_size > MAX_IMAGE_SIZE
-        errors.add :image, "must be smaller than 256 KB"
+        errors.add :image, :too_large, message: "must be smaller than 128 KB"
       end
     end
 end

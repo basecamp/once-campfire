@@ -22,7 +22,16 @@ class CustomEmojiTest < ActiveSupport::TestCase
     assert_includes svg.tap(&:validate).errors[:image], "must be a PNG, GIF, JPEG or WebP"
 
     large = CustomEmoji.new(name: "large", image: { io: StringIO.new("x" * (CustomEmoji::MAX_IMAGE_SIZE + 1)), filename: "large.png", content_type: "image/png" })
-    assert_includes large.tap(&:validate).errors[:image], "must be smaller than 256 KB"
+    assert_includes large.tap(&:validate).errors[:image], "must be smaller than 128 KB"
+  end
+
+  test "a still image is shown at 128 pixels, an animated one as it was uploaded" do
+    moon = CustomEmoji.create!(name: "moon", image: { io: file_fixture("moon.jpg").open, filename: "moon.jpg", content_type: "image/jpeg" })
+    blink = CustomEmoji.create!(name: "blink", image: { io: file_fixture("blink.gif").open, filename: "blink.gif", content_type: "image/gif" })
+
+    moon.displayed_image.processed.image.blob.analyze
+    assert_equal [ 128, 128 ], moon.displayed_image.image.blob.metadata.values_at(:width, :height)
+    assert_equal blink.image, blink.displayed_image
   end
 
   test "the version changes with each emoji added, renamed or removed" do

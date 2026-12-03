@@ -13,7 +13,10 @@ class Accounts::CustomEmojisController < ApplicationController
     if @custom_emoji.save
       redirect_to account_custom_emojis_url
     else
-      render :index, status: :unprocessable_content
+      respond_to do |format|
+        format.turbo_stream { render turbo_stream: turbo_stream.replace("custom_emoji_errors", partial: "accounts/custom_emojis/errors", locals: { custom_emoji: @custom_emoji }), status: :unprocessable_content }
+        format.html { render :index, status: :unprocessable_content }
+      end
     end
   end
 

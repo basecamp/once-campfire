@@ -1,8 +1,13 @@
 module CustomEmojisHelper
   SHORTCODE = /:([a-z0-9_+-]+):/
 
+  ERROR_TRANSLATIONS = {
+    name: { taken: :custom_emoji_name_taken, invalid: :custom_emoji_name_invalid, blank: :custom_emoji_name_invalid, too_long: :custom_emoji_name_invalid },
+    image: { blank: :custom_emoji_image_type, wrong_type: :custom_emoji_image_type, too_large: :custom_emoji_image_too_large }
+  }
+
   def custom_emoji_tag(custom_emoji, **options)
-    image_tag rails_blob_path(custom_emoji.image, only_path: true), alt: custom_emoji.shortcode, title: custom_emoji.shortcode,
+    image_tag rails_storage_redirect_path(custom_emoji.displayed_image, only_path: true), alt: custom_emoji.shortcode, title: custom_emoji.shortcode,
       class: "custom-emoji", loading: "lazy", **options
   end
 
@@ -29,6 +34,10 @@ module CustomEmojisHelper
     else
       text.all_emoji?
     end
+  end
+
+  def custom_emoji_error_translations(custom_emoji)
+    custom_emoji.errors.map { ERROR_TRANSLATIONS.dig(it.attribute, it.type) }.uniq
   end
 
   def custom_emoji_version

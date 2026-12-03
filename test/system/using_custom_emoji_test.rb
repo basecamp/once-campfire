@@ -31,4 +31,32 @@ class UsingCustomEmojiTest < ApplicationSystemTestCase
     assert_no_selector "img.custom-emoji[alt=':wave:']"
     assert_selector "img.custom-emoji[alt=':campfire:']"
   end
+
+  test "an image that's too large is refused before it's sent" do
+    visit account_custom_emojis_url
+
+    find_field("custom_emoji[image]", visible: :all).set(file_fixture("black_hole.jpg"))
+    assert_text "Use an image smaller than 128 KB"
+
+    fill_in "custom_emoji[name]", with: "black_hole"
+    assert_no_difference -> { CustomEmoji.count } do
+      click_on "Add emoji"
+      assert_text "Use an image smaller than 128 KB"
+    end
+  end
+
+  test "the picked image stays when the name is taken" do
+    visit account_custom_emojis_url
+
+    find_field("custom_emoji[image]", visible: :all).set(file_fixture("moon.jpg"))
+    fill_in "custom_emoji[name]", with: "campfire"
+    click_on "Add emoji"
+
+    assert_text "That name is taken"
+    assert_selector ".custom-emoji__preview img[src^='blob:']"
+
+    fill_in "custom_emoji[name]", with: "moon"
+    click_on "Add emoji"
+    assert_selector "img.custom-emoji[alt=':moon:']"
+  end
 end

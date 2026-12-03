@@ -28,7 +28,18 @@ class Accounts::CustomEmojisControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :unprocessable_content
-    assert_select ".txt-negative", text: /Name has already been taken/
+    assert_select "#custom_emoji_errors [role=alert]:not([hidden])", count: 1, text: /That name is taken/
+  end
+
+  test "an emoji that can't be saved answers a form submission with just the errors, so the picked image stays" do
+    post account_custom_emojis_url, params: { custom_emoji: { name: "no spaces", image: fixture_file_upload("campfire.png", "image/png") } },
+      headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+    assert_response :unprocessable_content
+    assert_equal "text/vnd.turbo-stream.html", response.media_type
+    assert_select "turbo-stream[action=replace][target=custom_emoji_errors]" do
+      assert_select "template [role=alert]:not([hidden])", count: 1, text: /Use up to 32 letters, numbers/
+    end
   end
 
   test "only admins add emoji when the account says so" do
