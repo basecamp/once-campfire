@@ -5,9 +5,14 @@ class Accounts::BotsControllerTest < ActionDispatch::IntegrationTest
     sign_in :david
   end
 
-  test "index" do
+  test "index shows each room's commands with the key in the URL and with the key in a header" do
+    bot = users(:bender)
+    room = bot.rooms.without_directs.first
+
     get account_bots_url
     assert_response :ok
+    assert_select "input[value=?]", "curl -d 'Hello!' #{room_bot_messages_url(room, bot.bot_key)}"
+    assert_select "input[value=?]", "curl -H 'Authorization: Bearer #{bot.bot_key}' -d 'Hello!' #{room_bot_api_messages_url(room)}"
   end
 
   test "create" do

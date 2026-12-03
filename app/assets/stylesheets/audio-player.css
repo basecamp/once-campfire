@@ -1,0 +1,91 @@
+.audio-player {
+  --audio-player-bar-size: 0.4rem;
+
+  align-items: center;
+  display: flex;
+  gap: var(--inline-space-half);
+  inline-size: 22rem;
+  margin-inline: calc(-1 * var(--content-padding-inline));
+  max-inline-size: calc(100% + 2 * var(--content-padding-inline));
+  padding: 0.2em var(--content-padding-inline) calc(var(--content-padding-block) + var(--audio-player-bar-size));
+  position: relative;
+}
+
+.message__body-content:has(.audio-player):not(:has(.boost)) {
+  overflow: clip;
+  padding-block-end: 0;
+}
+
+.audio-player__toggle {
+  --btn-background: oklch(var(--lch-black) / 0.06);
+  --btn-border-color: transparent;
+
+  flex-shrink: 0;
+
+  &:hover {
+    --btn-background: oklch(var(--lch-black) / 0.12);
+  }
+
+  .audio-player__pause-icon {
+    display: none;
+  }
+
+  [data-audio-player-playing-value="true"] & {
+    .audio-player__play-icon {
+      display: none;
+    }
+
+    .audio-player__pause-icon {
+      display: block;
+    }
+  }
+}
+
+.audio-player__caption {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.audio-player__time {
+  color: var(--color-border-darker);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+.audio-player__download {
+  --btn-background: transparent;
+  --btn-border-color: transparent;
+
+  flex-shrink: 0;
+}
+
+.audio-player__position {
+  --progress: 0%;
+
+  background: linear-gradient(to right, var(--color-link) var(--progress), oklch(var(--lch-black) / 0.1) var(--progress));
+  block-size: var(--audio-player-bar-size);
+  border: 0;
+  cursor: pointer;
+  inset: auto 0 0;
+  margin: 0;
+  position: absolute;
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    block-size: var(--audio-player-bar-size);
+    inline-size: 0;
+  }
+
+  &::-moz-range-thumb {
+    block-size: var(--audio-player-bar-size);
+    border: 0;
+    inline-size: 0;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: -2px;
+  }
+}

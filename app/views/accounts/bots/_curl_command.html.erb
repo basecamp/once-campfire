@@ -1,0 +1,14 @@
+<div class="flex align-center gap">
+  <%= image_tag icon, aria: { hidden: "true" }, size: 24, class: "colorize--black" %>
+
+  <div class="flex-item-grow">
+    <input type="text" class="input full-width fill-white" value="<%= command %>" aria-label="<%= label %>" readonly>
+  </div>
+
+  <div class="txt-small">
+    <%= button_to_copy_to_clipboard(command) do %>
+      <%= image_tag "copy-paste.svg", aria: { hidden: "true" }, size: 20 %>
+      <span class="for-screen-reader">Copy <%= label %></span>
+    <% end %>
+  </div>
+</div>

@@ -5,11 +5,12 @@ class WebhookTest < ActiveSupport::TestCase
     message = messages(:first)
     message_path = Rails.application.routes.url_helpers.room_at_message_path(message.room, message)
     bot_messages_path = Rails.application.routes.url_helpers.room_bot_messages_path(message.room, users(:bender).bot_key)
+    bot_api_messages_path = Rails.application.routes.url_helpers.room_bot_api_messages_path(message.room)
 
     WebMock.stub_request(:post, webhooks(:bender).url).
       with(body: hash_including(
         user: { id: message.creator.id, name: message.creator.name },
-        room: { id: message.room.id, name: message.room.name, path: bot_messages_path },
+        room: { id: message.room.id, name: message.room.name, path: bot_messages_path, api_path: bot_api_messages_path },
         message: { id: message.id, body: { html: "First post!", plain: "First post!" }, path: message_path },
       ))
 
@@ -39,9 +40,30 @@ class WebhookTest < ActiveSupport::TestCase
     assert reply_message.attachment.present?
   end
 
+  test "delivery with an empty text reply posts nothing" do
+    assert_no_difference -> { Message.count } do
+      WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200, body: "", headers: { "Content-Type" => "text/html; charset=utf-8" })
+      webhooks(:bender).deliver(messages(:first))
+    end
+  end
+
+  test "delivery with a blank text reply posts nothing" do
+    assert_no_difference -> { Message.count } do
+      WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200, body: " \r\n", headers: { "Content-Type" => "text/plain" })
+      webhooks(:bender).deliver(messages(:first))
+    end
+  end
+
+  test "delivery with an empty attachment reply posts nothing" do
+    assert_no_difference %w[ Message.count ActiveStorage::Blob.count ] do
+      WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200, body: "", headers: { "Content-Type" => "image/jpeg" })
+      webhooks(:bender).deliver(messages(:first))
+    end
+  end
+
   test "delivery with error reply" do
     assert_no_difference -> { Message.count } do
-      WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 500, body: "Internal Error!", headers: {})
+      WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 500, body: "<h1>Internal Error!</h1>", headers: { "Content-Type" => "text/html" })
       response = webhooks(:bender).deliver(messages(:first))
     end
   end
@@ -52,5 +74,23 @@ class WebhookTest < ActiveSupport::TestCase
 
     reply_message = Message.last
     assert_equal "Failed to respond within 7 seconds", reply_message.body.to_plain_text
+  end
+
+  test "delivery to a bot that can't be reached" do
+    [ Errno::ECONNREFUSED, SocketError, EOFError, OpenSSL::SSL::SSLError ].each do |error|
+      Webhook.any_instance.stubs(:post).raises(error)
+
+      assert_difference -> { Message.count }, +1, "#{error} must be answered" do
+        webhooks(:bender).deliver(messages(:first))
+      end
+      assert_equal "Failed to respond", Message.last.body.to_plain_text
+    end
+  end
+
+  test "delivery to a bot that can't be reached logs why" do
+    Webhook.any_instance.stubs(:post).raises(Errno::ECONNREFUSED)
+    Rails.logger.expects(:warn).with(regexp_matches(/Errno::ECONNREFUSED/))
+
+    webhooks(:bender).deliver(messages(:first))
   end
 end
