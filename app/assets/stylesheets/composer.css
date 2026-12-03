@@ -14,7 +14,8 @@
 }
 
 /* Attachments */
-.composer__attachment-btn {
+.composer__attachment-btn,
+.composer__record-btn {
   --hover-filter: brightness(0.85);
 
   @media (any-hover: hover) {
@@ -23,6 +24,118 @@
       box-shadow: none;
     }
   }
+}
+
+/* Voice notes */
+.composer__recording,
+.composer__audio-file {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border-darker);
+  border-radius: 1em;
+}
+
+.composer__recording {
+  display: none;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-block-end: var(--block-space-half);
+  padding: 0.5em 0.8em;
+
+  .composer--recording & {
+    display: flex;
+  }
+}
+
+.composer__recording-failure {
+  color: var(--color-negative);
+  display: none;
+  margin-block: 0 var(--block-space-half);
+
+  .composer--recording-failed & {
+    display: block;
+  }
+}
+
+.composer__recording-visualizer {
+  block-size: 3.6rem;
+  color: var(--color-negative);
+  inline-size: 100%;
+}
+
+.composer__recording-status {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.composer__recording-label {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.6rem;
+
+  &::before {
+    aspect-ratio: 1;
+    background-color: var(--color-negative);
+    border-radius: 50%;
+    content: "";
+    inline-size: 0.6rem;
+  }
+}
+
+.composer__recording-duration {
+  font-variant-numeric: tabular-nums;
+}
+
+.composer__stop-icon,
+.composer--recording .composer__record-icon {
+  display: none;
+}
+
+.composer--recording .composer__stop-icon {
+  display: block;
+  filter: invert(1);
+  position: relative;
+  z-index: 1;
+}
+
+.composer--recording .composer__record-btn {
+  position: relative;
+
+  &::after {
+    animation: recording-pulse 2s linear infinite;
+    background-color: var(--color-negative);
+    border-radius: 50%;
+    content: "";
+    inset: 0.2em;
+    position: absolute;
+  }
+}
+
+.composer__audio-file {
+  --content-padding-block: 0.4em;
+  --content-padding-inline: 0.6em;
+
+  align-items: center;
+  display: flex;
+  flex-basis: 100%;
+  overflow: clip;
+  position: relative;
+
+  .audio-player {
+    flex: 1;
+    inline-size: auto;
+    margin-inline: 0;
+    position: static;
+  }
+
+  .audio-player__download {
+    display: none;
+  }
+}
+
+.composer__audio-file-remove {
+  flex-shrink: 0;
+  margin-inline-end: 0.4em;
 }
 
 /* Pending attachments */
@@ -189,6 +302,7 @@
 
 .composer__input {
   .composer__rich-text-btn,
+  .composer__record-btn,
   label:has(input[type="file"]) {
     cursor: pointer;
   }

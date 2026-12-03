@@ -8,11 +8,12 @@ const PREVIOUS_MESSAGE_TIMEOUT = 10_000
 
 export default class extends Controller {
   static classes = ["toolbar"]
-  static targets = [ "clientid", "fields", "fileList", "text" ]
+  static targets = [ "audioFileTemplate", "clientid", "fields", "fileList", "text" ]
   static values = { roomId: Number, maxAttachmentSize: Number, maxAttachmentSizeLabel: String }
-  static outlets = [ "messages" ]
+  static outlets = [ "audio-recorder", "messages" ]
 
   #files = []
+  #fileUrls = []
   #sending = Promise.resolve()
 
   connect() {
@@ -31,8 +32,9 @@ export default class extends Controller {
     }
   }
 
-  submit(event) {
+  async submit(event) {
     event.preventDefault()
+    await this.#finishRecording()
 
     if (!this.fieldsTarget.disabled) {
       this.#submitFiles()
@@ -132,6 +134,12 @@ export default class extends Controller {
     return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0;
   }
 
+  async #finishRecording() {
+    if (this.hasAudioRecorderOutlet) {
+      await this.audioRecorderOutlet.stop()
+    }
+  }
+
   async #submitMessage() {
     if (this.#validInput()) {
       const clientMessageId = this.#generateClientId()
@@ -229,25 +237,58 @@ export default class extends Controller {
   }
 
   #updateFileList() {
+    this.#revokeFileUrls()
     this.#files.sort((a, b) => a.name.localeCompare(b.name))
 
     const fileNodes = this.#files.map((file, index) => {
-      const filename = file.name.split(".").slice(0, -1).join(".")
-      const extension = file.name.split(".").pop()
-
-      const node = document.createElement("button")
-      node.setAttribute("type","button")
-      node.setAttribute("style","gap: 0")
-      node.dataset.action = "composer#fileUnpicked"
-      node.dataset.composerIndexParam = index
-      node.className = "btn btn--plain composer__file txt-normal position-relative unpad flex-column"
-      node.innerHTML = file.type.match(/^image\/.*/) ? `<img role="presentation" class="flex-item-no-shrink composer__file-thumbnail" src="${URL.createObjectURL(file)}">` : `<span class="composer__file-thumbnail composer__file-thumbnail--common colorize--black"></span>`
-      node.innerHTML += `<span class="pad-inline txt-small flex align-center max-width composer__file-caption"><span class="overflow-ellipsis">${escapeHTML(filename)}.</span><span class="flex-item-no-shrink">${escapeHTML(extension)}</span></span>`
-
-      return node
+      if (file.type.startsWith("audio/")) {
+        return this.#audioFileNode(file, index)
+      } else {
+        return this.#fileNode(file, index)
+      }
     })
 
     this.fileListTarget.replaceChildren(...fileNodes)
+  }
+
+  #fileNode(file, index) {
+    const filename = file.name.split(".").slice(0, -1).join(".")
+    const extension = file.name.split(".").pop()
+
+    const node = document.createElement("button")
+    node.setAttribute("type","button")
+    node.setAttribute("style","gap: 0")
+    node.dataset.action = "composer#fileUnpicked"
+    node.dataset.composerIndexParam = index
+    node.className = "btn btn--plain composer__file txt-normal position-relative unpad flex-column"
+    node.innerHTML = file.type.match(/^image\/.*/) ? `<img role="presentation" class="flex-item-no-shrink composer__file-thumbnail" src="${this.#urlFor(file)}">` : `<span class="composer__file-thumbnail composer__file-thumbnail--common colorize--black"></span>`
+    node.innerHTML += `<span class="pad-inline txt-small flex align-center max-width composer__file-caption"><span class="overflow-ellipsis">${escapeHTML(filename)}.</span><span class="flex-item-no-shrink">${escapeHTML(extension)}</span></span>`
+
+    return node
+  }
+
+  #audioFileNode(file, index) {
+    const node = this.audioFileTemplateTarget.content.firstElementChild.cloneNode(true)
+    const removeButton = node.querySelector("button")
+
+    node.querySelector(".audio-player").dataset.audioPlayerNameValue = file.name
+    node.querySelector("audio").src = this.#urlFor(file)
+    removeButton.dataset.composerIndexParam = index
+    removeButton.querySelector(".for-screen-reader").textContent = `Remove ${file.name}`
+
+    return node
+  }
+
+  #urlFor(file) {
+    const url = URL.createObjectURL(file)
+    this.#fileUrls.push(url)
+    return url
+  }
+
+  #revokeFileUrls() {
+    for (const url of this.#fileUrls.splice(0)) {
+      URL.revokeObjectURL(url)
+    }
   }
 
   #pendingUploadRefusal(filename) {
