@@ -80,6 +80,20 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "creating an audio message broadcasts it with the browser's player, its name and its duration" do
+    post room_messages_url(@room, format: :turbo_stream), params: { message: {
+      attachment: fixture_file_upload("tone.mp3", "audio/mpeg"), client_message_id: 999 } }
+
+    assert_response :success
+    message = Message.last
+    assert_rendered_turbo_stream_broadcast @room, :messages, action: "append", target: [ @room, :messages ] do
+      assert_select ".audio-player[data-controller='audio-player'][data-audio-player-name-value='tone.mp3']" do |players|
+        assert_in_delta 2, players.first["data-audio-player-duration-value"].to_f, 0.1
+        assert_select "audio[controls][preload='none'][src='#{rails_blob_path(message.attachment)}']"
+      end
+    end
+  end
+
   test "message copy links preserve the request origin in the room's menu, broadcasts and regular reads" do
     [
       [ "once.campfire.test:38683", false, "http://once.campfire.test:38683" ],
