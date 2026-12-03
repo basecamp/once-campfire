@@ -8,7 +8,7 @@
 # The server's deploy script backs up the database, health-checks the new container
 # and rolls back on its own if the check fails. To revert by hand:
 #
-#   ssh chumbucket@chum-bucket ~/services/campfire/bin/rollback
+#   ssh chumbucket@chum-bucket '~/services/campfire/bin/rollback'
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

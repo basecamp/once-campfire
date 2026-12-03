@@ -9,7 +9,7 @@ This is Pilot West Studios' fork of [basecamp/once-campfire](https://github.com/
 - There is no staging, so every ship goes straight to production.
 - The script refuses to run with uncommitted changes, so stash any work in progress before shipping (`git stash -u`, ship, `git stash pop`).
 - SSH as `chumbucket@chum-bucket`. A bare `ssh chum-bucket` logs in with the laptop's username, and the server rejects it.
-- To revert by hand, run `ssh chumbucket@chum-bucket ~/services/campfire/bin/rollback`.
+- To revert by hand, run `ssh chumbucket@chum-bucket '~/services/campfire/bin/rollback'`.
 - Migrations run when the container boots, and rolling back the image does not undo them. Every migration must work with the previous release's code: add tables or nullable columns, and never rename or drop a column in the same release as the code that stops using it.
 - Server-side configuration (compose, backups, the tunnel, secrets) is managed from the chum-bucket session, not from this repo.
 
