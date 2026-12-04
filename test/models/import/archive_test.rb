@@ -1,0 +1,79 @@
+require "test_helper"
+
+class Import::ArchiveTest < ActiveSupport::TestCase
+  test "reads a zip, leaving out the files macOS adds" do
+    with_zip("users.json" => "[]", "general/2024-03-01.json" => "[]", "__MACOSX/._users.json" => "junk", ".DS_Store" => "junk") do |archive|
+      assert_equal [ "general/2024-03-01.json", "users.json" ], archive.json_paths
+      assert_equal [], archive.json("users.json")
+      assert_not archive.exist?("__MACOSX/._users.json")
+    end
+  end
+
+  test "an export zipped again inside its folder reads as if it weren't" do
+    with_zip("Slack export/users.json" => "[]", "Slack export/general/2024-03-01.json" => "[]") do |archive|
+      assert_equal [ "general/2024-03-01.json", "users.json" ], archive.json_paths
+    end
+  end
+
+  test "a single JSON file" do
+    Tempfile.create([ "export", ".json" ]) do |file|
+      file.write(%({ "channel": {} }))
+      file.flush
+
+      Import::Archive.open(file.path) do |archive|
+        assert_equal [ "export.json" ], archive.json_paths
+        assert_equal({ "channel" => {} }, archive.json("export.json"))
+      end
+    end
+  end
+
+  test "a file that unpacks larger than the limit isn't read" do
+    megabyte = " " * 1.megabyte
+    bomb = Zip::OutputStream.write_buffer do |zip|
+      zip.put_next_entry("users.json")
+      (Import::Archive::MAX_FILE_SIZE / 1.megabyte + 1).times { zip.write(megabyte) }
+    end
+
+    Tempfile.create([ "bomb", ".zip" ]) do |file|
+      file.binmode
+      file.write(bomb.string)
+      file.flush
+
+      Import::Archive.open(file.path) do |archive|
+        assert_raises(Import::TooLarge) { archive.read("users.json") }
+      end
+    end
+  end
+
+  test "a damaged file inside the zip is unreadable" do
+    zip = Zip::OutputStream.write_buffer { |stream| stream.put_next_entry("users.json"); stream.write(%(["#{SecureRandom.hex(2000)}"])) }.string
+    damaged = zip.sub(/(?<=users\.json).{40}/m) { |data| data.reverse }
+
+    Tempfile.create([ "export", ".zip" ]) do |file|
+      file.binmode
+      file.write(damaged)
+      file.flush
+
+      Import::Archive.open(file.path) do |archive|
+        assert_raises(Import::Unreadable) { archive.read("users.json") }
+      end
+    end
+  end
+
+  test "invalid JSON is unreadable" do
+    with_zip("users.json" => "{") do |archive|
+      assert_raises(Import::Unreadable) { archive.json("users.json") }
+    end
+  end
+
+  private
+    def with_zip(files)
+      Tempfile.create([ "export", ".zip" ]) do |file|
+        file.binmode
+        file.write(Zip::OutputStream.write_buffer { |zip| files.each { |name, content| zip.put_next_entry(name); zip.write(content) } }.string)
+        file.flush
+
+        Import::Archive.open(file.path) { yield it }
+      end
+    end
+end

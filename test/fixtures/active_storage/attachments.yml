@@ -42,3 +42,8 @@ thisisfine_image:
   name: image
   record: thisisfine (CustomEmoji)
   blob: thisisfine_image
+
+discord_export:
+  name: export
+  record: discord (Import)
+  blob: discord_export

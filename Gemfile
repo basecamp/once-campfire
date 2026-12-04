@@ -46,6 +46,7 @@ gem "jbuilder"
 gem "surfguard", github: "basecamp/surfguard" # The SSRF address policy behind RestrictedHTTP
 gem "platform_agent"
 gem "thruster"
+gem "rubyzip", require: "zip"
 
 group :development, :test do
   gem "debug"

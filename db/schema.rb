@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_03_200000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_04_130000) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "custom_styles"
@@ -86,6 +86,28 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_03_200000) do
     t.datetime "updated_at", null: false
     t.index ["creator_id"], name: "index_custom_emojis_on_creator_id"
     t.index ["name"], name: "index_custom_emojis_on_name", unique: true
+  end
+
+  create_table "import_origins", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "record_type", null: false
+    t.integer "record_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_import_origins_on_key", unique: true
+    t.index ["record_type", "record_id"], name: "index_import_origins_on_record"
+  end
+
+  create_table "imports", force: :cascade do |t|
+    t.integer "creator_id", null: false
+    t.string "source"
+    t.integer "status", default: 0, null: false
+    t.integer "rooms_total", default: 0, null: false
+    t.integer "rooms_imported", default: 0, null: false
+    t.string "failure"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["creator_id"], name: "index_imports_on_creator_id"
   end
 
   create_table "memberships", force: :cascade do |t|
@@ -183,6 +205,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_03_200000) do
   add_foreign_key "bans", "users"
   add_foreign_key "boosts", "messages"
   add_foreign_key "custom_emojis", "users", column: "creator_id"
+  add_foreign_key "imports", "users", column: "creator_id"
   add_foreign_key "messages", "rooms"
   add_foreign_key "messages", "users", column: "creator_id"
   add_foreign_key "push_subscriptions", "users"

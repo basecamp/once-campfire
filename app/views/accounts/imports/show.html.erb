@@ -1,0 +1,35 @@
+<% @page_title = "Importing" %>
+
+<%= turbo_stream_from @import %>
+
+<section class="panel flex flex-column gap txt-align-center position-relative" style="view-transition-name: import">
+  <% if @import.stopped? %>
+    <div class="panel__button">
+      <%= translation_button(:"import_#{@import.stopped_reason}") %>
+    </div>
+
+    <h1 class="margin-none pad-inline-double">The import stopped</h1>
+    <p class="margin-none"><%= english_translation(:"import_#{@import.stopped_reason}") %></p>
+
+    <div class="flex align-center gap center">
+      <%= button_to "Try again", account_import_retry_path(@import), class: "btn btn--reversed" %>
+      <%= link_to "Try another export", new_account_import_path, class: "btn" %>
+    </div>
+  <% else %>
+    <div class="panel__button">
+      <%= translation_button(:import_progress) %>
+    </div>
+
+    <h1 class="margin-none pad-inline-double">Bringing your conversations over</h1>
+
+    <%= render "accounts/imports/hearth", burning: true %>
+
+    <p class="margin-none txt-subtle">
+      <% if @import.rooms_total.zero? %>
+        Reading the export…
+      <% else %>
+        <%= @import.rooms_imported %> of <%= pluralize @import.rooms_total, "room" %> done
+      <% end %>
+    </p>
+  <% end %>
+</section>
