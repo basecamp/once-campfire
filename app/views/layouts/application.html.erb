@@ -3,7 +3,7 @@
   <head>
     <%= page_title_tag %>
 
-    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, interactive-widget=resizes-content">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
     <meta name="view-transition" content="same-origin">
     <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -29,7 +29,8 @@
     <%= yield :head %>
   </head>
 
-  <body class="<%= body_classes %>" data-controller="local-time lightbox">
+  <body class="<%= body_classes %>" data-controller="local-time lightbox safe-area"
+      data-safe-area-side-strip-class="side-strip" data-action="resize@window->safe-area#measure">
     <a href="#main-content" class="skip-navigation btn">Skip to main content</a>
 
     <nav id="nav">
@@ -52,7 +53,7 @@
     <main id="main-content">
       <%= yield %>
 
-      <footer id="footer">
+      <footer id="footer" data-controller="element-height" data-element-height-property-value="--footer-block-size">
         <%= yield :footer %>
       </footer>
     </main>

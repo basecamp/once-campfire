@@ -240,7 +240,7 @@ pre {
   position: absolute;
   z-index: 3;
 
-  @media (max-width: 100ch) {
+  @media (width < 40em) {
     max-inline-size: calc(var(--max-width) - var(--inline-space));
   }
 }
