@@ -469,6 +469,7 @@ DEPENDENCIES
   resque-pool (~> 0.7.1)
   rqrcode
   rubocop-rails-omakase
+  rubyzip
   selenium-webdriver
   sentry-rails
   sentry-ruby

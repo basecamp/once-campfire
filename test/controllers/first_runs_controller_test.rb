@@ -26,7 +26,7 @@ class FirstRunsControllerTest < ActionDispatch::IntegrationTest
       end
     end
 
-    assert_redirected_to root_url
+    assert_redirected_to new_account_import_url
 
     assert parsed_cookies.signed[:session_token]
   end

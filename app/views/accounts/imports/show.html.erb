@@ -1,0 +1,22 @@
+<% @page_title = "Importing" %>
+
+<%= turbo_stream_from @import %>
+
+<section class="panel flex flex-column gap txt-align-center" style="view-transition-name: import">
+  <% if @import.failed? %>
+    <h1 class="margin-none">The import stopped</h1>
+    <p class="margin-none"><%= @import.error %></p>
+    <%= link_to "Try another export", new_account_import_path, class: "btn center" %>
+  <% else %>
+    <h1 class="margin-none">Bringing your conversations over</h1>
+    <div class="spinner center txt-xx-large" aria-hidden="true"></div>
+
+    <p class="margin-none txt-subtle">
+      <% if @import.rooms_total.zero? %>
+        Reading the export…
+      <% else %>
+        <%= @import.rooms_imported %> of <%= pluralize @import.rooms_total, "room" %> done
+      <% end %>
+    </p>
+  <% end %>
+</section>

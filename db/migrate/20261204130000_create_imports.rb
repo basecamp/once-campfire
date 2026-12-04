@@ -1,0 +1,14 @@
+class CreateImports < ActiveRecord::Migration[8.2]
+  def change
+    create_table :imports do |t|
+      t.references :creator, null: false, foreign_key: { to_table: :users }
+      t.string :source
+      t.integer :status, default: 0, null: false
+      t.integer :rooms_total, default: 0, null: false
+      t.integer :rooms_imported, default: 0, null: false
+      t.text :error
+
+      t.timestamps
+    end
+  end
+end

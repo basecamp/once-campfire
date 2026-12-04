@@ -11,7 +11,7 @@ class FirstRunsController < ApplicationController
     user = FirstRun.create!(user_params)
     start_new_session_for user
 
-    redirect_to root_url
+    redirect_to new_account_import_url
   rescue ActiveRecord::RecordNotUnique
     redirect_to root_url
   end
