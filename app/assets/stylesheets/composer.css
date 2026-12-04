@@ -4,8 +4,7 @@
   padding: var(--block-space-half) calc(var(--inline-space) + 1vw);
 }
 
-#composer,
-.composer .composer__context-btn {
+.composer :is(.margin-block, .margin-block-end) {
   @media (max-width: 40em) {
     margin-block-end: 0;
   }

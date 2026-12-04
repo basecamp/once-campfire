@@ -2,7 +2,7 @@
   align-items: center;
   column-gap: var(--inline-space-half);
   display: flex;
-  inset: env(safe-area-inset-top) env(safe-area-inset-right) auto env(safe-area-inset-left);
+  inset: env(safe-area-inset-top) auto auto env(safe-area-inset-left);
   inset-inline-end: calc(var(--sidebar-width) + env(safe-area-inset-right));
   padding-block: var(--block-space);
   padding-inline: calc(var(--inline-space) * 1.5) var(--inline-space-double);

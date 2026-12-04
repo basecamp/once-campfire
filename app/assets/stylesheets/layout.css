@@ -7,18 +7,22 @@ body {
   --navbar-height: 4.125em;
   --sidebar-width: 0vw;
 
+  block-size: 100dvh;
   display: grid;
   grid-template-areas:
     "nav sidebar"
     "main sidebar";
   grid-template-columns: 1fr var(--sidebar-width);
   grid-template-rows: min-content 1fr;
-  max-block-size: 100dvh;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 
   &.sidebar {
     @media (min-width: 40em) {
-      --sidebar-width: calc(100vw - env(viewport-segment-left 1 0, calc(100vw - max(26vw, 14rem))));
+      --sidebar-width: max(26vw, 14rem);
+
+      @supports (inline-size: env(viewport-segment-left 1 0, 0px)) {
+        --sidebar-width: calc(100vw - env(viewport-segment-left 1 0, calc(100vw - max(26vw, 14rem))));
+      }
     }
   }
 }
@@ -83,15 +87,17 @@ body {
     -webkit-backdrop-filter: blur(66px);
     backdrop-filter: blur(66px);
     background-color: oklch(var(--lch-white) / 0.66);
-    block-size: 100dvh;
-    max-block-size: 100dvh;
+    block-size: 100%;
+    max-block-size: 100%;
     z-index: 3;
 
     @media (max-width: 40em) {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
       background-color: var(--color-bg);
+      block-size: 100dvh;
       inset: 0;
+      max-block-size: 100dvh;
       padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
       position: fixed;
       transform: translate(100%);
@@ -126,10 +132,13 @@ body {
     content: "";
     grid-column: 1 / -1;
     inset-block-end: 0;
-    margin-inline-end: 0.4rem;
     pointer-events: none;
     position: sticky;
     z-index: 1;
+
+    @supports (-webkit-touch-callout: none) {
+      margin-inline-end: 0.4rem;
+    }
   }
 
   &::before {

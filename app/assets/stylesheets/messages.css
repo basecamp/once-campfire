@@ -28,7 +28,7 @@
 .message-area__return-to-latest {
   animation: pulsing-outline 2s infinite both;
   outline: 0 solid var(--color-selected-dark);
-  inset-block-end: var(--footer-height);
+  inset-block-end: var(--footer-block-size, var(--footer-height));
   inset-inline-start: calc(50% - calc(var(--btn-size) / 2));
   position: absolute;
 }
