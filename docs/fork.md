@@ -39,6 +39,8 @@ Every try carries the same `client_message_id`, and `MessagesController#create` 
 
 The composer posts with `fetch` and renders the Turbo Stream answer itself, rather than letting Turbo submit the form. A form inside the composer's Turbo frame would put "Content missing" in place of the composer whenever the answer was the proxy's error page. For the same reason, the notice of a deleted room is a stream that replaces the composer.
 
+Pictures in messages get the same treatment. Browsers keep a thumbnail's redirect for a day, so a thumbnail that fails during a deploy would otherwise stay broken in that browser until a hard reload. `image_retry_controller.js` watches the message area for pictures that fail to load and asks for each one again, up to three times, adding `?retry=<n>` to the address so the browser doesn't reuse its stored failure.
+
 ## Guests
 
 Clients join as guests through a closed room's guest invite link (`/invite/<code>`), which anyone who can administer the room turns on, replaces or turns off from the room's settings. A guest belongs only to the rooms they're given. They aren't added to open rooms, either when they sign up or when a room is later opened to everyone. They see, mention and message only the people they share a room with, and they can't create rooms, open room or account settings, or see the account join link. Staff see guests like anyone else and can message them directly. To give an existing guest another room, add them in that room's member list, where they carry a "Guest" label. Making a guest a member adds them to the open rooms.
