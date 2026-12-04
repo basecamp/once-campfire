@@ -1,0 +1,9 @@
+omarchy_image: <%= ActiveStorage::FixtureSet.blob filename: "omarchy.png", content_type: "image/png" %>
+thirty_seven_signals_image: <%= ActiveStorage::FixtureSet.blob filename: "37s.png", content_type: "image/png" %>
+campfire_image: <%= ActiveStorage::FixtureSet.blob filename: "campfire.png", content_type: "image/png" %>
+writebook_image: <%= ActiveStorage::FixtureSet.blob filename: "writebook.png", content_type: "image/png" %>
+once_image: <%= ActiveStorage::FixtureSet.blob filename: "once.png", content_type: "image/png" %>
+basecamp_image: <%= ActiveStorage::FixtureSet.blob filename: "basecamp.png", content_type: "image/png" %>
+hey_image: <%= ActiveStorage::FixtureSet.blob filename: "hey.png", content_type: "image/png" %>
+partyparrot_image: <%= ActiveStorage::FixtureSet.blob filename: "partyparrot.gif", content_type: "image/gif" %>
+thisisfine_image: <%= ActiveStorage::FixtureSet.blob filename: "thisisfine.gif", content_type: "image/gif" %>

@@ -44,12 +44,13 @@
                         class: "input lexxy-content",
                         style: "order: -1",
                         aria: { multiline: "true", label: "Write a message" },
-                        "permitted-attachment-types": "application/vnd.campfire.mention application/vnd.actiontext.opengraph-embed",
+                        "permitted-attachment-types": "application/vnd.campfire.mention application/vnd.campfire.custom-emoji application/vnd.actiontext.opengraph-embed",
                         data: {
                           controller: "unfurl",
                           action: "#{rich_text_data_actions} lexxy:change->composer#saveDraft lexxy:insert-link->unfurl#unfurl",
                           composer_target: "text" } do %>
                     <%= mention_prompt_tag room %>
+                    <%= custom_emoji_prompt_tag %>
                   <% end %>
                 </div>
 

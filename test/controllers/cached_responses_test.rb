@@ -223,6 +223,18 @@ class CachedResponsesTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "During authentication"
   end
 
+  test "a cached message shows a custom emoji added after it was cached" do
+    message = @room.messages.create!(body: "Time to :wave:", creator: users(:david), client_message_id: "wave-later")
+
+    get room_url(@room)
+    assert_select "##{dom_id(message)} .message__body", text: /:wave:/
+
+    CustomEmoji.create!(name: "wave", image: fixture_file_upload("campfire.png", "image/png"), creator: users(:david))
+
+    get room_url(@room)
+    assert_select "##{dom_id(message)} .message__body img.custom-emoji[alt=':wave:']"
+  end
+
   private
     def foreign_write(sql, *bindings)
       SQLite3::Database.new(ActiveRecord::Base.connection_db_config.database) do |database|

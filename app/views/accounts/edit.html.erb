@@ -5,8 +5,13 @@
     <%= link_back_to_last_room_visited %>
   </div>
 
-  <% if Current.user.administrator? %>
-    <div class="flex align-center gap flex-item-justify-end">
+  <div class="flex align-center gap flex-item-justify-end">
+    <%= link_to account_custom_emojis_path, class: "btn", style: "view-transition-name: custom-emoji" do %>
+      <%= image_tag "boost.svg", aria: { hidden: "true" }, size: 20 %>
+      <span class="for-screen-reader">Custom emoji</span>
+    <% end %>
+
+    <% if Current.user.administrator? %>
       <%= link_to account_bots_path, class: "btn", style: "view-transition-name: chat-bots" do %>
         <%= image_tag "bot.svg", aria: { hidden: "true" }, size: 20 %>
         <span class="for-screen-reader">Set up chat bots</span>
@@ -16,8 +21,8 @@
         <%= image_tag "art.svg", size: 20, aria: { hidden: "true" } %>
         <span class="for-screen-reader">Custom styles</span>
       <% end %>
-    </div>
-  <% end %>
+    <% end %>
+  </div>
 <% end %>
 
 <section class="panel txt-align-center flex flex-column gap" style="view-transition-name: account-settings">
@@ -69,6 +74,8 @@
           label: "Must be admin to create new rooms", icon: "crown.svg" %>
     <%= render "accounts/setting", account: @account, setting: :voice_notes_enabled,
           label: "Voice notes", icon: "microphone.svg" %>
+    <%= render "accounts/setting", account: @account, setting: :restrict_custom_emoji_to_administrators,
+          label: "Must be admin to add custom emoji", icon: "boost.svg" %>
   <% else %>
     <%= account_logo_tag style: "txt-xx-large center" %>
     <h1 class="flex-item-grow txt-x-large"><%= @account.name %></h1>

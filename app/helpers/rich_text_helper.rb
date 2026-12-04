@@ -10,6 +10,13 @@ module RichTextHelper
       "remote-filtering": true, "empty-results": "No matches"
   end
 
+  def custom_emoji_prompt_tag
+    if CustomEmoji.exists?
+      tag.lexxy_prompt trigger: ":", name: "custom-emoji", src: autocompletable_custom_emojis_path,
+        "remote-filtering": true, "empty-results": "No matches"
+    end
+  end
+
   # The editor keeps an attachment's content as it finds it, so every
   # attachment is rebuilt from its attachable before editing: a Trix-era
   # embed carries its details as node attributes the editor doesn't

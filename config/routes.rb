@@ -23,6 +23,7 @@ Rails.application.routes.draw do
       resource :join_code, only: :create
       resource :logo, only: %i[ show destroy ]
       resource :custom_styles, only: %i[ show edit update ]
+      resources :custom_emojis, only: %i[ index create destroy ]
     end
   end
 
@@ -57,6 +58,7 @@ Rails.application.routes.draw do
   end
 
   namespace :autocompletable do
+    resources :custom_emojis, only: :index
     resources :users, only: :index
   end
 

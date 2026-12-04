@@ -5,8 +5,8 @@
     <%= avatar_tag boost.booster, aria: { label: "#{boost.booster.name} boosted #{boost.content}" } %>
   </figure>
 
-  <%= tag.span boost.content, role: "button",
-        class: [ "txt-small", { "txt-medium": boost.content.all_emoji? } ],
+  <%= tag.span with_custom_emoji(h(boost.content)), role: "button",
+        class: [ "txt-small", { "txt-medium": only_emoji?(boost.content) } ],
         data: { action: "click->boost-delete#reveal keydown.enter->boost-delete#reveal:prevent", boost_delete_target: "content" } %>
 
   <%= button_to message_boost_path(boost.message, boost), method: :delete, data: { action: "boost-delete#perform", boost_delete_target: "button" },

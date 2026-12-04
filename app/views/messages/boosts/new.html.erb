@@ -1,7 +1,9 @@
 <%= turbo_frame_tag dom_id(@message, :new_boost) do %>
   <div class="boost flex-inline postion--relative max-width fill-white" style="--column-gap: var(--inline-space-half)">
     <%= form_with model: [ @message, Boost.new ], class: "boost__form flex align-center gap expanded",
-          data: { controller: "form scroll-into-view", turbo_frame: dom_id(@message, :boosting), action: "keydown.esc->form#cancel" } do |form| %>
+          data: { controller: "form scroll-into-view text-prompt", turbo_frame: dom_id(@message, :boosting), action: "keydown.esc->form#cancel",
+            text_prompt_src_value: autocompletable_custom_emojis_path, text_prompt_trigger_value: ":",
+            text_prompt_option_class: "lexxy-prompt-menu__item", text_prompt_visible_class: "lexxy-prompt-menu--visible", text_prompt_above_class: "boost__prompt-menu--above" } do |form| %>
       <label class="boost__form-label flex gap" style="--column-gap: 0.7ch;" role="button" tabindex="0" aria-label="Add a boost">
         <figure class="avatar boost__avatar flex-item-no-shrink">
           <%= avatar_tag Current.user %>
@@ -9,8 +11,12 @@
         </figure>
 
         <%= form.text_field :content, id: nil, autofocus: true, autocomplete: "off", autocorrect: "off", maxlength: 16,
-              required: true, pattern: /\S+.*/, data: { boost_form_target: "input" }, class: "input input--boost txt-small" %>
+              required: true, pattern: /\S+.*/, role: "combobox", aria: { autocomplete: "list", expanded: "false", controls: dom_id(@message, :boost_prompt_menu) },
+              data: { boost_form_target: "input", text_prompt_target: "input", action: "input->text-prompt#filter keydown->text-prompt#navigate blur->text-prompt#close" },
+              class: "input input--boost txt-small" %>
       </label>
+
+      <ul id="<%= dom_id(@message, :boost_prompt_menu) %>" class="lexxy-prompt-menu boost__prompt-menu" role="listbox" data-anchored data-text-prompt-target="menu"></ul>
 
       <%= form.button class: "btn btn--reversed", type: "submit" do %>
         <%= image_tag "check.svg", aria: { hidden: "true" } %>
