@@ -14,10 +14,11 @@ body {
   grid-template-columns: 1fr var(--sidebar-width);
   grid-template-rows: min-content 1fr;
   max-block-size: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 
   &.sidebar {
-    @media (min-width: 100ch) {
-      --sidebar-width: 26vw;
+    @media (min-width: 40em) {
+      --sidebar-width: calc(100vw - env(viewport-segment-left 1 0, calc(100vw - max(26vw, 14rem))));
     }
   }
 }
@@ -25,12 +26,12 @@ body {
 #app-logo {
   display: none;
 
-  @media (min-width: 100ch) {
+  @media (min-width: 40em) {
     block-size: var(--footer-height);
     display: grid;
     filter: saturate(0);
     inline-size: 5vw;
-    inset: auto auto 0 0;
+    inset: auto auto env(safe-area-inset-bottom) env(safe-area-inset-left);
     opacity: 0.5;
     padding-inline: 1vw;
     place-items: center;
@@ -66,7 +67,7 @@ body {
   .sidebar & {
     justify-content: end;
 
-    @media (min-width: 100ch) {
+    @media (min-width: 40em) {
       border-inline: 1px solid var(--color-border-darker);
       margin-inline: 5vw 0;
     }
@@ -86,15 +87,19 @@ body {
     max-block-size: 100dvh;
     z-index: 3;
 
-    @media (max-width: 100ch) {
+    @media (max-width: 40em) {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background-color: var(--color-bg);
       inset: 0;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
       position: fixed;
       transform: translate(100%);
     }
   }
 
   &.open {
-    @media (max-width: 100ch) {
+    @media (max-width: 40em) {
       transform: translate(0);
     }
   }
@@ -102,4 +107,47 @@ body {
 
 #footer {
   grid-area: footer;
+
+  &:has(.composer) {
+    inset: auto 0 0 0;
+    position: absolute;
+    z-index: 1;
+  }
+}
+
+#main-content:has(#footer .composer) .messages {
+  --footer-size: var(--footer-block-size, var(--footer-height));
+  --input-top: calc(var(--block-space-half) + var(--block-space));
+  --input-middle: calc(var(--input-top) + var(--btn-size) / 2);
+
+  &::before,
+  &::after {
+    block-size: var(--footer-size);
+    content: "";
+    grid-column: 1 / -1;
+    inset-block-end: 0;
+    margin-inline-end: 0.4rem;
+    pointer-events: none;
+    position: sticky;
+    z-index: 1;
+  }
+
+  &::before {
+    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: blur(24px);
+    margin-block-end: calc(var(--footer-size) * -1);
+    -webkit-mask-image: linear-gradient(to bottom, oklch(0% 0 0 / 0.05), oklch(0% 0 0 / 0.8) var(--input-top), black var(--input-middle));
+    mask-image: linear-gradient(to bottom, oklch(0% 0 0 / 0.05), oklch(0% 0 0 / 0.8) var(--input-top), black var(--input-middle));
+    order: 1;
+  }
+
+  &::after {
+    background: linear-gradient(to bottom,
+      oklch(var(--lch-white) / 0),
+      oklch(var(--lch-white) / 0.035) 0.25rem,
+      oklch(var(--lch-white) / 0.56) calc(var(--input-top) + 0.25rem),
+      oklch(var(--lch-white) / 0.7) var(--input-middle));
+    margin-block-start: calc(var(--message-space) * -1);
+    order: 2;
+  }
 }

@@ -11,10 +11,12 @@
     </h1>
   <% end %>
 
-  <%= link_to_edit_room(room) do %>
-    <%= image_tag "menu-dots-horizontal.svg", size: 20, aria: { hidden: "true" } %>
-    <span class="for-screen-reader">Settings for this <%= room.direct? ? "Ping" : "room" %></span>
-  <% end %>
+  <div class="nav__tools">
+    <%= link_to_edit_room(room) do %>
+      <%= image_tag "menu-dots-horizontal.svg", size: 20, aria: { hidden: "true" } %>
+      <span class="for-screen-reader">Settings for this <%= room.direct? ? "Ping" : "room" %></span>
+    <% end %>
 
-  <%= render "rooms/involvements/bell", room: room %>
+    <%= render "rooms/involvements/bell", room: room %>
+  </div>
 <% end %>

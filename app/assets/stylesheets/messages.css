@@ -79,7 +79,7 @@
   position: relative;
   row-gap: var(--message-space);
 
-  @media (max-width: 100ch) {
+  @media (max-width: 40em) {
     padding-block-start: var(--navbar-height);
   }
 }
@@ -225,7 +225,7 @@
   }
 
   .message__actions {
-    @media (max-width: 100ch) {
+    @media (max-width: 40em) {
       .message__options-btn {
         --btn-padding: 0 0.5em;
 
@@ -235,7 +235,7 @@
       }
     }
 
-    @media (min-width: 100ch) {
+    @media (min-width: 40em) {
       inset-block-start: 50%;
       inset-inline-start: calc(100% + var(--message-column-gap) / 2);
       position: absolute;
@@ -276,7 +276,7 @@
     flex-direction: row-reverse;
   }
 
-  @media (max-width: 100ch) {
+  @media (max-width: 40em) {
     max-inline-size: 100%;
   }
 }
@@ -452,7 +452,7 @@ img.message__attachment {
     transform: translateX(-50%);
   }
 
-  @media (max-width: 100ch) {
+  @media (max-width: 40em) {
     inset-block-start: calc(var(--btn-size) / 1.5);
   }
 
@@ -473,7 +473,7 @@ img.message__attachment {
       inset-block-start: calc(100% - var(--border-size) * 1.5);
     }
 
-    @media (max-width: 100ch) {
+    @media (max-width: 40em) {
       inset-block-end: calc(var(--btn-size) / 1.5);
     }
   }
@@ -506,7 +506,7 @@ img.message__attachment {
   .message__actions {
     justify-content: end;
 
-    @media (min-width: 100ch) {
+    @media (min-width: 40em) {
       inset-inline-end: calc(100% + var(--message-column-gap) / 2);
       inset-inline-start: auto;
     }

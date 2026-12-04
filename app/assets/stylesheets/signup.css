@@ -12,7 +12,7 @@
   overflow: unset;
   padding: var(--nametag-padding);
 
-  @media (max-width: 100ch) {
+  @media (max-width: 40em) {
     --nametag-padding: calc(var(--block-space) * 1.5);
   }
 }

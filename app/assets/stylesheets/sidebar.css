@@ -14,11 +14,11 @@
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   inset: auto 0 0 0;
-  padding-block: calc(var(--block-space) * 1.5);
-  padding-inline: var(--sidebar-inline-space);
+  padding-block: calc(var(--block-space) * 1.5) calc(var(--block-space) * 1.5 + env(safe-area-inset-bottom));
+  padding-inline: calc(var(--sidebar-inline-space) + env(safe-area-inset-left)) calc(var(--sidebar-inline-space) + env(safe-area-inset-right));
   position: fixed;
 
-  @media (min-width: 100ch) {
+  @media (min-width: 40em) {
     inline-size: calc(var(--sidebar-width));
     inset-inline-start: auto;
   }
@@ -51,15 +51,25 @@
     }
   }
 
-  @media (min-width: 100ch) {
+  @media (min-width: 40em) {
     display: none;
     inset-block-start: var(--block-space);
+  }
+
+  .side-strip & {
+    inset-block: auto calc(env(safe-area-inset-bottom) + var(--block-space-half));
+    inset-inline-start: calc((env(safe-area-inset-right) + var(--btn-size)) / -2);
+  }
+
+  .side-strip .open & {
+    inset-block: auto calc(env(safe-area-inset-bottom) + var(--block-space-half));
+    inset-inline-start: calc(100% - (env(safe-area-inset-right) + var(--btn-size)) / 2);
   }
 
   .open & {
     inset-block-start: var(--block-space);
 
-    @media (max-width: 100ch) {
+    @media (max-width: 40em) {
       inset-inline-start: var(--sidebar-inline-space);
 
       & img {
@@ -95,11 +105,17 @@
   z-index: 3;
 
   .open & {
-    @media (max-width: 100ch) {
+    @media (max-width: 40em) {
       -webkit-mask-image: linear-gradient(to left, oklch(0% 0 0 / 1) 85%, oklch(0% 0 0 / 0) 99%);
       mask-image: linear-gradient(to left, oklch(0% 0 0 / 1) 85%, oklch(0% 0 0 / 0) 99%);
       padding-inline-start: calc(var(--btn-size) + var(--sidebar-inline-space) + (var(--column-gap) * 2.5));
     }
+  }
+
+  .side-strip .open & {
+    -webkit-mask-image: none;
+    mask-image: none;
+    padding-inline-start: var(--sidebar-inline-space);
   }
 
   &.directs--new {
@@ -244,7 +260,7 @@
 
     max-inline-size: calc(100dvw - (var(--btn-size) * var(--num-buttons)) - (var(--btn-size) + max(var(--inline-space), 1vw)) - ((var(--inline-space) + 1.8em) * 2) - var(--sidebar-width) - var(--inline-space) * var(--num-buttons));
 
-    @media (max-width: 100ch) {
+    @media (max-width: 40em) {
       --num-buttons: 2;
 
       .account-has-logo & {
@@ -304,7 +320,7 @@
   mask-image: var(--mask);
   position: relative;
 
-  @media (max-width: 100ch) {
+  @media (max-width: 40em) {
     display: flex;
   }
 
