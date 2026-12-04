@@ -9,7 +9,7 @@ gem "benchmark"
 
 # Drivers
 gem "sqlite3"
-gem "redis", "~> 5.4"
+gem "redis", "~> 6.1"
 
 # Deployment
 gem "puma", "~> 8.0"
