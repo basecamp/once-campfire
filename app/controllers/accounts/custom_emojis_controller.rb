@@ -13,11 +13,11 @@ class Accounts::CustomEmojisController < ApplicationController
     if @custom_emoji.save
       redirect_to account_custom_emojis_url
     else
-      respond_to do |format|
-        format.turbo_stream { render turbo_stream: turbo_stream.replace("custom_emoji_errors", partial: "accounts/custom_emojis/errors", locals: { custom_emoji: @custom_emoji }), status: :unprocessable_content }
-        format.html { render :index, status: :unprocessable_content }
-      end
+      render_errors
     end
+  rescue ActiveRecord::RecordNotUnique
+    @custom_emoji.errors.add(:name, :taken)
+    render_errors
   end
 
   def destroy
@@ -26,6 +26,13 @@ class Accounts::CustomEmojisController < ApplicationController
   end
 
   private
+    def render_errors
+      respond_to do |format|
+        format.turbo_stream { render turbo_stream: turbo_stream.replace("custom_emoji_errors", partial: "accounts/custom_emojis/errors", locals: { custom_emoji: @custom_emoji }), status: :unprocessable_content }
+        format.html { render :index, status: :unprocessable_content }
+      end
+    end
+
     def set_custom_emojis
       @custom_emojis = CustomEmoji.with_attached_image.includes(:creator).ordered
     end

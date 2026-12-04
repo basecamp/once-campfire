@@ -88,7 +88,7 @@ module MessagesHelper
     # actual content: foreign SQL writers need not touch Rails timestamps.
     dependencies = [ message.attributes, room.attributes.slice("id", "type", "name"), message.creator.attributes,
       body.to_html, message.boosts.sort_by(&:created_at).map { |boost| [ boost.attributes, boost.booster.attributes ] },
-      custom_emoji_version ]
+      CustomEmoji.version ]
     FragmentCache::ContentKey.new(Digest::SHA256.hexdigest(ActiveSupport::JSON.encode(dependencies)))
   end
 
@@ -100,7 +100,7 @@ module MessagesHelper
       # Plain text HTML depends only on its content, even after a foreign edit.
       html = body.to_html
       if controller.perform_caching && !html.include?("<action-text-attachment") && html.bytesize <= ResponseCache::MAX_ENTRY_BYTES
-        FragmentCache.store.fetch([ "text-presentation-v2", I18n.locale, Digest::SHA256.hexdigest(html), custom_emoji_version ]) { render.call }
+        FragmentCache.store.fetch([ "text-presentation-v2", I18n.locale, Digest::SHA256.hexdigest(html), CustomEmoji.version ]) { render.call }
       else
         render.call
       end

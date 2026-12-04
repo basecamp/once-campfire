@@ -12,12 +12,14 @@ module CustomEmojisHelper
   end
 
   def with_custom_emoji(html)
-    if html.match?(SHORTCODE) && custom_emoji_by_name.any?
+    custom_emojis = custom_emojis_named_in(html)
+
+    if custom_emojis.any?
       fragment = Nokogiri::HTML5.fragment(html)
 
       text_outside_code(fragment).each do |node|
         if node.text.match?(SHORTCODE)
-          node.replace Nokogiri::HTML5.fragment(shortcodes_to_images(node.to_html))
+          node.replace Nokogiri::HTML5.fragment(shortcodes_to_images(node.to_html, custom_emojis))
         end
       end
 
@@ -28,8 +30,10 @@ module CustomEmojisHelper
   end
 
   def only_emoji?(text)
-    if text.match?(SHORTCODE)
-      remainder = text.gsub(SHORTCODE) { |shortcode| shortcode unless custom_emoji_by_name.key?($1) }.strip
+    names = custom_emojis_named_in(text).keys
+
+    if names.any?
+      remainder = text.gsub(SHORTCODE) { |shortcode| shortcode unless names.include?($1) }.strip
       remainder.empty? || remainder.all_emoji?
     else
       text.all_emoji?
@@ -40,28 +44,28 @@ module CustomEmojisHelper
     custom_emoji.errors.map { ERROR_TRANSLATIONS.dig(it.attribute, it.type) }.uniq
   end
 
-  def custom_emoji_version
-    @custom_emoji_version ||= CustomEmoji.version
-  end
-
   private
+    def custom_emojis_named_in(text)
+      if names = text.scan(SHORTCODE).flatten.presence
+        CustomEmoji.with_attached_image.where(name: names).index_by(&:name)
+      else
+        {}
+      end
+    end
+
     def text_outside_code(fragment)
       nodes = []
       fragment.traverse { |node| nodes << node if node.text? && node.ancestors("code, pre").empty? }
       nodes
     end
 
-    def shortcodes_to_images(text)
+    def shortcodes_to_images(text, custom_emojis)
       text.gsub(SHORTCODE) do |shortcode|
-        if custom_emoji = custom_emoji_by_name[$1]
+        if custom_emoji = custom_emojis[$1]
           custom_emoji_tag(custom_emoji)
         else
           shortcode
         end
       end
-    end
-
-    def custom_emoji_by_name
-      @custom_emoji_by_name ||= CustomEmoji.with_attached_image.index_by(&:name)
     end
 end

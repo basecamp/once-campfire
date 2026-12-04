@@ -1,7 +1,11 @@
 class CustomEmoji < ApplicationRecord
+  include ActionText::Attachable
+
+  CONTENT_TYPE = "application/vnd.campfire.custom-emoji"
   IMAGE_TYPES = %w[ image/png image/gif image/jpeg image/webp ]
   STILL_IMAGE_TYPES = %w[ image/png image/jpeg ]
   MAX_IMAGE_SIZE = 128.kilobytes
+  MAX_NAME_LENGTH = 14 # Fits a boost with its colons
 
   belongs_to :creator, class_name: "User", default: -> { Current.user }, optional: true
   has_one_attached :image do |attachable|
@@ -10,7 +14,7 @@ class CustomEmoji < ApplicationRecord
 
   normalizes :name, with: -> { it.strip.downcase.delete(":") }
 
-  validates :name, presence: true, uniqueness: true, length: { maximum: 32 },
+  validates :name, presence: true, uniqueness: true, length: { maximum: MAX_NAME_LENGTH },
     format: { with: /\A[a-z0-9_+-]+\z/, message: "can only have letters, numbers, - + and _" }
   validate :image_is_a_small_picture
 
@@ -26,6 +30,22 @@ class CustomEmoji < ApplicationRecord
 
   def shortcode
     ":#{name}:"
+  end
+
+  def attachable_content_type
+    CONTENT_TYPE
+  end
+
+  def to_attachable_partial_path
+    "custom_emojis/attachment"
+  end
+
+  def to_editor_content_attachment_partial_path
+    "custom_emojis/attachment"
+  end
+
+  def attachable_plain_text_representation(caption)
+    shortcode
   end
 
   # Resizing an animated image keeps only its first frame, so GIFs and WebPs are shown as they were uploaded

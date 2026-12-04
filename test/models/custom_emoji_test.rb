@@ -11,8 +11,9 @@ class CustomEmojiTest < ActiveSupport::TestCase
   test "a name has only letters, numbers, - + and _, and is not taken" do
     assert_not CustomEmoji.new(name: "two words", image: image).valid?
     assert_not CustomEmoji.new(name: "campfire", image: image).valid?
-    assert_not CustomEmoji.new(name: "x" * 33, image: image).valid?
+    assert_not CustomEmoji.new(name: "x" * 15, image: image).valid?
     assert CustomEmoji.new(name: "+1_-ok", image: image).valid?
+    assert CustomEmoji.new(name: "x" * 14, image: image).valid?
   end
 
   test "the image is a small PNG, GIF, JPEG or WebP" do
@@ -27,11 +28,10 @@ class CustomEmojiTest < ActiveSupport::TestCase
 
   test "a still image is shown at 128 pixels, an animated one as it was uploaded" do
     moon = CustomEmoji.create!(name: "moon", image: { io: file_fixture("moon.jpg").open, filename: "moon.jpg", content_type: "image/jpeg" })
-    blink = CustomEmoji.create!(name: "blink", image: { io: file_fixture("blink.gif").open, filename: "blink.gif", content_type: "image/gif" })
 
     moon.displayed_image.processed.image.blob.analyze
     assert_equal [ 128, 128 ], moon.displayed_image.image.blob.metadata.values_at(:width, :height)
-    assert_equal blink.image, blink.displayed_image
+    assert_equal custom_emojis(:partyparrot).image, custom_emojis(:partyparrot).displayed_image
   end
 
   test "the version changes with each emoji added, renamed or removed" do

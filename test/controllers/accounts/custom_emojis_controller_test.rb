@@ -5,12 +5,15 @@ class Accounts::CustomEmojisControllerTest < ActionDispatch::IntegrationTest
     sign_in :kevin
   end
 
-  test "index lists the emoji and offers to add one" do
+  test "index lists every emoji by name, with a remove button only on the ones you can remove" do
+    wave = CustomEmoji.create!(name: "wave", image: fixture_file_upload("campfire.png", "image/png"), creator: users(:kevin))
+
     get account_custom_emojis_url
 
     assert_response :success
-    assert_select "img.custom-emoji[alt=':campfire:']"
-    assert_select "form[action='#{account_custom_emojis_path}'] input[type=file][name='custom_emoji[image]']"
+    assert_equal CustomEmoji.ordered.map(&:shortcode), css_select(".custom-emoji__sticker img.custom-emoji").map { it["alt"] }
+    assert_select "form[action='#{account_custom_emoji_path(wave)}']"
+    assert_select "form[action='#{account_custom_emoji_path(custom_emojis(:campfire))}']", count: 0
   end
 
   test "anyone can add an emoji" do
@@ -38,8 +41,20 @@ class Accounts::CustomEmojisControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_equal "text/vnd.turbo-stream.html", response.media_type
     assert_select "turbo-stream[action=replace][target=custom_emoji_errors]" do
-      assert_select "template [role=alert]:not([hidden])", count: 1, text: /Use up to 32 letters, numbers/
+      assert_select "template [role=alert]:not([hidden])", count: 1, text: /Use up to 14 letters, numbers/
     end
+  end
+
+  test "a name taken by someone adding the same emoji at the same moment says why" do
+    CustomEmoji.create!(name: "wave", image: fixture_file_upload("campfire.png", "image/png"))
+    ActiveRecord::Validations::UniquenessValidator.any_instance.stubs(:validate_each)
+
+    assert_no_difference -> { CustomEmoji.count } do
+      post account_custom_emojis_url, params: { custom_emoji: { name: "wave", image: fixture_file_upload("campfire.png", "image/png") } }
+    end
+
+    assert_response :unprocessable_content
+    assert_select "#custom_emoji_errors [role=alert]:not([hidden])", count: 1, text: /That name is taken/
   end
 
   test "only admins add emoji when the account says so" do

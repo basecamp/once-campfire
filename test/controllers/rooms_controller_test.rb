@@ -27,7 +27,7 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
 
   test "show offers the custom emoji prompt only when there are custom emoji" do
     get room_url(rooms(:designers))
-    assert_select "lexxy-prompt[trigger=':'][src='#{autocompletable_custom_emojis_path}'][insert-editable-text]"
+    assert_select "lexxy-prompt[trigger=':'][src='#{autocompletable_custom_emojis_path}']"
 
     CustomEmoji.destroy_all
 

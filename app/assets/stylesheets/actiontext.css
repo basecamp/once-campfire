@@ -1,6 +1,7 @@
-/* Resolve Lexxy's palette to Campfire's, in the editor and in rendered messages,
-   so everything follows Campfire's light/dark color scheme */
-.lexxy-content {
+/* Resolve Lexxy's palette to Campfire's, in the editor, rendered messages and
+   prompt menus, so everything follows Campfire's light/dark color scheme */
+.lexxy-content,
+.lexxy-prompt-menu {
   --lexxy-color-canvas: transparent;
   --lexxy-color-text: var(--color-text);
   --lexxy-color-text-subtle: var(--color-text);

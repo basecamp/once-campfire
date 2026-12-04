@@ -5,9 +5,12 @@
   max-inline-size: 4em;
   object-fit: contain;
   vertical-align: middle;
+
+  .lexxy-prompt-menu__item & {
+    border-radius: 0;
+  }
 }
 
-/* Management page */
 .custom-emoji__header {
   align-items: center;
   display: grid;
@@ -90,4 +93,12 @@
       opacity: 1;
     }
   }
+}
+
+action-text-attachment[content-type~="application/vnd.campfire.custom-emoji"] {
+  display: inline-flex;
+  margin: 0;
+  padding: 0;
+  position: relative;
+  vertical-align: middle;
 }

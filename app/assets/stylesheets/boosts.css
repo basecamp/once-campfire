@@ -64,6 +64,7 @@
 }
 
 .boost__form {
+  position: relative;
   transition: none;
 
   &.expanded {
@@ -103,4 +104,13 @@
 
 .boost-character {
   font-size: 1.3rem;
+}
+
+.boost__prompt-menu {
+  --lexxy-prompt-offset-y: calc(100% + 0.25em);
+}
+
+.boost__prompt-menu--above {
+  inset-block-end: var(--lexxy-prompt-offset-y);
+  inset-block-start: unset;
 }

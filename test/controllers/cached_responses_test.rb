@@ -223,15 +223,6 @@ class CachedResponsesTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "During authentication"
   end
 
-  private
-    def foreign_write(sql, *bindings)
-      SQLite3::Database.new(ActiveRecord::Base.connection_db_config.database) do |database|
-        database.execute(sql, bindings)
-      end
-      # Fixtures share this thread's query cache outside the request executor.
-      ActiveRecord::Base.clear_query_caches_for_current_thread
-    end
-
   test "a cached message shows a custom emoji added after it was cached" do
     message = @room.messages.create!(body: "Time to :wave:", creator: users(:david), client_message_id: "wave-later")
 
@@ -243,4 +234,13 @@ class CachedResponsesTest < ActionDispatch::IntegrationTest
     get room_url(@room)
     assert_select "##{dom_id(message)} .message__body img.custom-emoji[alt=':wave:']"
   end
+
+  private
+    def foreign_write(sql, *bindings)
+      SQLite3::Database.new(ActiveRecord::Base.connection_db_config.database) do |database|
+        database.execute(sql, bindings)
+      end
+      # Fixtures share this thread's query cache outside the request executor.
+      ActiveRecord::Base.clear_query_caches_for_current_thread
+    end
 end

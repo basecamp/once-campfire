@@ -13,7 +13,7 @@ module RichTextHelper
   def custom_emoji_prompt_tag
     if CustomEmoji.exists?
       tag.lexxy_prompt trigger: ":", name: "custom-emoji", src: autocompletable_custom_emojis_path,
-        "insert-editable-text": true, "remote-filtering": true, "empty-results": "No matches"
+        "remote-filtering": true, "empty-results": "No matches"
     end
   end
 

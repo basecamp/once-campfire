@@ -25,3 +25,11 @@ basecamp:
 hey:
   name: hey
   creator: david
+
+partyparrot:
+  name: partyparrot
+  creator: kevin
+
+thisisfine:
+  name: thisisfine
+  creator: jz

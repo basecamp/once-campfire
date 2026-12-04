@@ -27,7 +27,7 @@
         <%= translation_button(:custom_emoji_name) %>
         <label class="flex align-center gap flex-item-grow txt-large input input--actor">
           <%= form.text_field :name, class: "input", placeholder: "Name the emoji", required: true, autocomplete: "off",
-                pattern: "[a-zA-Z0-9_+:\\-]+", maxlength: 34, data: { "1p-ignore": true } %>
+                pattern: "[a-zA-Z0-9_+:\\-]+", maxlength: CustomEmoji::MAX_NAME_LENGTH + 2, data: { "1p-ignore": true } %>
           <%= image_tag "boost.svg", aria: { hidden: "true" }, size: 24, class: "colorize--black" %>
         </label>
       </div>

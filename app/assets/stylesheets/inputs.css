@@ -135,6 +135,7 @@
 .switch {
   block-size: 1.75em;
   display: inline-flex;
+  flex-shrink: 0;
   inline-size: 3em;
   position: relative;
   border-radius: 2em;
