@@ -12,11 +12,11 @@ class Import::Writer
       attachments = files.map { [ it.name, it.fetch.call ] }
       body = [ quote(reply_to), html ].join
 
-      messages = Message.transaction do
-        written = write_messages(creator, created_at, body, attachments)
-        boost written.first, reactions
-        Import::Origin.remember key, written.first
-        written
+      messages = []
+      Import::Origin.find_or_create(key) do
+        messages = write_messages(creator, created_at, body, attachments)
+        boost messages.first, reactions
+        messages.first
       end
 
       messages.select(&:attachment?).each(&:process_attachment)

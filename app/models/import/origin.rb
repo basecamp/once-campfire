@@ -8,9 +8,16 @@ class Import::Origin < ApplicationRecord
       find_by(key: key)&.record
     end
 
-    def remember(key, record)
-      find_or_initialize_by(key: key).update!(record: record)
-      record
+    # Creates the record and remembers it in one transaction, so an interrupted import can't leave a record
+    # behind that a retry doesn't know about
+    def find_or_create(key)
+      if record = record_for(key)
+        record
+      else
+        transaction do
+          yield.tap { find_or_initialize_by(key: key).update!(record: it) }
+        end
+      end
     end
   end
 end

@@ -15,11 +15,15 @@
   text-align: center;
   transition: background-color 150ms ease, border-color 150ms ease;
 
+  /* Stretched over the whole zone and above the picture, so a drop anywhere lands on it */
   input[type="file"] {
+    block-size: 100%;
     cursor: pointer;
+    inline-size: 100%;
     inset: 0;
     opacity: 0;
     position: absolute;
+    z-index: 1;
   }
 
   &:hover,

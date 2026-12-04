@@ -3,7 +3,7 @@ require "test_helper"
 class Import::DiscordTest < ActiveSupport::TestCase
   setup do
     stub_dns_resolution "93.184.216.34"
-    stub_request(:get, %r{https://cdn.discordapp.com/avatars/}).to_return(body: file_fixture("moon.jpg").read, headers: { "Content-Type" => "image/jpeg" })
+    stub_request(:get, %r{\Ahttps://cdn\.discordapp\.com/avatars/}).to_return(body: file_fixture("moon.jpg").read, headers: { "Content-Type" => "image/jpeg" })
   end
 
   test "imports channels exported with DiscordChatExporter" do
@@ -18,7 +18,9 @@ class Import::DiscordTest < ActiveSupport::TestCase
     assert mira.avatar.attached?
     assert ci.bot?
 
-    general = Rooms::Open.find_by!(name: "general")
+    general = Rooms::Closed.find_by!(name: "general")
+    assert_equal [ users(:david), mira, otto, ci ].sort, general.users.sort
+
     morning, reply, file, build, thread_reply = general.messages.ordered.to_a
     assert_equal [ mira, otto, otto, ci, otto ], [ morning, reply, file, build, thread_reply ].map(&:creator)
     assert_equal Time.iso8601("2024-03-01T09:01:00Z"), morning.created_at
@@ -42,13 +44,22 @@ class Import::DiscordTest < ActiveSupport::TestCase
       import_discord("thread.json")
     end
 
-    assert_equal 5, Rooms::Open.find_by!(name: "general").messages.count
+    assert_equal 5, Rooms::Closed.find_by!(name: "general").messages.count
   end
 
   test "a thread whose channel wasn't exported gets a room of its own" do
     import_discord("thread.json")
 
-    assert_equal "Thread reply", Rooms::Open.find_by!(name: "Morning team").messages.sole.body.body.to_plain_text.lines.last
+    assert_equal "Thread reply", Rooms::Closed.find_by!(name: "Morning team").messages.sole.body.body.to_plain_text.lines.last
+  end
+
+  test "a private thread keeps a room of its own, for the people in it" do
+    import_discord("general.json")
+    import_discord("thread.json") { it.sub("GuildPublicThread", "GuildPrivateThread") }
+
+    thread = Rooms::Closed.find_by!(name: "Morning team")
+    assert_equal [ users(:david), User.find_by!(name: "Otto") ].sort, thread.users.sort
+    assert_equal 4, Rooms::Closed.find_by!(name: "general").messages.count
   end
 
   test "an upload that isn't an export fails with a reason" do
@@ -61,9 +72,12 @@ class Import::DiscordTest < ActiveSupport::TestCase
   end
 
   private
-    def import_discord(name)
+    def import_discord(name, &edit)
+      content = fixture_content(name)
+      content = edit.call(content) if edit
+
       perform_enqueued_jobs only: ImportJob do
-        Import.create!(creator: users(:david), export: { io: StringIO.new(fixture_content(name)), filename: name })
+        Import.create!(creator: users(:david), export: { io: StringIO.new(content), filename: name })
       end
 
       Import.last

@@ -15,7 +15,7 @@ class Import::Slack::People
   end
 
   def [](id, profile: nil)
-    @users[id] ||= find_or_remember(id) { user_for(id, profile) }
+    @users[id] ||= Import::Origin.find_or_create("slack/user/#{id}") { user_for(id, profile) }.tap { attach_avatar(it, id, profile) }
   end
 
   def author_of(message)
@@ -29,16 +29,6 @@ class Import::Slack::People
   end
 
   private
-    def find_or_remember(id)
-      key = "slack/user/#{id}"
-
-      if user = Import::Origin.record_for(key)
-        user
-      else
-        Import::Origin.remember key, yield
-      end
-    end
-
     def user_for(id, profile)
       if member = @members[id]
         member_user(member)
@@ -53,16 +43,16 @@ class Import::Slack::People
 
       if member["is_bot"]
         bot_named(name)
-      elsif user = User.find_by(email_address: profile["email"].presence)
+      elsif profile["email"].present? && (user = User.find_by(email_address: profile["email"]))
         user
       else
-        create(name: name, email_address: profile["email"].presence, avatar_url: profile["image_192"], deactivated: member["deleted"])
+        create(name: name, email_address: profile["email"].presence, deactivated: member["deleted"])
       end
     end
 
     def stranger(id, profile)
       if profile
-        create(name: name_from(profile, {}), avatar_url: profile["image_72"], deactivated: true)
+        create(name: name_from(profile, {}), deactivated: true)
       else
         create(name: "Slack member #{id}", deactivated: true)
       end
@@ -76,19 +66,26 @@ class Import::Slack::People
       @users["bot/#{name}"] ||= User.where(role: :bot).find_by(name: name) || User.create_bot!(name: name)
     end
 
-    def create(name:, email_address: nil, avatar_url: nil, deactivated: false)
+    def create(name:, email_address: nil, deactivated: false)
       User.create!(name: name, email_address: email_address).tap do |user|
-        attach_avatar user, avatar_url
-
         if deactivated
           user.deactivate
         end
       end
     end
 
-    def attach_avatar(user, url)
-      if url && (file = Import::Download.new(url, name: File.basename(URI.parse(url).path)).file)
-        user.avatar.attach(io: file, filename: File.basename(URI.parse(url).path))
+    # Downloaded outside the transaction that creates the user. People who already had an account keep their own.
+    def attach_avatar(user, id, profile)
+      if (url = avatar_url(id, profile)) && Import::Avatar.wanted_by?(user)
+        Import::Avatar.new(user).attach_from(url)
+      end
+    end
+
+    def avatar_url(id, profile)
+      if member = @members[id]
+        member.dig("profile", "image_192")
+      elsif profile
+        profile["image_72"]
       end
     end
 end

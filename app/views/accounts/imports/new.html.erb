@@ -17,7 +17,7 @@
   </header>
 
   <%= form_with model: @import, url: account_imports_path,
-        data: { controller: "form upload-progress", upload_progress_uploading_class: "import__drop--uploading", action: "direct-upload:start->upload-progress#start direct-upload:progress->upload-progress#update" } do |form| %>
+        data: { controller: "form upload-progress", upload_progress_uploading_class: "import__drop--uploading", action: "direct-upload:start->upload-progress#start direct-upload:progress->upload-progress#update direct-upload:error->upload-progress#reset" } do |form| %>
     <label class="import__drop" data-upload-progress-target="zone">
       <%= form.file_field :export, accept: ".zip,.json", required: true, direct_upload: true, data: { action: "form#submit" } %>
 
@@ -26,10 +26,6 @@
       <span class="import__name txt-small" data-upload-progress-target="name"></span>
       <span class="import__bar" aria-hidden="true"><span data-upload-progress-target="bar"></span></span>
     </label>
-  <% end %>
-
-  <% if @import.errors[:export].any? %>
-    <p class="margin-none txt-negative txt-align-center" role="alert"><%= english_translation(:import_too_large) %></p>
   <% end %>
 
   <dl class="import__sources txt-small">

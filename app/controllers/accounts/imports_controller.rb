@@ -8,14 +8,8 @@ class Accounts::ImportsController < ApplicationController
   end
 
   def create
-    @import = Import.new(import_params)
-
-    if @import.save
-      redirect_to account_import_url(@import)
-    else
-      @import.export.purge_later
-      render :new, status: :unprocessable_content
-    end
+    @import = Import.create!(import_params)
+    redirect_to account_import_url(@import)
   end
 
   def show

@@ -38,6 +38,11 @@ class Import::DownloadTest < ActiveSupport::TestCase
     assert_nil download("https://files.example.com/notes.txt")
   end
 
+  test "a link that isn't a URL leaves the file out" do
+    assert_nil Import::Download.new("not a url at all", name: "notes.txt").file
+    assert_nil Import::Download.new(nil, name: "notes.txt").file
+  end
+
   private
     def download(url)
       Import::Download.new(url, name: File.basename(URI.parse(url).path)).file

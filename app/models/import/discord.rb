@@ -1,10 +1,12 @@
 # Reads channels exported with DiscordChatExporter: a JSON file per channel, uploaded on its own or zipped together.
-# Discord has no export of a whole server. Threads are exported as channels of their own, and are folded back into
-# the channel they started in.
+# Discord has no export of a whole server. Threads are exported as channels of their own.
+#
+# An export doesn't say who could see a channel, so each one becomes a closed room for the people who took part in it
+# and whoever imported it. Public threads fold back into the room of the channel they started in.
 class Import::Discord
   KEPT_TYPES = %w[ Default Reply ]
   THREAD_TYPES = %w[ GuildPublicThread GuildPrivateThread GuildNewsThread ]
-  DIRECT_TYPES = %w[ DirectTextChat DirectGroupTextChat ]
+  PUBLIC_THREAD_TYPES = %w[ GuildPublicThread GuildNewsThread ]
 
   def initialize(archive, import:)
     @archive, @import = archive, import
@@ -18,8 +20,9 @@ class Import::Discord
     @import.rooms_found(channels.size + threads.size)
 
     (channels + threads).each do |path, channel|
-      room = room_for(path, channel)
-      import_messages room, path, channel
+      room = room_for(channel)
+      participants = import_messages(room, path, channel)
+      room.memberships.grant_to(participants.uniq - room.users.to_a)
       @import.room_imported room
     end
   end
@@ -46,36 +49,24 @@ class Import::Discord
       @people ||= Import::Discord::People.new
     end
 
-    def room_for(path, channel)
-      key = "discord/room/#{channel["id"]}"
-
-      if room = Import::Origin.record_for(key)
-        room
-      else
-        Import::Origin.remember key, create_room(path, channel)
+    def room_for(channel)
+      Import::Origin.find_or_create("discord/room/#{channel["id"]}") do
+        parent_room_of(channel) || Rooms::Closed.create_for({ name: channel["name"].presence || "Discord", creator: @import.creator }, users: [ @import.creator ])
       end
     end
 
-    def create_room(path, channel)
-      if channel["type"].in?(THREAD_TYPES)
-        parent_room_of(channel) || Rooms::Open.create!(name: channel["name"], creator: @import.creator)
-      elsif channel["type"].in?(DIRECT_TYPES)
-        Rooms::Direct.find_or_create_for(messages_in(path).map { people.author_of(it) }.uniq)
-      else
-        Rooms::Open.create!(name: channel["name"], creator: @import.creator)
+    # A private thread keeps a room of its own, as does a thread whose channel wasn't exported
+    def parent_room_of(channel)
+      if channel["type"].in?(PUBLIC_THREAD_TYPES)
+        Import::Origin.record_for("discord/room/#{channel["categoryId"]}")
       end
-    end
-
-    # A thread goes into the room of the channel it started in. When that channel wasn't exported, it gets a room of its own.
-    def parent_room_of(thread)
-      Import::Origin.record_for("discord/room/#{thread["categoryId"]}")
     end
 
     def import_messages(room, path, channel)
       writer = Import::Writer.new(room, import: @import)
       thread_starter = thread_starter_of(channel)
 
-      messages_in(path).each do |message|
+      messages_in(path).flat_map do |message|
         writer.write(
           key: "discord/message/#{message["id"]}",
           creator: people.author_of(message),
@@ -84,6 +75,8 @@ class Import::Discord
           reply_to: reply_to(message) || thread_starter,
           files: files_of(message, path),
           reactions: reactions_of(message))
+
+        [ people.author_of(message), *mentions_of(message).values ]
       end
     end
 

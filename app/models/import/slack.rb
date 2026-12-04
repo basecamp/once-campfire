@@ -32,13 +32,7 @@ class Import::Slack
     end
 
     def room_for(list, conversation)
-      key = "slack/room/#{conversation["id"]}"
-
-      if room = Import::Origin.record_for(key)
-        room
-      else
-        Import::Origin.remember key, create_room(list, conversation)
-      end
+      Import::Origin.find_or_create("slack/room/#{conversation["id"]}") { create_room(list, conversation) }
     end
 
     def create_room(list, conversation)

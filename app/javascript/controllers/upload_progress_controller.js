@@ -12,4 +12,10 @@ export default class extends Controller {
   update({ detail: { progress } }) {
     this.barTarget.style.setProperty("--upload-progress", `${progress}%`)
   }
+
+  reset() {
+    this.zoneTarget.classList.remove(this.uploadingClass)
+    this.nameTarget.textContent = ""
+    this.barTarget.style.removeProperty("--upload-progress")
+  }
 }

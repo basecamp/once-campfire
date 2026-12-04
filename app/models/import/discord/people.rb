@@ -6,7 +6,9 @@ class Import::Discord::People
   end
 
   def [](member)
-    @users[member["id"]] ||= find_or_remember(member)
+    @users[member["id"]] ||= Import::Origin.find_or_create("discord/user/#{member["id"]}") { create(member) }.tap do |user|
+      attach_avatar user, member["avatarUrl"]
+    end
   end
 
   def author_of(message)
@@ -18,27 +20,17 @@ class Import::Discord::People
   end
 
   private
-    def find_or_remember(member)
-      key = "discord/user/#{member["id"]}"
-
-      if user = Import::Origin.record_for(key)
-        user
-      else
-        Import::Origin.remember key, create(member)
-      end
-    end
-
     def create(member)
       if member["isBot"]
         User.create_bot!(name: display_name(member))
       else
-        User.create!(name: display_name(member)).tap { attach_avatar(it, member["avatarUrl"]) }
+        User.create!(name: display_name(member))
       end
     end
 
     def attach_avatar(user, url)
-      if url&.match?(/\Ahttps?:/i) && (file = Import::Download.new(url, name: File.basename(URI.parse(url).path)).file)
-        user.avatar.attach(io: file, filename: File.basename(URI.parse(url).path))
+      if url&.match?(/\Ahttps?:/i) && Import::Avatar.wanted_by?(user)
+        Import::Avatar.new(user).attach_from(url)
       end
     end
 end

@@ -3,7 +3,7 @@ require "test_helper"
 class Import::SlackTest < ActiveSupport::TestCase
   setup do
     stub_dns_resolution "93.184.216.34"
-    stub_request(:get, %r{https://avatars.example.com/}).to_return(body: file_fixture("moon.jpg").read, headers: { "Content-Type" => "image/jpeg" })
+    stub_request(:get, %r{\Ahttps://avatars\.example\.com/}).to_return(body: file_fixture("moon.jpg").read, headers: { "Content-Type" => "image/jpeg" })
     stub_request(:get, "https://files.slack.com/files-pri/T01-F01/download/notes.txt?t=xoxe-123").to_return(body: "Ship it", headers: { "Content-Type" => "text/plain" })
   end
 

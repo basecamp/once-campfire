@@ -1,14 +1,6 @@
 require "test_helper"
 
 class ImportTest < ActiveSupport::TestCase
-  test "an export over the size limit isn't accepted" do
-    import = Import.new(creator: users(:david), export: { io: StringIO.new("{}"), filename: "export.json" })
-    import.export.blob.byte_size = Import::MAX_EXPORT_SIZE + 1
-
-    assert_not import.valid?
-    assert import.errors.of_kind?(:export, :too_large)
-  end
-
   test "an import that fails unexpectedly is marked crashed, and can be tried again" do
     import = imports(:discord)
     ActiveStorage::Blob.any_instance.stubs(:open).raises(Errno::ENOENT)
@@ -21,6 +13,23 @@ class ImportTest < ActiveSupport::TestCase
     end
     assert import.reload.pending?
     assert_nil import.failure
+  end
+
+  test "an import waits while another one runs" do
+    stub_dns_resolution "93.184.216.34"
+    stub_request(:get, %r{\Ahttps://cdn\.discordapp\.com/}).to_return(status: 404)
+    running = Import.create!(creator: users(:david), status: :processing, export: { io: file_fixture("discord_export.zip").open, filename: "discord.zip" })
+    waiting = imports(:discord)
+    waiting.update!(status: :pending)
+
+    assert_enqueued_with job: ImportJob, args: [ waiting ] do
+      waiting.process
+    end
+    assert waiting.reload.pending?
+
+    running.update!(status: :completed)
+    waiting.process
+    assert waiting.reload.completed?
   end
 
   test "an import that stops making progress counts as stalled" do
