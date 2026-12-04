@@ -25,7 +25,7 @@ class CustomEmoji < ApplicationRecord
   }
 
   def self.version
-    Digest::SHA256.hexdigest(pluck(:id, :name, :updated_at).to_json)
+    pick(Arel.sql("count(*)"), Arel.sql("max(id)"), Arel.sql("max(updated_at)")).join("-")
   end
 
   def shortcode

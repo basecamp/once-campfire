@@ -50,6 +50,15 @@ class CustomEmojiTest < ActiveSupport::TestCase
     assert_equal versions.first, versions.last
   end
 
+  test "the version changes when an emoji is swapped for another" do
+    before = CustomEmoji.version
+
+    custom_emojis(:hey).destroy!
+    CustomEmoji.create!(name: "hey", image: image, creator: users(:kevin))
+
+    assert_not_equal before, CustomEmoji.version
+  end
+
   test "filtering matches names that contain the text, those that start with it first" do
     CustomEmoji.create!(name: "thumbs_up", image: image, creator: users(:kevin))
     CustomEmoji.create!(name: "thumbsxup", image: image, creator: users(:kevin))

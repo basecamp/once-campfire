@@ -11,11 +11,12 @@
         </figure>
 
         <%= form.text_field :content, id: nil, autofocus: true, autocomplete: "off", autocorrect: "off", maxlength: 16,
-              required: true, pattern: /\S+.*/, data: { boost_form_target: "input", text_prompt_target: "input", action: "input->text-prompt#filter keydown->text-prompt#navigate blur->text-prompt#close" },
+              required: true, pattern: /\S+.*/, role: "combobox", aria: { autocomplete: "list", expanded: "false", controls: dom_id(@message, :boost_prompt_menu) },
+              data: { boost_form_target: "input", text_prompt_target: "input", action: "input->text-prompt#filter keydown->text-prompt#navigate blur->text-prompt#close" },
               class: "input input--boost txt-small" %>
       </label>
 
-      <ul class="lexxy-prompt-menu boost__prompt-menu" role="listbox" data-anchored data-text-prompt-target="menu"></ul>
+      <ul id="<%= dom_id(@message, :boost_prompt_menu) %>" class="lexxy-prompt-menu boost__prompt-menu" role="listbox" data-anchored data-text-prompt-target="menu"></ul>
 
       <%= form.button class: "btn btn--reversed", type: "submit" do %>
         <%= image_tag "check.svg", aria: { hidden: "true" } %>

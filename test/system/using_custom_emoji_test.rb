@@ -27,8 +27,11 @@ class UsingCustomEmojiTest < ApplicationSystemTestCase
       click_on "New boost"
       fill_in "boost[content]", with: "Yes :wri"
       assert_selector ".lexxy-prompt-menu__item", count: 1, text: ":writebook:"
+      option = find("[role=option][aria-selected=true]", text: ":writebook:")
+      assert_selector "input[name='boost[content]'][aria-expanded=true][aria-activedescendant='#{option[:id]}']"
       find_field("boost[content]").send_keys :enter
       assert_field "boost[content]", with: "Yes :writebook:"
+      assert_selector "input[name='boost[content]'][aria-expanded=false]:not([aria-activedescendant])"
 
       click_on "Submit"
       assert_selector ".boost img.custom-emoji[alt=':writebook:']"

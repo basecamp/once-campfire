@@ -48,6 +48,8 @@ export default class extends Controller {
     this.#request?.abort()
     this.menuTarget.replaceChildren()
     this.menuTarget.classList.remove(this.visibleClass)
+    this.inputTarget.setAttribute("aria-expanded", "false")
+    this.inputTarget.removeAttribute("aria-activedescendant")
     this.#texts.clear()
     this.#selected = null
   }
@@ -98,8 +100,9 @@ export default class extends Controller {
   #show(promptItems) {
     this.close()
 
-    for (const promptItem of promptItems) {
+    for (const [ index, promptItem ] of promptItems.entries()) {
       const item = document.createElement("li")
+      item.id = `${this.menuTarget.id}-option-${index}`
       item.classList.add(this.optionClass)
       item.setAttribute("role", "option")
       item.dataset.action = "mousedown->text-prompt#pick"
@@ -111,6 +114,7 @@ export default class extends Controller {
     if (this.#open) {
       this.#select(this.menuTarget.firstElementChild)
       this.menuTarget.classList.add(this.visibleClass)
+      this.inputTarget.setAttribute("aria-expanded", "true")
       this.#placeWithinView()
     }
   }
@@ -123,6 +127,7 @@ export default class extends Controller {
     this.#selected?.removeAttribute("aria-selected")
     this.#selected = item
     item.setAttribute("aria-selected", "true")
+    this.inputTarget.setAttribute("aria-activedescendant", item.id)
     item.scrollIntoView({ block: "nearest" })
   }
 
