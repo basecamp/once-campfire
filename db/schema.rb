@@ -88,6 +88,16 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_04_130000) do
     t.index ["name"], name: "index_custom_emojis_on_name", unique: true
   end
 
+  create_table "import_origins", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "record_type", null: false
+    t.integer "record_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_import_origins_on_key", unique: true
+    t.index ["record_type", "record_id"], name: "index_import_origins_on_record"
+  end
+
   create_table "imports", force: :cascade do |t|
     t.integer "creator_id", null: false
     t.string "source"
@@ -207,3 +217,4 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_04_130000) do
   # Note that virtual tables may not work with other database engines. Be careful if changing database.
   create_virtual_table "message_search_index", "fts5", ["body", "tokenize=porter"]
 end
+

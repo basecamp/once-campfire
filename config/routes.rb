@@ -24,7 +24,11 @@ Rails.application.routes.draw do
       resource :logo, only: %i[ show destroy ]
       resource :custom_styles, only: %i[ show edit update ]
       resources :custom_emojis, only: %i[ index create destroy ]
-      resources :imports, only: %i[ new create show ]
+      resources :imports, only: %i[ new create show ] do
+        scope module: "imports" do
+          resource :retry, only: :create
+        end
+      end
     end
   end
 

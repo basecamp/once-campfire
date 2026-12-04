@@ -7,7 +7,7 @@ class Accounts::ImportsControllerTest < ActionDispatch::IntegrationTest
 
   test "create starts the import and shows its progress" do
     assert_enqueued_with job: ImportJob do
-      post account_imports_url, params: { import: { export: fixture_file_upload("imports/discord.zip", "application/zip") } }
+      post account_imports_url, params: { import: { export: fixture_file_upload("discord_export.zip", "application/zip") } }
     end
 
     import = Import.last
@@ -16,22 +16,37 @@ class Accounts::ImportsControllerTest < ActionDispatch::IntegrationTest
 
     get account_import_url(import)
     assert_response :success
-    assert_select ".hearth--burning"
+    assert_includes response.body, "Reading the export"
+  end
+
+  test "only one import runs at a time" do
+    imports(:discord).update!(status: :processing)
+
+    get new_account_import_url
+    assert_redirected_to account_import_url(imports(:discord))
+
+    assert_no_difference -> { Import.count } do
+      post account_imports_url, params: { import: { export: fixture_file_upload("discord_export.zip", "application/zip") } }
+    end
+    assert_redirected_to account_import_url(imports(:discord))
   end
 
   test "show goes to the first room once the import is done" do
-    import = Import.create!(creator: users(:david), status: :completed, export: fixture_file_upload("imports/discord.zip", "application/zip"))
-
-    get account_import_url(import)
+    get account_import_url(imports(:discord))
     assert_redirected_to room_url(Room.original)
   end
 
-  test "show explains a failed import" do
-    import = Import.create!(creator: users(:david), status: :failed, failure: "unreadable",
-      export: fixture_file_upload("imports/discord.zip", "application/zip"))
+  test "a failed import explains why and can be tried again" do
+    imports(:discord).update!(status: :failed, failure: "unreadable")
 
-    get account_import_url(import)
-    assert_select "p", text: "This isn't a Slack or Discord export"
+    get account_import_url(imports(:discord))
+    assert_includes response.body, "This isn&#39;t a Slack or Discord export"
+
+    assert_enqueued_with job: ImportJob, args: [ imports(:discord) ] do
+      post account_import_retry_url(imports(:discord))
+    end
+    assert_redirected_to account_import_url(imports(:discord))
+    assert imports(:discord).reload.pending?
   end
 
   test "only administrators can import" do
@@ -40,7 +55,10 @@ class Accounts::ImportsControllerTest < ActionDispatch::IntegrationTest
     get new_account_import_url
     assert_response :forbidden
 
-    post account_imports_url, params: { import: { export: fixture_file_upload("imports/discord.zip", "application/zip") } }
+    post account_imports_url, params: { import: { export: fixture_file_upload("discord_export.zip", "application/zip") } }
+    assert_response :forbidden
+
+    post account_import_retry_url(imports(:discord))
     assert_response :forbidden
   end
 end

@@ -10,5 +10,12 @@ class CreateImports < ActiveRecord::Migration[8.2]
 
       t.timestamps
     end
+
+    create_table :import_origins do |t|
+      t.string :key, null: false, index: { unique: true }
+      t.references :record, polymorphic: true, null: false
+
+      t.timestamps
+    end
   end
 end

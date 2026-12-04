@@ -28,11 +28,15 @@
     </label>
   <% end %>
 
+  <% if @import.errors[:export].any? %>
+    <p class="margin-none txt-negative txt-align-center" role="alert"><%= english_translation(:import_too_large) %></p>
+  <% end %>
+
   <dl class="import__sources txt-small">
     <dt>Slack</dt>
     <dd>In Workspace settings, open Import/Export Data and export your workspace. You’ll get a .zip.</dd>
 
     <dt>Discord</dt>
-    <dd>Export your channels as JSON with <%= link_to "DiscordChatExporter", "https://github.com/Tyrrrz/DiscordChatExporter", target: "_blank" %>, then upload a file or a .zip of them.</dd>
+    <dd>Export your channels as JSON with <%= link_to "DiscordChatExporter", "https://github.com/Tyrrrz/DiscordChatExporter", target: "_blank" %>, with “Download assets” on so files come along, then upload a file or a .zip of them.</dd>
   </dl>
 </section>

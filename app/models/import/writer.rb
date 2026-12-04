@@ -1,47 +1,59 @@
-# Writes messages from an export into a room, back-dated and without the notifications a new message sends.
+# Writes each message from an export once, back-dated and without the notifications a new message sends.
 class Import::Writer
-  include Rails.application.routes.url_helpers
+  Upload = Data.define(:name, :fetch)
 
-  Upload = Data.define(:name, :io)
-
-  def initialize(room)
-    @room = room
+  def initialize(room, import:)
+    @room, @import = room, import
   end
 
   # Campfire has no threads, so a reply starts with a quote of the message it answers, as replying in Campfire does.
-  def write(creator:, created_at:, html:, reply_to: nil, files: [], reactions: {})
-    messages = []
-    html = quote(reply_to) + html.to_s if reply_to
+  def write(key:, creator:, created_at:, html:, reply_to: nil, files: [], reactions: {})
+    if Import::Origin.record_for(key).nil? && (html.present? || files.any?)
+      attachments = files.map { [ it.name, it.fetch.call ] }
+      body = [ quote(reply_to), html ].join
 
-    if html.present?
-      messages << create(creator: creator, created_at: created_at, body: html)
+      messages = Message.transaction do
+        written = write_messages(creator, created_at, body, attachments)
+        boost written.first, reactions
+        Import::Origin.remember key, written.first
+        written
+      end
+
+      messages.select(&:attachment?).each(&:process_attachment)
+      @import.progressed
     end
-
-    files.each.with_index(1) do |file, offset|
-      messages << attach(file, creator: creator, created_at: created_at + offset.seconds / 1000)
-    end
-
-    boost messages.first, reactions if messages.any?
-    messages.first
   end
 
   private
-    def quote(message)
-      quoted = helpers.simple_format(message.plain_text_body, {}, wrapper_tag: "div")
-      link = helpers.tag.a("#", href: room_at_message_path(@room, message))
-      "<blockquote>#{quoted}</blockquote><cite>#{ERB::Util.h(message.creator.name)} #{link}</cite>"
+    def quote(key)
+      if message = Import::Origin.record_for(key)
+        render "accounts/imports/quote", message: message
+      end
+    end
+
+    def write_messages(creator, created_at, body, attachments)
+      messages = []
+
+      if body.present?
+        messages << create(creator: creator, created_at: created_at, body: body)
+      end
+
+      attachments.each.with_index(1) do |(name, io), offset|
+        messages << attach(name, io, creator: creator, created_at: created_at + Rational(offset, 1000))
+      end
+
+      messages
     end
 
     def create(**attributes)
       @room.messages.create!(**attributes, updated_at: attributes[:created_at], imported: true)
     end
 
-    def attach(file, creator:, created_at:)
-      if file.io && Message.attachment_size_allowed?(file.io.size)
-        Message.create_with_attachment!(room: @room, creator: creator, created_at: created_at, updated_at: created_at, imported: true,
-          attachment: { io: file.io, filename: file.name })
+    def attach(name, io, **attributes)
+      if io && Message.attachment_size_allowed?(io.size)
+        create(**attributes, attachment: { io: io, filename: name })
       else
-        create creator: creator, created_at: created_at, body: helpers.tag.p("#{file.name} couldn't be copied over")
+        create(**attributes, body: render("accounts/imports/missing_file", name: name))
       end
     end
 
@@ -53,7 +65,7 @@ class Import::Writer
       end
     end
 
-    def helpers
-      ApplicationController.helpers
+    def render(partial, **locals)
+      ApplicationController.render(partial: partial, locals: locals)
     end
 end

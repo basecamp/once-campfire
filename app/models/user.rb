@@ -11,6 +11,7 @@ class User < ApplicationRecord
 
   has_many :boosts, dependent: :destroy, foreign_key: :booster_id
   has_many :custom_emojis, dependent: :nullify, foreign_key: :creator_id
+  has_many :imports, dependent: :destroy, foreign_key: :creator_id
   has_many :searches, dependent: :delete_all
 
   has_many :sessions, dependent: :destroy
