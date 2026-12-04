@@ -6,7 +6,7 @@ class CreateImports < ActiveRecord::Migration[8.2]
       t.integer :status, default: 0, null: false
       t.integer :rooms_total, default: 0, null: false
       t.integer :rooms_imported, default: 0, null: false
-      t.text :error
+      t.string :failure
 
       t.timestamps
     end

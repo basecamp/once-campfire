@@ -21,10 +21,10 @@ class Import < ApplicationRecord
       export.open { |file| import_from Import::Archive.new(file.path) }
     end
     completed!
-  rescue Import::Unreadable => error
-    update!(status: :failed, error: error.message)
+  rescue Import::Unreadable
+    update!(status: :failed, failure: "unreadable")
   rescue => error
-    update!(status: :failed, error: "Something went wrong while importing")
+    update!(status: :failed, failure: "crashed")
     raise error
   end
 

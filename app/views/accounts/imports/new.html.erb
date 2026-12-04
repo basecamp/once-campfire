@@ -1,4 +1,4 @@
-<% @page_title = "Bring your conversations" %>
+<% @page_title = "Bring your past conversations" %>
 
 <% content_for :nav do %>
   <div class="flex-item-justify-start">
@@ -6,9 +6,13 @@
   </div>
 <% end %>
 
-<section class="panel import flex flex-column gap" style="view-transition-name: import">
-  <header class="import__header txt-align-center">
-    <h1 class="margin-none">Bring your conversations</h1>
+<section class="panel import flex flex-column gap position-relative" style="view-transition-name: import">
+  <div class="panel__button">
+    <%= translation_button(:import) %>
+  </div>
+
+  <header class="import__header txt-align-center pad-inline-double">
+    <h1 class="margin-none">Bring your past conversations</h1>
     <p class="margin-none txt-subtle">Move your channels, people and messages over from Slack or Discord.</p>
   </header>
 
@@ -17,7 +21,7 @@
     <label class="import__drop" data-upload-progress-target="zone">
       <%= form.file_field :export, accept: ".zip,.json", required: true, direct_upload: true, data: { action: "form#submit" } %>
 
-      <%= image_tag "messages-add.svg", aria: { hidden: "true" }, size: 40, class: "colorize--black" %>
+      <%= render "accounts/imports/hearth", burning: false %>
       <strong class="import__prompt">Drop your export here, or choose a file</strong>
       <span class="import__name txt-small" data-upload-progress-target="name"></span>
       <span class="import__bar" aria-hidden="true"><span data-upload-progress-target="bar"></span></span>
@@ -31,8 +35,4 @@
     <dt>Discord</dt>
     <dd>Export your channels as JSON with <%= link_to "DiscordChatExporter", "https://github.com/Tyrrrz/DiscordChatExporter", target: "_blank" %>, then upload a file or a .zip of them.</dd>
   </dl>
-
-  <% if Message.none? %>
-    <%= link_to "Start fresh instead", root_path, class: "btn center" %>
-  <% end %>
 </section>

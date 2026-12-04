@@ -91,9 +91,9 @@ class Import::Discord
         url = attachment["url"]
 
         if url.match?(/\Ahttps?:/i)
-          Import::Writer::Upload.new(name: attachment["fileName"], io: Import::Download.new(url).file, url: url)
+          Import::Writer::Upload.new(name: attachment["fileName"], io: Import::Download.new(url).file)
         else
-          Import::Writer::Upload.new(name: attachment["fileName"], io: local_file(path, url), url: nil)
+          Import::Writer::Upload.new(name: attachment["fileName"], io: local_file(path, url))
         end
       end
     end

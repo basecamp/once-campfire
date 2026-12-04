@@ -76,7 +76,7 @@ class Import::Slack
     def files_of(message)
       Array(message["files"]).reject { it["mode"].in?(%w[ tombstone hidden_by_limit external ]) }.map do |file|
         url = file["url_private_download"] || file["url_private"]
-        Import::Writer::Upload.new(name: file["name"] || file["title"], io: url && Import::Download.new(url).file, url: url)
+        Import::Writer::Upload.new(name: file["name"] || file["title"], io: url && Import::Download.new(url).file)
       end
     end
 

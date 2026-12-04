@@ -94,7 +94,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_04_130000) do
     t.integer "status", default: 0, null: false
     t.integer "rooms_total", default: 0, null: false
     t.integer "rooms_imported", default: 0, null: false
-    t.text "error"
+    t.string "failure"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["creator_id"], name: "index_imports_on_creator_id"
@@ -207,4 +207,3 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_04_130000) do
   # Note that virtual tables may not work with other database engines. Be careful if changing database.
   create_virtual_table "message_search_index", "fts5", ["body", "tokenize=porter"]
 end
-

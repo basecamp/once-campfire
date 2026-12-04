@@ -70,14 +70,15 @@ class Import::SlackTest < ActiveSupport::TestCase
     assert_equal 5, Rooms::Open.find_by!(name: "general").messages.count
   end
 
-  test "a file that can't be downloaded is linked instead" do
+  test "a file that can't be downloaded is named, without Slack's link and its token" do
     stub_request(:get, "https://files.slack.com/files-pri/T01-F01/download/notes.txt?t=xoxe-123").to_return(status: 404)
 
     import_slack_export
 
     file = Room.original.messages.ordered.last
     assert_not file.attachment?
-    assert_includes file.body.body.to_html, %(href="https://files.slack.com/files-pri/T01-F01/download/notes.txt?t=xoxe-123")
+    assert_equal "notes.txt couldn't be copied over", file.plain_text_body
+    assert_not_includes file.body.body.to_html, "xoxe-123"
   end
 
   private

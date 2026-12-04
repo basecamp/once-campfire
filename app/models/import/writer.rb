@@ -2,7 +2,7 @@
 class Import::Writer
   include Rails.application.routes.url_helpers
 
-  Upload = Data.define(:name, :io, :url)
+  Upload = Data.define(:name, :io)
 
   def initialize(room)
     @room = room
@@ -41,7 +41,7 @@ class Import::Writer
         Message.create_with_attachment!(room: @room, creator: creator, created_at: created_at, updated_at: created_at, imported: true,
           attachment: { io: file.io, filename: file.name })
       else
-        create creator: creator, created_at: created_at, body: helpers.tag.p(helpers.tag.a(file.name, href: file.url))
+        create creator: creator, created_at: created_at, body: helpers.tag.p("#{file.name} couldn't be copied over")
       end
     end
 

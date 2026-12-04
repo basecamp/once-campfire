@@ -44,7 +44,7 @@ class Import::DiscordTest < ActiveSupport::TestCase
     end
 
     assert import.reload.failed?
-    assert_equal "This isn't a Slack or Discord export", import.error
+    assert_equal "unreadable", import.failure
   end
 
   private

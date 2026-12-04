@@ -5,18 +5,6 @@ class Accounts::ImportsControllerTest < ActionDispatch::IntegrationTest
     sign_in :david
   end
 
-  test "new offers to start fresh only while there are no messages" do
-    get new_account_import_url
-    assert_response :success
-    assert_select "a[href='#{root_path}']", count: 0
-
-    Boost.delete_all
-    Message.delete_all
-
-    get new_account_import_url
-    assert_select "a[href='#{root_path}']", text: "Start fresh instead"
-  end
-
   test "create starts the import and shows its progress" do
     assert_enqueued_with job: ImportJob do
       post account_imports_url, params: { import: { export: fixture_file_upload("imports/discord.zip", "application/zip") } }
@@ -28,7 +16,7 @@ class Accounts::ImportsControllerTest < ActionDispatch::IntegrationTest
 
     get account_import_url(import)
     assert_response :success
-    assert_select ".spinner"
+    assert_select ".hearth--burning"
   end
 
   test "show goes to the first room once the import is done" do
@@ -39,7 +27,7 @@ class Accounts::ImportsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "show explains a failed import" do
-    import = Import.create!(creator: users(:david), status: :failed, error: "This isn't a Slack or Discord export",
+    import = Import.create!(creator: users(:david), status: :failed, failure: "unreadable",
       export: fixture_file_upload("imports/discord.zip", "application/zip"))
 
     get account_import_url(import)
