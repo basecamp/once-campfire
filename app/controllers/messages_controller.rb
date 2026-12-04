@@ -26,14 +26,17 @@ class MessagesController < ApplicationController
 
   def create
     set_room
-    @message = @room.messages.create_with_attachment!(message_params)
+    @message = already_posted_message || @room.messages.create_with_attachment!(message_params)
 
     # Both deliveries contain the same token-free, viewer-independent markup.
     @message_html = render_to_string partial: "messages/message", formats: :html, locals: { message: @message }
-    @message.broadcast_create(html: @message_html)
-    deliver_webhooks_to_bots
+
+    if @message.previously_new_record?
+      @message.broadcast_create(html: @message_html)
+      deliver_webhooks_to_bots
+    end
   rescue ActiveRecord::RecordNotFound
-    render action: :room_not_found
+    render action: :room_not_found, status: :not_found
   end
 
   def show
@@ -82,6 +85,14 @@ class MessagesController < ApplicationController
 
     def message_params
       params.require(:message).permit(:body, :attachment, :client_message_id)
+    end
+
+    # The composer sends a message again when it hears nothing back, and the first try may have been posted with only
+    # the answer lost. A second try answers with the message that was posted, rather than posting it twice.
+    def already_posted_message
+      if client_message_id = message_params[:client_message_id].presence
+        @room.messages.find_by(creator: Current.user, client_message_id: client_message_id)
+      end
     end
 
 

@@ -6,6 +6,8 @@ export default class FileUploader {
     this.progressCallback = progressCallback
   }
 
+  // Resolves with the answer, as deliverMessage expects it, or with null when none came back (status 0, as when the
+  // network is down).
   upload() {
     const formdata = new FormData()
     formdata.append("message[attachment]", this.file)
@@ -13,18 +15,15 @@ export default class FileUploader {
 
     const req = new XMLHttpRequest()
     req.open("POST", this.url)
+    req.setRequestHeader("Accept", "text/vnd.turbo-stream.html, text/html")
     req.upload.addEventListener("progress", this.#uploadProgress.bind(this))
 
-    const result = new Promise((resolve, reject) => {
-      req.addEventListener("readystatechange", () => {
-        if (req.readyState === XMLHttpRequest.DONE) {
-          // Only a stream answer is the posted message. No answer at all (status 0, as when the network is down), an
-          // error, or a page (the sign-in after the session ended, the notice of a room that's gone) means it wasn't.
-          if (this.#answeredWithStream(req)) {
-            resolve(req.response)
-          } else {
-            reject()
-          }
+    const result = new Promise(resolve => {
+      req.addEventListener("loadend", () => {
+        if (req.status === 0) {
+          resolve(null)
+        } else {
+          resolve({ status: req.status, contentType: req.getResponseHeader("Content-Type"), body: req.response })
         }
       })
     })
@@ -38,9 +37,5 @@ export default class FileUploader {
       const percent = Math.round((event.loaded / event.total) * 100)
       this.progressCallback(percent, this.clientMessageId, this.file)
     }
-  }
-
-  #answeredWithStream(req) {
-    return req.getResponseHeader("Content-Type")?.startsWith("text/vnd.turbo-stream.html") ?? false
   }
 }

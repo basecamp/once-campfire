@@ -31,6 +31,14 @@ Two consequences follow:
 
 Slack-style reactions reuse upstream's `boosts` table without a schema change. `Message::Reactions` groups a message's boosts by content into reactions, counts distinct boosters and toggles a user's boost. `Messages::BoostTogglesController` serves the pills and the picker. Any change to a message's boosts, including those made by bots through the API, re-renders and broadcasts that message's whole reactions container, because one boost can change a count or remove a pill. The emoji offered in the picker are `EmojiHelper::REACTIONS`.
 
+## Sending survives a deploy
+
+Each deploy leaves a few seconds in which the app isn't answering, and the proxy in front of it answers 502 instead. So the composer doesn't give up on the first failure. `models/message_delivery.js` sends a message again while there's no answer, or a 502, 503 or 504, and waits longer each time, for about a minute in all. Text messages go out one after another, so a message held up this way still comes before the ones written after it. If the server gives any other answer, such as a refusal or the sign-in page, or the minute runs out, the message is marked failed with a "Not sent. Try again" button.
+
+Every try carries the same `client_message_id`, and `MessagesController#create` answers a repeat from the same person in the same room with the message already posted. It doesn't post or broadcast it again, because the first try may have arrived with only its answer lost.
+
+The composer posts with `fetch` and renders the Turbo Stream answer itself, rather than letting Turbo submit the form. A form inside the composer's Turbo frame would put "Content missing" in place of the composer whenever the answer was the proxy's error page. For the same reason, the notice of a deleted room is a stream that replaces the composer.
+
 ## Guests
 
 Clients join as guests through a closed room's guest invite link (`/invite/<code>`), which anyone who can administer the room turns on, replaces or turns off from the room's settings. A guest belongs only to the rooms they're given. They aren't added to open rooms, either when they sign up or when a room is later opened to everyone. They see, mention and message only the people they share a room with, and they can't create rooms, open room or account settings, or see the account join link. Staff see guests like anyone else and can message them directly. To give an existing guest another room, add them in that room's member list, where they carry a "Guest" label. Making a guest a member adds them to the open rooms.
@@ -62,6 +70,7 @@ The layout links stylesheets through `StylesheetsHelper#app_stylesheet_paths` ra
 - Sidebar: `app/views/users/sidebars/show.html.erb` and the row partials in `app/views/users/sidebars/rooms/`.
 - Reactions: `app/views/messages/_actions.html.erb` (the quick reactions moved into the picker), `app/views/messages/boosts/_boosts.html.erb`, `app/controllers/messages/boosts_controller.rb` and its bot subclass, `app/helpers/emoji_helper.rb`, `app/models/message.rb` (one `include`) and `config/routes.rb` (one line).
 - Guests: `app/models/user.rb`, `user/role.rb`, `rooms/open.rb` and `rooms/closed.rb`; the accounts, rooms, directs, autocomplete, sidebar and users controllers; `users/new.html.erb` (the form's URL); the account page and its user row; the closed room's settings and user row; and the room nav and welcome invitation partials.
+- Sending: `composer_controller.js` (it posts with `fetch` and no longer handles `turbo:submit-end`), `file_uploader.js`, `client_message.js` and `messages_controller.js` (the retry button), `RoomsHelper#composer_data_actions`, `MessagesController#create`, and `messages/room_not_found`, which is now a Turbo Stream.
 - `app/views/layouts/application.html.erb` (the stylesheet tag) and `MessagesHelper` (the actions cache key).
 - The fork deleted `messages/boosts/_boost.html.erb` and `boost_delete_controller.js`. If upstream changes them, port the change to the reaction partials instead.
 - Button labels: most views and button helpers now show a visible label (see "Buttons say what they do"), so upstream edits to a button's markup will conflict. Keep the label when resolving.

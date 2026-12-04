@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import FileUploader from "models/file_uploader"
+import { deliverMessage } from "models/message_delivery"
 import { onNextEventLoopTick, nextFrame } from "helpers/timing_helpers"
 import { escapeHTML } from "helpers/string_helpers"
 
@@ -10,6 +11,7 @@ export default class extends Controller {
   static outlets = [ "messages" ]
 
   #files = []
+  #lastMessageSent = Promise.resolve()
 
   connect() {
     this.#restoreDraft()
@@ -35,12 +37,6 @@ export default class extends Controller {
       this.#submitMessage()
       this.collapseToolbar()
       this.textTarget.focus()
-    }
-  }
-
-  submitEnd(event) {
-    if (!event.detail.success) {
-      this.messagesOutlet.failPendingMessage(this.clientidTarget.value)
     }
   }
 
@@ -134,16 +130,48 @@ export default class extends Controller {
     return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || navigator.msMaxTouchPoints > 0;
   }
 
-  async #submitMessage() {
+  // The message is read as it is on sending, and joins the queue then, so that messages held up by a retry are still
+  // posted in the order they were written.
+  #submitMessage() {
     if (this.#validInput()) {
       const clientMessageId = this.#generateClientId()
-
-      await this.messagesOutlet.insertPendingMessage(clientMessageId, this.textTarget)
-      await nextFrame()
-
       this.clientidTarget.value = clientMessageId
-      this.element.requestSubmit()
-      this.#reset()
+      const formData = new FormData(this.element)
+
+      const shown = this.#showPendingMessage(clientMessageId)
+      this.#lastMessageSent = this.#lastMessageSent
+        .then(() => shown)
+        .then(() => this.#deliver(clientMessageId, () => this.#post(formData)))
+        .catch(error => console.error(error)) // so that one message going wrong doesn't hold up the rest
+    }
+  }
+
+  async #showPendingMessage(clientMessageId) {
+    await this.messagesOutlet.insertPendingMessage(clientMessageId, this.textTarget)
+    await nextFrame()
+    this.#reset()
+  }
+
+  // Shows the message as failed when it couldn't be posted, with a button to try again.
+  async #deliver(clientMessageId, attempt) {
+    if (!await deliverMessage(attempt)) {
+      this.messagesOutlet.failPendingMessage(clientMessageId, () => this.#deliver(clientMessageId, attempt))
+    }
+  }
+
+  // A try that hears nothing within the time limit is tried again, as if the network were down.
+  async #post(formData) {
+    try {
+      const response = await fetch(this.element.action, {
+        method: "POST",
+        body: formData,
+        headers: { Accept: "text/vnd.turbo-stream.html, text/html" },
+        signal: AbortSignal.timeout(20_000)
+      })
+
+      return { status: response.status, contentType: response.headers.get("Content-Type"), body: await response.text() }
+    } catch {
+      return null
     }
   }
 
@@ -159,15 +187,12 @@ export default class extends Controller {
 
     for (const file of files) {
       const clientMessageId = this.#generateClientId()
-      const uploader = new FileUploader(file, this.element.action, clientMessageId, this.#uploadProgress.bind(this))
+      const upload = () => new FileUploader(file, this.element.action, clientMessageId, this.#uploadProgress.bind(this)).upload()
 
       const body = this.#pendingUploadProgress(file.name)
       await this.messagesOutlet.insertPendingMessage(clientMessageId, body)
 
-      await uploader.upload().then(
-        response => Turbo.renderStreamMessage(response),
-        () => this.messagesOutlet.failPendingMessage(clientMessageId)
-      )
+      await this.#deliver(clientMessageId, upload)
     }
   }
 

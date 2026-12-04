@@ -220,6 +220,35 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "sending a message again answers with the one already posted, without posting or broadcasting it twice" do
+    assert_difference -> { Message.count }, +1 do
+      assert_turbo_stream_broadcasts [ @room, :messages ], count: 1 do
+        2.times { post room_messages_url(@room, format: :turbo_stream), params: { message: { body: "Once", client_message_id: "retried" } } }
+      end
+    end
+    posted = @room.messages.ordered.last
+
+    assert_response :success
+    assert_select "turbo-stream[action=append] ##{dom_id(posted)}"
+  end
+
+  test "another person's message with the same client_message_id is not taken for a repeat" do
+    theirs = @room.messages.create!(body: "Theirs", client_message_id: "shared", creator: users(:jason))
+
+    assert_difference -> { Message.count }, +1 do
+      post room_messages_url(@room, format: :turbo_stream), params: { message: { body: "Mine", client_message_id: "shared" } }
+    end
+
+    assert_not_equal theirs, @room.messages.ordered.last
+  end
+
+  test "sending to a room that's gone replaces the composer with a notice" do
+    post room_messages_url(id_of_missing_room, format: :turbo_stream), params: { message: { body: "Hello?", client_message_id: "gone" } }
+
+    assert_response :not_found
+    assert_select "turbo-stream[action=replace][target=composer-frame]", text: /This room was deleted/
+  end
+
   test "messages sharing a client_message_id render as distinct elements" do
     victim = @messages.last
 
@@ -235,6 +264,10 @@ class MessagesControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
+    def id_of_missing_room
+      Room.maximum(:id) + 1
+    end
+
     def ensure_messages_present(*messages, count: 1)
       messages.each do |message|
         assert_select "#" + dom_id(message), count:

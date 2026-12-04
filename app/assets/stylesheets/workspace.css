@@ -390,3 +390,20 @@ body.sidebar {
   inline-size: 2rem;
   object-fit: cover;
 }
+
+/* A message that couldn't be sent stays faded, except for the button that sends it again */
+.message.message--failed {
+  opacity: 1;
+
+  .message__avatar,
+  .message__body-content {
+    opacity: 0.5;
+  }
+}
+
+.message__retry-btn {
+  --btn-color: var(--color-negative);
+  --btn-border-color: var(--color-negative);
+
+  margin-block-start: 0.5em;
+}

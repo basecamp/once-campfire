@@ -30,12 +30,28 @@ export default class ClientMessage {
     }
   }
 
-  failed(clientMessageId) {
+  failed(clientMessageId, retry) {
     const element = this.#findWithId(clientMessageId)
 
     if (element) {
       element.classList.add("message--failed")
+      element.querySelector(".message__body").append(this.#retryButton(element, retry))
     }
+  }
+
+  #retryButton(element, retry) {
+    const button = document.createElement("button")
+    button.type = "button"
+    button.className = "btn txt-small message__retry-btn"
+    button.innerHTML = `<span>Not sent. Try again</span>`
+
+    button.addEventListener("click", () => {
+      element.classList.remove("message--failed")
+      button.remove()
+      retry()
+    }, { once: true })
+
+    return button
   }
 
   #findWithId(clientMessageId) {

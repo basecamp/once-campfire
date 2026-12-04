@@ -6,15 +6,32 @@ class UploadingFilesTest < ApplicationSystemTestCase
     join_room rooms(:designers)
   end
 
-  test "a file that can't reach the server is shown as failed" do
+  test "a file sent while offline is posted once the connection comes back" do
     attach_files "moon.jpg"
 
     page.driver.browser.network_conditions = { offline: true, latency: 0, throughput: 0 }
     click_on "send"
 
-    assert_selector ".message--failed .message__pending-upload", text: "moon.jpg"
+    assert_selector "[data-pending-message] .message__pending-upload", text: "moon.jpg"
+    sleep 1.5
+    assert_no_selector ".message--failed"
+
+    page.driver.browser.delete_network_conditions
+
+    assert_posted "moon.jpg"
   ensure
     page.driver.browser.delete_network_conditions
+  end
+
+  test "a file the server refused is sent again on asking" do
+    attach_files "moon.jpg"
+    refuse_first_upload
+
+    click_on "send"
+    click_on "Not sent. Try again"
+
+    assert_posted "moon.jpg"
+    assert_no_selector ".message--failed"
   end
 
   test "a file the server refuses is shown as failed, and the files sent with it still arrive" do

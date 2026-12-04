@@ -116,8 +116,8 @@ export default class extends Controller {
     this.#clientMessage.update(clientMessageId, body)
   }
 
-  failPendingMessage(clientMessageId) {
-    this.#clientMessage.failed(clientMessageId)
+  failPendingMessage(clientMessageId, retry) {
+    this.#clientMessage.failed(clientMessageId, retry)
   }
 
   // Callbacks
