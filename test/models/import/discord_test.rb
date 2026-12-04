@@ -62,6 +62,65 @@ class Import::DiscordTest < ActiveSupport::TestCase
     assert_equal 4, Rooms::Closed.find_by!(name: "general").messages.count
   end
 
+  test "being mentioned doesn't make someone a member" do
+    import_discord("general.json") do |content|
+      content.sub(%("mentions": [ { "id": "2", "name": "otto", "nickname": "Otto", "isBot": false } ]),
+        %("mentions": [ { "id": "2", "name": "otto", "nickname": "Otto", "isBot": false }, { "id": "9", "name": "zed", "nickname": "Zed", "isBot": false } ]))
+    end
+
+    assert User.exists?(name: "Zed")
+    assert_not_includes Rooms::Closed.find_by!(name: "general").users, User.find_by!(name: "Zed")
+  end
+
+  test "messages with only embeds keep them, and files and avatars bundled from Windows are found" do
+    zip = Zip::OutputStream.write_buffer do |stream|
+      stream.put_next_entry "general.json"
+      stream.write fixture_content("general.json")
+        .sub(%("content": "Build passed"), %("content": "", "embeds": [ { "title": "Build 42", "description": "All green", "fields": [ { "name": "Branch", "value": "main" } ] } ]))
+        .sub(%("url": "general.json_Files/notes-1A2B.txt")) { %("url": "general.json_Files\\\\notes-1A2B.txt") }
+        .gsub(%("avatarUrl": "https://cdn.discordapp.com/avatars/1/a.png")) { %("avatarUrl": "general.json_Files\\\\avatar-1.jpg") }
+      stream.put_next_entry "general.json_Files/notes-1A2B.txt"
+      stream.write "Ship it"
+      stream.put_next_entry "general.json_Files/avatar-1.jpg"
+      stream.write file_fixture("moon.jpg").binread
+    end
+
+    perform_enqueued_jobs only: ImportJob do
+      Import.create!(creator: users(:david), export: { io: StringIO.new(zip.string), filename: "discord.zip" })
+    end
+
+    general = Rooms::Closed.find_by!(name: "general")
+    assert_equal "Ship it", general.messages.ordered.third.attachment.download
+    assert_equal "<p>Build 42<br>All green<br><strong>Branch</strong><br>main</p>", general.messages.ordered.fourth.body.body.to_html
+    assert User.find_by!(name: "Mira Lund").avatar.attached?
+  end
+
+  test "slash command replies are kept, link previews on people's messages aren't" do
+    import_discord("general.json") do |content|
+      content
+        .sub(%("id": "303", "type": "Default"), %("id": "303", "type": "20"))
+        .sub(%("content": "On it <now>), %("embeds": [ { "title": "A preview" } ], "content": "On it <now>))
+    end
+
+    general = Rooms::Closed.find_by!(name: "general")
+    assert general.messages.exists?(creator: User.find_by!(name: "CI"))
+    assert_not general.messages.any? { it.body.body.to_html.include?("A preview") }
+  end
+
+  test "a bundled file over the attachment limit isn't read" do
+    with_max_attachment_size 3.bytes do
+      import_discord("discord_export.zip")
+    end
+
+    assert_equal "notes.txt couldn't be copied over", Rooms::Closed.find_by!(name: "general").messages.ordered.third.plain_text_body
+  end
+
+  test "a channel named messages is still a channel" do
+    import_discord("general.json") { it.sub(%("name": "general"), %("name": "messages")) }
+
+    assert_equal 4, Rooms::Closed.find_by!(name: "messages").messages.count
+  end
+
   test "an upload that isn't an export fails with a reason" do
     import = perform_enqueued_jobs only: ImportJob do
       Import.create!(creator: users(:david), export: { io: StringIO.new(%({ "hello": "world" })), filename: "export.json" })

@@ -1,5 +1,4 @@
-# Remembers which record an id in an export became, so running an import again, or uploading more of the
-# same export, finds what's already there instead of creating it twice.
+# Maps an id in an export to the record it became, so a retry or a second upload finds it instead of creating it again
 class Import::Origin < ApplicationRecord
   belongs_to :record, polymorphic: true
 
@@ -8,13 +7,12 @@ class Import::Origin < ApplicationRecord
       find_by(key: key)&.record
     end
 
-    # Creates the record and remembers it in one transaction, so an interrupted import can't leave a record
-    # behind that a retry doesn't know about
+    # Looks again inside the transaction, which SQLite holds exclusively, so two writers can't both create the record
     def find_or_create(key)
-      if record = record_for(key)
-        record
-      else
-        transaction do
+      transaction do
+        if record = record_for(key)
+          record
+        else
           yield.tap { find_or_initialize_by(key: key).update!(record: it) }
         end
       end

@@ -66,7 +66,7 @@ class Import::Discord::Text
       line = ERB::Util.h(line)
       line = STYLES.reduce(line) { |styled, (marker, tag)| style(styled, marker, tag) }
 
-      line.gsub(/\u0000(\d+)\u0000/) { fragments[$1.to_i] }
+      restore(line, fragments)
     end
 
     # || marks a spoiler, which Campfire shows as plain text
@@ -84,5 +84,14 @@ class Import::Discord::Text
 
     def helpers
       ApplicationController.helpers
+    end
+
+    # A fragment can hold another, such as code inside a link's label
+    def restore(html, fragments)
+      while html.match?(/\u0000\d+\u0000/)
+        html = html.gsub(/\u0000(\d+)\u0000/) { fragments[$1.to_i] }
+      end
+
+      html
     end
 end

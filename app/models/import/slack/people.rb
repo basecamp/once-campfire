@@ -2,9 +2,9 @@
 # without a password, who gets in through a sign-in link from an administrator or a password reset. People who aren't
 # in the export's member list, such as Slack Connect guests, are kept as deactivated users so their messages keep their names.
 class Import::Slack::People
-  def initialize(members, fallback:)
+  def initialize(members, import:)
     @members = members.index_by { it["id"] }
-    @fallback = fallback
+    @import = import
     @users = {}
   end
 
@@ -24,7 +24,7 @@ class Import::Slack::People
     elsif name = message["username"] || message.dig("bot_profile", "name")
       bot_named(name)
     else
-      @fallback
+      @import.creator
     end
   end
 
@@ -43,7 +43,7 @@ class Import::Slack::People
 
       if member["is_bot"]
         bot_named(name)
-      elsif profile["email"].present? && (user = User.find_by(email_address: profile["email"]))
+      elsif profile["email"].present? && (user = User.find_by("LOWER(email_address) = ?", profile["email"].downcase))
         user
       else
         create(name: name, email_address: profile["email"].presence, deactivated: member["deleted"])
@@ -76,8 +76,9 @@ class Import::Slack::People
 
     # Downloaded outside the transaction that creates the user. People who already had an account keep their own.
     def attach_avatar(user, id, profile)
-      if (url = avatar_url(id, profile)) && Import::Avatar.wanted_by?(user)
-        Import::Avatar.new(user).attach_from(url)
+      if url = avatar_url(id, profile)
+        Import::Avatar.new(user).attach { Import::Download.new(url, name: "avatar").file }
+        @import.progressed
       end
     end
 

@@ -1,4 +1,6 @@
 class Accounts::ImportsController < ApplicationController
+  include OneImportAtATime
+
   before_action :ensure_can_administer
   before_action :ensure_no_import_running, only: %i[ new create ]
   before_action :set_import, only: :show
@@ -19,12 +21,6 @@ class Accounts::ImportsController < ApplicationController
   end
 
   private
-    def ensure_no_import_running
-      if import = Import.running.last
-        redirect_to account_import_url(import)
-      end
-    end
-
     def set_import
       @import = Import.find(params[:id])
     end

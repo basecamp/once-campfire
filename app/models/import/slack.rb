@@ -24,20 +24,25 @@ class Import::Slack
 
   private
     def people
-      @people ||= Import::Slack::People.new(@archive.json("users.json"), fallback: @import.creator)
+      @people ||= Import::Slack::People.new(@archive.json("users.json"), import: @import)
     end
 
     def channel_names
       @channel_names ||= @archive.json("channels.json").to_h { [ it["id"], it["name"] ] }
     end
 
+    # People are found or created first: that can download avatars, which mustn't hold the transaction open
     def room_for(list, conversation)
-      Import::Origin.find_or_create("slack/room/#{conversation["id"]}") { create_room(list, conversation) }
+      creator = people.member(conversation["creator"]) || @import.creator
+      members = conversation.fetch("members", []).map { people[it] }
+
+      Import::Origin.find_or_create("slack/room/#{conversation["id"]}") do
+        create_room(list, conversation, creator, members)
+      end
     end
 
-    def create_room(list, conversation)
-      attributes = { name: conversation["name"], creator: people.member(conversation["creator"]) || @import.creator }
-      members = conversation.fetch("members", [])
+    def create_room(list, conversation, creator, members)
+      attributes = { name: conversation["name"], creator: creator }
 
       case list
       when "channels.json"
@@ -47,9 +52,9 @@ class Import::Slack
           Rooms::Open.create!(attributes)
         end
       when "groups.json"
-        Rooms::Closed.create_for(attributes, users: members.filter_map { people.member(it) }.select(&:active?))
+        Rooms::Closed.create_for(attributes, users: members.select(&:active?))
       else
-        Rooms::Direct.find_or_create_for(members.map { people[it] })
+        Rooms::Direct.find_or_create_for(members)
       end
     end
 
@@ -86,11 +91,11 @@ class Import::Slack
     end
 
     def html_of(message)
-      texts = [ message["text"] ] + message.fetch("attachments", []).map { attachment_text(it) }
+      texts = [ message["text"] ] + message.fetch("attachments", []).reject { it["from_url"] }.map { attachment_text(it) }
       texts.compact_blank.map { Import::Slack::Text.new(it, people: people, channels: channel_names).to_html }.join
     end
 
-    # Integrations such as CI and alerting bots often post only attachments
+    # Integrations such as CI and alerting bots post attachments. Link previews have a from_url and are left out.
     def attachment_text(attachment)
       [ attachment["pretext"], attachment["title"], attachment["text"].presence || attachment["fallback"] ].compact_blank.join("\n")
     end
@@ -103,7 +108,7 @@ class Import::Slack
 
     def files_of(message)
       message.fetch("files", []).reject { it["mode"].in?(%w[ tombstone hidden_by_limit external ]) }.map do |file|
-        name = file["name"] || file["title"]
+        name = file["name"] || file["title"] || "A file"
         url = file["url_private_download"] || file["url_private"]
 
         Import::Writer::Upload.new(name: name, fetch: -> { Import::Download.new(url, name: name).file })

@@ -45,6 +45,21 @@ class Import::ArchiveTest < ActiveSupport::TestCase
     end
   end
 
+  test "a damaged file inside the zip is unreadable" do
+    zip = Zip::OutputStream.write_buffer { |stream| stream.put_next_entry("users.json"); stream.write(%(["#{SecureRandom.hex(2000)}"])) }.string
+    damaged = zip.sub(/(?<=users\.json).{40}/m) { |data| data.reverse }
+
+    Tempfile.create([ "export", ".zip" ]) do |file|
+      file.binmode
+      file.write(damaged)
+      file.flush
+
+      Import::Archive.open(file.path) do |archive|
+        assert_raises(Import::Unreadable) { archive.read("users.json") }
+      end
+    end
+  end
+
   test "invalid JSON is unreadable" do
     with_zip("users.json" => "{") do |archive|
       assert_raises(Import::Unreadable) { archive.json("users.json") }

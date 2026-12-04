@@ -21,24 +21,35 @@ class Import::Archive
     entries.key?(path)
   end
 
+  def size(path)
+    entry = entries.fetch(path)
+
+    if entry.is_a?(Zip::Entry)
+      entry.size
+    else
+      File.size(entry)
+    end
+  end
+
   def json(path)
     JSON.parse(read(path))
   rescue JSON::ParserError
     raise Import::Unreadable, "#{path} isn't valid JSON"
   end
 
+  # A zip's sizes can lie, so reading stops just past the limit whatever the zip says
   def read(path)
-    entry = entries.fetch(path)
+    content = open_entry(path) { it.read(MAX_FILE_SIZE + 1) }.to_s
 
-    if size_of(entry) > MAX_FILE_SIZE
+    if size(path) > MAX_FILE_SIZE || content.bytesize > MAX_FILE_SIZE
       raise Import::TooLarge, "#{path} is larger than #{MAX_FILE_SIZE} bytes"
     else
-      open_entry(entry) { it.read }
+      content
     end
   end
 
   def head(path)
-    open_entry(entries.fetch(path)) { it.read(HEAD_SIZE) }.to_s
+    open_entry(path) { it.read(HEAD_SIZE) }.to_s
   end
 
   def close
@@ -80,19 +91,15 @@ class Import::Archive
       end
     end
 
-    def size_of(entry)
-      if entry.is_a?(Zip::Entry)
-        entry.size
-      else
-        File.size(entry)
-      end
-    end
+    def open_entry(path, &block)
+      entry = entries.fetch(path)
 
-    def open_entry(entry, &block)
       if entry.is_a?(Zip::Entry)
         entry.get_input_stream(&block)
       else
         File.open(entry, "rb", &block)
       end
+    rescue Zip::Error, Zlib::Error
+      raise Import::Unreadable, "#{path} is damaged or encrypted"
     end
 end

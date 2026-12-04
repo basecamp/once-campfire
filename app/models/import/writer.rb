@@ -1,4 +1,4 @@
-# Writes each message from an export once, back-dated and without the notifications a new message sends.
+# Writes each message once, back-dated and without the notifications a new message sends
 class Import::Writer
   Upload = Data.define(:name, :fetch)
 
@@ -6,27 +6,38 @@ class Import::Writer
     @room, @import = room, import
   end
 
-  # Campfire has no threads, so a reply starts with a quote of the message it answers, as replying in Campfire does.
+  # Campfire has no threads, so a reply starts with a quote of the message it answers, as replying in Campfire does
   def write(key:, creator:, created_at:, html:, reply_to: nil, files: [], reactions: {})
+    @import.progressed
+
     if Import::Origin.record_for(key).nil? && (html.present? || files.any?)
-      attachments = files.map { [ it.name, it.fetch.call ] }
+      attachments = download(files)
       body = [ quote(reply_to), html ].join
 
-      messages = []
-      Import::Origin.find_or_create(key) do
-        messages = write_messages(creator, created_at, body, attachments)
-        boost messages.first, reactions
-        messages.first
-      end
+      begin
+        messages = []
+        Import::Origin.find_or_create(key) do
+          messages = write_messages(creator, created_at, body, attachments)
+          boost messages.first, reactions
+          messages.first
+        end
 
-      messages.select(&:attachment?).each(&:process_attachment)
-      @import.progressed
+        messages.select(&:attachment?).each(&:process_attachment)
+      ensure
+        attachments.each { |_, io| io&.close }
+      end
     end
   end
 
   private
+    def download(files)
+      files.map do |file|
+        [ file.name, file.fetch.call ].tap { @import.progressed }
+      end
+    end
+
     def quote(key)
-      if message = Import::Origin.record_for(key)
+      if key && (message = Import::Origin.record_for(key))
         render "accounts/imports/quote", message: message
       end
     end

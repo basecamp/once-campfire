@@ -1,18 +1,19 @@
 # Discord doesn't share email addresses, so every author becomes a new Campfire user without one. They get in
 # through a sign-in link from an administrator.
 class Import::Discord::People
-  def initialize
+  def initialize(import:, file_for:)
+    @import, @file_for = import, file_for
     @users = {}
   end
 
-  def [](member)
+  def [](member, path:)
     @users[member["id"]] ||= Import::Origin.find_or_create("discord/user/#{member["id"]}") { create(member) }.tap do |user|
-      attach_avatar user, member["avatarUrl"]
+      attach_avatar user, member["avatarUrl"], path
     end
   end
 
-  def author_of(message)
-    self[message["author"]]
+  def author_of(message, path:)
+    self[message["author"], path: path]
   end
 
   def display_name(member)
@@ -28,9 +29,11 @@ class Import::Discord::People
       end
     end
 
-    def attach_avatar(user, url)
-      if url&.match?(/\Ahttps?:/i) && Import::Avatar.wanted_by?(user)
-        Import::Avatar.new(user).attach_from(url)
+    # A remote address, or the path of a file in the export when it was made with "Download assets"
+    def attach_avatar(user, url, path)
+      if url.present?
+        Import::Avatar.new(user).attach { @file_for.call(path, url, name: "avatar") }
+        @import.progressed
       end
     end
 end

@@ -27,7 +27,7 @@ class Import::Download
       raise Refused, "not an http URL" unless url.is_a?(URI::HTTP)
       raise Refused, "too many redirects" if redirects > MAX_REDIRECTS
 
-      Net::HTTP.start(url.host, url.port, nil, ipaddr: RestrictedHTTP::PrivateNetworkGuard.resolve(url.host), use_ssl: url.scheme == "https",
+      Net::HTTP.start(url.hostname, url.port, nil, ipaddr: RestrictedHTTP::PrivateNetworkGuard.resolve(url.hostname), use_ssl: url.scheme == "https",
           open_timeout: TIMEOUT, read_timeout: TIMEOUT, write_timeout: TIMEOUT, max_retries: 0) do |http|
         http.request Net::HTTP::Get.new(url) do |response|
           if response.is_a?(Net::HTTPRedirection)
@@ -43,14 +43,17 @@ class Import::Download
       raise Refused, "status #{response.code}" unless response.is_a?(Net::HTTPOK)
       raise Refused, "a sign-in page instead of the file" if sign_in_page?(response)
 
-      Tempfile.new(binmode: true).tap do |file|
-        response.read_body do |chunk|
-          file.write chunk
-          raise Refused, "larger than the attachment limit" unless Message.attachment_size_allowed?(file.size)
-        end
+      file = Tempfile.new(binmode: true)
 
-        file.rewind
+      response.read_body do |chunk|
+        file.write chunk
+        raise Refused, "larger than the attachment limit" unless Message.attachment_size_allowed?(file.size)
       end
+
+      file.tap(&:rewind)
+    rescue
+      file&.close!
+      raise
     end
 
     # A Slack link whose token has expired answers with its sign-in page

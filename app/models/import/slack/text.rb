@@ -67,7 +67,7 @@ class Import::Slack::Text
       end
       line = line.gsub(EMOJI) { Import::Emoji.for($1) || $& }
 
-      line.gsub(/\u0000(\d+)\u0000/) { fragments[$1.to_i] }
+      restore(line, fragments)
     end
 
     def token(content)
@@ -102,5 +102,14 @@ class Import::Slack::Text
     # Slack escapes < and > itself. One left over means the text wasn't written by Slack.
     def escape_stray_brackets(text)
       text.gsub("<", "&lt;").gsub(">", "&gt;")
+    end
+
+    # A fragment can hold another, such as code inside a link's label
+    def restore(html, fragments)
+      while html.match?(/\u0000\d+\u0000/)
+        html = html.gsub(/\u0000(\d+)\u0000/) { fragments[$1.to_i] }
+      end
+
+      html
     end
 end

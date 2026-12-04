@@ -12,6 +12,10 @@ class Import::Discord::TextTest < ActiveSupport::TestCase
       html("[the docs](https://example.com/a_b_c) at https://example.com/x_y_z <a:partyparrot:900>")
   end
 
+  test "code inside a link's label" do
+    assert_equal %(<p><a href="https://example.com/"><code>x</code></a></p>), html("[`x`](https://example.com/)")
+  end
+
   test "mentions match whole names, longest first" do
     al, alice = users(:jason), users(:david)
 

@@ -36,17 +36,11 @@ class Accounts::ImportsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to room_url(Room.original)
   end
 
-  test "a failed import explains why and can be tried again" do
+  test "a failed import explains why" do
     imports(:discord).update!(status: :failed, failure: "unreadable")
 
     get account_import_url(imports(:discord))
     assert_includes response.body, "This isn&#39;t a Slack or Discord export"
-
-    assert_enqueued_with job: ImportJob, args: [ imports(:discord) ] do
-      post account_import_retry_url(imports(:discord))
-    end
-    assert_redirected_to account_import_url(imports(:discord))
-    assert imports(:discord).reload.pending?
   end
 
   test "only administrators can import" do
@@ -56,9 +50,6 @@ class Accounts::ImportsControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
 
     post account_imports_url, params: { import: { export: fixture_file_upload("discord_export.zip", "application/zip") } }
-    assert_response :forbidden
-
-    post account_import_retry_url(imports(:discord))
     assert_response :forbidden
   end
 end

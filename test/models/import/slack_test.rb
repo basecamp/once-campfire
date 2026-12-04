@@ -91,13 +91,40 @@ class Import::SlackTest < ActiveSupport::TestCase
     assert_not_includes file.body.body.to_html, "xoxe-123"
   end
 
+  test "link previews aren't added to the message" do
+    import_slack_export do |path, content|
+      if path == "general/2024-03-01.json"
+        content.sub(%("text": "On it _now_"), %("text": "On it _now_", "attachments": [ { "from_url": "https://example.com/plan", "title": "The plan", "text": "A preview" } ]))
+      else
+        content
+      end
+    end
+
+    assert_not_includes Room.original.messages.ordered.second.body.body.to_html, "A preview"
+  end
+
   private
-    def import_slack_export
+    def import_slack_export(&edit)
       perform_enqueued_jobs only: ImportJob do
-        Import.create!(creator: users(:david), export: { io: file_fixture("slack_export.zip").open, filename: "slack.zip" })
+        Import.create!(creator: users(:david), export: { io: StringIO.new(export_zip(&edit)), filename: "slack.zip" })
       end
 
       Import.last
+    end
+
+    def export_zip
+      if block_given?
+        Zip::OutputStream.write_buffer do |stream|
+          Zip::File.open(file_fixture("slack_export.zip")) do |zip|
+            zip.entries.select(&:file?).each do |entry|
+              stream.put_next_entry entry.name
+              stream.write yield(entry.name, entry.get_input_stream.read)
+            end
+          end
+        end.string
+      else
+        file_fixture("slack_export.zip").binread
+      end
     end
 
     def mention_html(user)

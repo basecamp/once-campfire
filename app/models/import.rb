@@ -20,22 +20,28 @@ class Import < ApplicationRecord
   end
 
   def retry_later
-    update!(status: :pending, failure: nil)
-    process_later
-  end
-
-  # Records are written once each, so an import that stopped can run again from the start. One that finds another
-  # import running waits its turn.
-  def process
-    if claim
-      import
-    else
-      ImportJob.set(wait: 1.minute).perform_later(self)
+    if stopped?
+      update!(status: :pending, failure: nil)
+      process_later
     end
   end
 
+  # An import that finds another running stays pending, and that one starts it when it's done
+  def process
+    if claim
+      begin
+        import
+      ensure
+        start_next
+      end
+    end
+  end
+
+  # A running import that stopped making progress, or a waiting one with nothing running ahead of it
   def stalled?
-    processing? && updated_at < STALLED_AFTER.ago
+    if updated_at < STALLED_AFTER.ago
+      processing? || (pending? && Import.processing.where(updated_at: STALLED_AFTER.ago..).none?)
+    end
   end
 
   def stopped?
@@ -60,7 +66,6 @@ class Import < ApplicationRecord
     broadcast_refresh
   end
 
-  # Keeps a long import from looking stalled while it works through one big room
   def progressed
     if updated_at < 1.minute.ago
       touch
@@ -68,18 +73,22 @@ class Import < ApplicationRecord
   end
 
   private
-    # Two imports writing at once could each miss the other's records and create them twice. Rails begins SQLite
-    # transactions immediate, so checking for another running import and claiming this one can't interleave.
+    # Rails begins SQLite transactions immediate, so two jobs can't both check and claim
     def claim
       transaction do
-        if Import.processing.where.not(id: id).where(updated_at: STALLED_AFTER.ago..).none?
+        reload
+
+        if (pending? || stalled?) && Import.processing.where.not(id: id).where(updated_at: STALLED_AFTER.ago..).none?
           update!(status: :processing, failure: nil, rooms_imported: 0)
         end
       end
     end
 
-    # Touching rooms and messages is off while it runs, or every message would touch its room and every boost its
-    # message. Each room is touched once, when it's done.
+    def start_next
+      Import.pending.order(:created_at).first&.process_later
+    end
+
+    # With touching on, every message would touch its room and every boost its message. Each room is touched once, at its end.
     def import
       Current.set(user: creator) do
         Room.no_touching do

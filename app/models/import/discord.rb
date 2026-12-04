@@ -1,10 +1,11 @@
 # Reads channels exported with DiscordChatExporter: a JSON file per channel, uploaded on its own or zipped together.
 # Discord has no export of a whole server. Threads are exported as channels of their own.
 #
-# An export doesn't say who could see a channel, so each one becomes a closed room for the people who took part in it
+# An export doesn't say who could see a channel, so each one becomes a closed room for the people who wrote in it
 # and whoever imported it. Public threads fold back into the room of the channel they started in.
 class Import::Discord
-  KEPT_TYPES = %w[ Default Reply ]
+  # DiscordChatExporter names the kinds it knows, and writes the rest, such as slash command replies, as numbers
+  SYSTEM_TYPES = %w[ RecipientAdd RecipientRemove Call ChannelNameChange ChannelIconChange ChannelPinnedMessage GuildMemberJoin ThreadCreated ]
   THREAD_TYPES = %w[ GuildPublicThread GuildPrivateThread GuildNewsThread ]
   PUBLIC_THREAD_TYPES = %w[ GuildPublicThread GuildNewsThread ]
 
@@ -21,8 +22,8 @@ class Import::Discord
 
     (channels + threads).each do |path, channel|
       room = room_for(channel)
-      participants = import_messages(room, path, channel)
-      room.memberships.grant_to(participants.uniq - room.users.to_a)
+      authors = import_messages(room, path, channel)
+      room.memberships.grant_to(authors.uniq - room.users.to_a)
       @import.room_imported room
     end
   end
@@ -46,7 +47,7 @@ class Import::Discord
     end
 
     def people
-      @people ||= Import::Discord::People.new
+      @people ||= Import::Discord::People.new(import: @import, file_for: method(:file_for))
     end
 
     def room_for(channel)
@@ -66,17 +67,19 @@ class Import::Discord
       writer = Import::Writer.new(room, import: @import)
       thread_starter = thread_starter_of(channel)
 
-      messages_in(path).flat_map do |message|
+      messages_in(path).map do |message|
+        author = people.author_of(message, path: path)
+
         writer.write(
           key: "discord/message/#{message["id"]}",
-          creator: people.author_of(message),
+          creator: author,
           created_at: Time.iso8601(message["timestamp"]),
-          html: Import::Discord::Text.new(message["content"], mentions: mentions_of(message)).to_html,
+          html: html_of(message, path),
           reply_to: reply_to(message) || thread_starter,
           files: files_of(message, path),
-          reactions: reactions_of(message))
+          reactions: reactions_of(message, path))
 
-        [ people.author_of(message), *mentions_of(message).values ]
+        author
       end
     end
 
@@ -88,7 +91,7 @@ class Import::Discord
     end
 
     def messages_in(path)
-      @archive.json(path)["messages"].select { it["type"].in?(KEPT_TYPES) }.sort_by { Time.iso8601(it["timestamp"]) }
+      @archive.json(path)["messages"].reject { it["type"].in?(SYSTEM_TYPES) }.sort_by { Time.iso8601(it["timestamp"]) }
     end
 
     def reply_to(message)
@@ -97,34 +100,53 @@ class Import::Discord
       end
     end
 
-    def mentions_of(message)
-      message.fetch("mentions", []).to_h { [ people.display_name(it), people[it] ] }
+    def html_of(message, path)
+      [ message["content"], *embed_texts(message) ].compact_blank.map do |text|
+        Import::Discord::Text.new(text, mentions: mentions_of(message, path)).to_html
+      end.join
+    end
+
+    # Bots and webhooks post embeds. On anyone else's message, an embed is the preview of a link it contains.
+    def embed_texts(message)
+      if message["content"].blank? || message.dig("author", "isBot")
+        message.fetch("embeds", []).map { embed_text(it) }
+      else
+        []
+      end
+    end
+
+    def embed_text(embed)
+      fields = embed.fetch("fields", []).map { "**#{it["name"]}**\n#{it["value"]}" }
+      [ embed["title"], embed["description"], *fields ].compact_blank.join("\n")
+    end
+
+    def mentions_of(message, path)
+      message.fetch("mentions", []).to_h { [ people.display_name(it), people[it, path: path] ] }
     end
 
     def files_of(message, path)
       message.fetch("attachments", []).map do |attachment|
-        name, url = attachment["fileName"], attachment["url"]
+        Import::Writer::Upload.new(name: attachment["fileName"], fetch: -> { file_for(path, attachment["url"], name: attachment["fileName"]) })
+      end
+    end
 
-        if url.match?(/\Ahttps?:/i)
-          Import::Writer::Upload.new(name: name, fetch: -> { Import::Download.new(url, name: name).file })
-        else
-          Import::Writer::Upload.new(name: name, fetch: -> { local_file(path, url) })
+    # Exporting with "Download assets" saves files beside the JSON and links to them by a relative path, written with
+    # backslashes on Windows
+    def file_for(path, url, name:)
+      if url.match?(/\Ahttps?:/i)
+        Import::Download.new(url, name: name).file
+      else
+        local_path = File.join(File.dirname(path), URI::RFC2396_PARSER.unescape(url).tr("\\", "/")).delete_prefix("./")
+
+        if @archive.exist?(local_path) && Message.attachment_size_allowed?(@archive.size(local_path))
+          StringIO.new(@archive.read(local_path))
         end
       end
     end
 
-    # Exporting with --media saves attachments beside the JSON and links to them by relative path
-    def local_file(path, url)
-      local_path = File.join(File.dirname(path), URI::RFC2396_PARSER.unescape(url)).delete_prefix("./")
-
-      if @archive.exist?(local_path)
-        StringIO.new(@archive.read(local_path))
-      end
-    end
-
-    def reactions_of(message)
+    def reactions_of(message, path)
       message.fetch("reactions", []).to_h do |reaction|
-        [ emoji_for(reaction["emoji"]), reaction.fetch("users", []).map { people[it] } ]
+        [ emoji_for(reaction["emoji"]), reaction.fetch("users", []).map { people[it, path: path] } ]
       end.select { |content, _| content.size <= 16 }
     end
 
