@@ -5,7 +5,7 @@
 }
 
 .composer :is(.margin-block, .margin-block-end) {
-  @media (max-width: 40em) {
+  @media (width < 40em) {
     margin-block-end: 0;
   }
 }
@@ -13,7 +13,7 @@
 .composer__input-hint,
 .composer__context-btn {
   .composer:has(.composer__input:focus-within) & {
-    @media (max-width: 40em) {
+    @media (width < 40em) {
       display: none;
     }
   }
@@ -213,7 +213,7 @@
   }
 }
 
-@media (min-width: 40em) and (any-hover: hover) and (pointer: fine) {
+@media (width >= 40em) and (any-hover: hover) and (pointer: fine) {
   .composer__rich-text-btn {
     display: inline-flex;
   }
@@ -282,7 +282,7 @@
               opacity 300ms ease;
 
   .sidebar & {
-    @media (min-width: 40em) {
+    @media (width >= 40em) {
       margin-inline-start: 2vw;
     }
   }

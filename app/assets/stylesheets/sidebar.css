@@ -9,7 +9,7 @@
   max-block-size: 100%;
   padding-block-end: var(--sidebar-tools-height);
 
-  @media (max-width: 40em) {
+  @media (width < 40em) {
     padding-block-end: calc(var(--sidebar-tools-height) + env(safe-area-inset-bottom));
   }
 }
@@ -22,12 +22,12 @@
   padding-inline: var(--sidebar-inline-space);
   position: fixed;
 
-  @media (max-width: 40em) {
+  @media (width < 40em) {
     padding-block-end: calc(var(--block-space) * 1.5 + env(safe-area-inset-bottom));
     padding-inline: calc(var(--sidebar-inline-space) + env(safe-area-inset-left)) calc(var(--sidebar-inline-space) + env(safe-area-inset-right));
   }
 
-  @media (min-width: 40em) {
+  @media (width >= 40em) {
     inline-size: calc(var(--sidebar-width));
     inset-inline-start: auto;
   }
@@ -60,7 +60,7 @@
     }
   }
 
-  @media (min-width: 40em) {
+  @media (width >= 40em) {
     display: none;
     inset-block-start: var(--block-space);
   }
@@ -78,7 +78,7 @@
   .open & {
     inset-block-start: var(--block-space);
 
-    @media (max-width: 40em) {
+    @media (width < 40em) {
       inset-inline-start: var(--sidebar-inline-space);
 
       & img {
@@ -114,7 +114,7 @@
   z-index: 3;
 
   .open & {
-    @media (max-width: 40em) {
+    @media (width < 40em) {
       -webkit-mask-image: linear-gradient(to left, oklch(0% 0 0 / 1) 85%, oklch(0% 0 0 / 0) 99%);
       mask-image: linear-gradient(to left, oklch(0% 0 0 / 1) 85%, oklch(0% 0 0 / 0) 99%);
       padding-inline-start: calc(var(--btn-size) + var(--sidebar-inline-space) + (var(--column-gap) * 2.5));
@@ -269,7 +269,7 @@
 
     max-inline-size: calc(100dvw - (var(--btn-size) * var(--num-buttons)) - (var(--btn-size) + max(var(--inline-space), 1vw)) - ((var(--inline-space) + 1.8em) * 2) - var(--sidebar-width) - var(--inline-space) * var(--num-buttons));
 
-    @media (max-width: 40em) {
+    @media (width < 40em) {
       --num-buttons: 2;
 
       .account-has-logo & {
@@ -329,7 +329,7 @@
   mask-image: var(--mask);
   position: relative;
 
-  @media (max-width: 40em) {
+  @media (width < 40em) {
     display: flex;
   }
 

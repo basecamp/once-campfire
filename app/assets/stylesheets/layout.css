@@ -17,7 +17,7 @@ body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 
   &.sidebar {
-    @media (min-width: 40em) {
+    @media (width >= 40em) {
       --sidebar-width: max(26vw, 14rem);
 
       @supports (inline-size: env(viewport-segment-left 1 0, 0px)) {
@@ -30,7 +30,7 @@ body {
 #app-logo {
   display: none;
 
-  @media (min-width: 40em) {
+  @media (width >= 40em) {
     block-size: var(--footer-height);
     display: grid;
     filter: saturate(0);
@@ -71,7 +71,7 @@ body {
   .sidebar & {
     justify-content: end;
 
-    @media (min-width: 40em) {
+    @media (width >= 40em) {
       border-inline: 1px solid var(--color-border-darker);
       margin-inline: 5vw 0;
     }
@@ -91,7 +91,7 @@ body {
     max-block-size: 100%;
     z-index: 3;
 
-    @media (max-width: 40em) {
+    @media (width < 40em) {
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
       background-color: var(--color-bg);
@@ -105,7 +105,7 @@ body {
   }
 
   &.open {
-    @media (max-width: 40em) {
+    @media (width < 40em) {
       transform: translate(0);
     }
   }

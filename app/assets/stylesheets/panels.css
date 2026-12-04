@@ -4,10 +4,10 @@
 
   inline-size: var(--panel-width);
   margin: calc(var(--navbar-height) - var(--block-space)) auto var(--block-space);
-  max-inline-size: 100vw;
+  max-inline-size: 100%;
   padding: var(--panel-padding);
 
-  @media (min-width: 40em) {
+  @media (width >= 40em) {
     --panel-padding: 2em;
 
     box-shadow:

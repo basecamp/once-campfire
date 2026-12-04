@@ -6,6 +6,7 @@ export default class extends Controller {
   #observer
 
   connect() {
+    this.#publish()
     this.#observer = new ResizeObserver(() => this.#publish())
     this.#observer.observe(this.element)
   }

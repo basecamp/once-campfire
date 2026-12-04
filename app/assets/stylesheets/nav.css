@@ -14,7 +14,7 @@
   &:has(.room--current) {
     padding-inline: var(--inline-space);
 
-    @media (min-width: 40em) {
+    @media (width >= 40em) {
       margin-inline-start: 5vw;
 
       .room--current {
@@ -32,7 +32,7 @@
   }
 
   .sidebar & {
-    @media (max-width: 40em) {
+    @media (width < 40em) {
       padding-block: var(--block-space-half);
 
       &::before {
