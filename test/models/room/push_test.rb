@@ -103,13 +103,17 @@ class Room::PushTest < ActiveSupport::TestCase
     end
   end
 
-  test "a notification names its room, so reading the room can close it" do
+  test "a notification names its room and when its message was posted, so reading the room can close it" do
     [ rooms(:designers), rooms(:david_and_kevin) ].each do |room|
-      notifications = sent_notifications { room.messages.create! body: "Hello", client_message_id: "hello", creator: users(:david) }
+      message = nil
+      notifications = sent_notifications { message = room.messages.create! body: "Hello", client_message_id: "hello", creator: users(:david) }
 
       assert_not_empty notifications
+      posted_at = message.reload.created_at.to_f
       notifications.each do |notification|
-        assert_equal room.id, JSON.parse(notification).dig("options", "data", "room_id")
+        data = JSON.parse(notification).dig("options", "data")
+        assert_equal room.id, data["room_id"]
+        assert_equal posted_at, data["at"]
       end
     end
   end
