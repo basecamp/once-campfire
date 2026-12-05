@@ -15,7 +15,7 @@ gem "redis", "~> 6.1"
 gem "puma", "~> 8.0"
 
 # Jobs
-gem "resque", "~> 2.7.0"
+gem "resque", "~> 3.2.0"
 gem "resque-pool", "~> 0.8.0"
 
 # Assets
