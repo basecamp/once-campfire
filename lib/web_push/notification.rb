@@ -1,6 +1,6 @@
 class WebPush::Notification
-  def initialize(title:, body:, path:, badge:, endpoint:, endpoint_ip_resolver:, p256dh_key:, auth_key:)
-    @title, @body, @path, @badge = title, body, path, badge
+  def initialize(title:, body:, path:, badge:, endpoint:, endpoint_ip_resolver:, p256dh_key:, auth_key:, room_id: nil, at: nil)
+    @title, @body, @path, @badge, @room_id, @at = title, body, path, badge, room_id, at
     @endpoint, @endpoint_ip_resolver, @p256dh_key, @auth_key = endpoint, endpoint_ip_resolver, p256dh_key, auth_key
   end
 
@@ -21,8 +21,10 @@ class WebPush::Notification
         Rails.configuration.x.vapid.symbolize_keys
     end
 
+    # A page finds a room's notifications by its id, to close them once the room is read, but not the ones for messages
+    # posted after the read.
     def encoded_message
-      JSON.generate title: @title, options: { body: @body, icon: icon_path, data: { path: @path, badge: @badge } }
+      JSON.generate title: @title, options: { body: @body, icon: icon_path, data: { path: @path, badge: @badge, room_id: @room_id, at: @at } }
     end
 
     def icon_path
