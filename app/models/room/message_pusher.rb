@@ -25,7 +25,8 @@ class Room::MessagePusher
       {
         title: message.creator.name,
         body: excerpt,
-        path: Rails.application.routes.url_helpers.room_path(room)
+        path: Rails.application.routes.url_helpers.room_path(room),
+        room_id: room.id
       }
     end
 
@@ -33,7 +34,8 @@ class Room::MessagePusher
       {
         title: room.name,
         body: "#{message.creator.name}: #{excerpt}",
-        path: Rails.application.routes.url_helpers.room_path(room)
+        path: Rails.application.routes.url_helpers.room_path(room),
+        room_id: room.id
       }
     end
 

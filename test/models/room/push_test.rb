@@ -103,6 +103,17 @@ class Room::PushTest < ActiveSupport::TestCase
     end
   end
 
+  test "a notification names its room, so reading the room can close it" do
+    [ rooms(:designers), rooms(:david_and_kevin) ].each do |room|
+      notifications = sent_notifications { room.messages.create! body: "Hello", client_message_id: "hello", creator: users(:david) }
+
+      assert_not_empty notifications
+      notifications.each do |notification|
+        assert_equal room.id, JSON.parse(notification).dig("options", "data", "room_id")
+      end
+    end
+  end
+
   test "does not build notification payloads without recipients" do
     Push::Subscription.delete_all
     message = messages(:first)
