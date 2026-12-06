@@ -20,6 +20,8 @@ class CatchingUpTest < ApplicationSystemTestCase
   end
 
   test "catching up leaves a message being edited as it is" do
+    # Fixture messages and rooms are stamped within the same millisecond, so the refresh would count the message as edited
+    rooms(:designers).touch
     join_room rooms(:designers)
     within_message messages(:third) do
       reveal_message_actions
