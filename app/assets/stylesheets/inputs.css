@@ -135,6 +135,7 @@
 .switch {
   block-size: 1.75em;
   display: inline-flex;
+  flex-shrink: 0;
   inline-size: 3em;
   position: relative;
   border-radius: 2em;
@@ -143,6 +144,13 @@
     &:where(:not(:active):hover) .switch__btn {
       filter: brightness(0.7);
       box-shadow: none;
+    }
+
+    /* Darkening a dark track would sink it into the black knob of a switch that's off: lighten it instead */
+    @media (prefers-color-scheme: dark) {
+      &:where(:not(:active):hover) .switch__input:not(:checked) + .switch__btn {
+        filter: brightness(1.3);
+      }
     }
   }
 
@@ -162,7 +170,7 @@
 }
 
 .switch__btn {
-  background-color: var(--color-border-darker);
+  background-color: var(--color-switch-track);
   border-radius: 2em;
   cursor: pointer;
   inset: 0;
@@ -191,6 +199,27 @@
 
     &::before {
       transform: translateX(1.2em);
+    }
+  }
+
+  @media (forced-colors: active) {
+    border: 1px solid CanvasText;
+
+    &::before {
+      background-color: CanvasText;
+    }
+
+    .switch:focus-within & {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+
+    .switch__input:checked + & {
+      background-color: CanvasText;
+
+      &::before {
+        background-color: Canvas;
+      }
     }
   }
 }

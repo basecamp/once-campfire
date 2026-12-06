@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2025_12_12_154340) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_05_120000) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "custom_styles"
@@ -79,6 +79,37 @@ ActiveRecord::Schema[8.2].define(version: 2025_12_12_154340) do
     t.index ["message_id"], name: "index_boosts_on_message_id"
   end
 
+  create_table "custom_emojis", force: :cascade do |t|
+    t.string "name", null: false
+    t.integer "creator_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["creator_id"], name: "index_custom_emojis_on_creator_id"
+    t.index ["name"], name: "index_custom_emojis_on_name", unique: true
+  end
+
+  create_table "import_origins", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "record_type", null: false
+    t.integer "record_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_import_origins_on_key", unique: true
+    t.index ["record_type", "record_id"], name: "index_import_origins_on_record"
+  end
+
+  create_table "imports", force: :cascade do |t|
+    t.integer "creator_id", null: false
+    t.string "source"
+    t.integer "status", default: 0, null: false
+    t.integer "rooms_total", default: 0, null: false
+    t.integer "rooms_imported", default: 0, null: false
+    t.string "failure"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["creator_id"], name: "index_imports_on_creator_id"
+  end
+
   create_table "memberships", force: :cascade do |t|
     t.datetime "connected_at"
     t.integer "connections", default: 0, null: false
@@ -101,6 +132,8 @@ ActiveRecord::Schema[8.2].define(version: 2025_12_12_154340) do
     t.integer "room_id", null: false
     t.datetime "updated_at", null: false
     t.index ["creator_id"], name: "index_messages_on_creator_id"
+    t.index ["room_id", "created_at"], name: "index_messages_on_room_id_and_created_at"
+    t.index ["room_id", "updated_at"], name: "index_messages_on_room_id_and_updated_at"
     t.index ["room_id"], name: "index_messages_on_room_id"
   end
 
@@ -122,6 +155,7 @@ ActiveRecord::Schema[8.2].define(version: 2025_12_12_154340) do
     t.string "name"
     t.string "type", null: false
     t.datetime "updated_at", null: false
+    t.integer "messages_count", default: 0, null: false
   end
 
   create_table "searches", force: :cascade do |t|
@@ -170,6 +204,8 @@ ActiveRecord::Schema[8.2].define(version: 2025_12_12_154340) do
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "bans", "users"
   add_foreign_key "boosts", "messages"
+  add_foreign_key "custom_emojis", "users", column: "creator_id"
+  add_foreign_key "imports", "users", column: "creator_id"
   add_foreign_key "messages", "rooms"
   add_foreign_key "messages", "users", column: "creator_id"
   add_foreign_key "push_subscriptions", "users"
@@ -181,3 +217,4 @@ ActiveRecord::Schema[8.2].define(version: 2025_12_12_154340) do
   # Note that virtual tables may not work with other database engines. Be careful if changing database.
   create_virtual_table "message_search_index", "fts5", ["body", "tokenize=porter"]
 end
+

@@ -169,6 +169,21 @@
   }
 }
 
+@media (forced-colors: active) {
+  .btn--reversed,
+  .btn--negative,
+  .btn:has(input:checked) {
+    --btn-border-color: CanvasText;
+    --hover-color: Highlight;
+    --outline-color: Highlight;
+
+    background-color: CanvasText;
+    color: Canvas;
+    /* Without this, the browser paints a backplate over the button's text */
+    forced-color-adjust: none;
+  }
+}
+
 .btn--success {
   animation: success 1s ease-out;
 

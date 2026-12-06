@@ -153,7 +153,7 @@ pre {
 .version-badge {
   border: 1px solid var(--color-border-darker);
   border-radius: 0.3em;
-  color: var(--color-border-darker);
+  color: var(--color-text-subtle);
   padding: 0.1em var(--inline-space-half);
 }
 
@@ -240,7 +240,7 @@ pre {
   position: absolute;
   z-index: 3;
 
-  @media (max-width: 100ch) {
+  @media (width < 40em) {
     max-inline-size: calc(var(--max-width) - var(--inline-space));
   }
 }

@@ -33,7 +33,7 @@
   }
 }
 
-[data-trix-content-type~='application/vnd.campfire.mention'] {
+action-text-attachment[content-type~='application/vnd.campfire.mention'] {
   display: inline-flex;
   margin: 0;
   padding: 0;
@@ -128,7 +128,7 @@ suggestion-option {
 .autocomplete__container {
   --input-padding: 0.3em 0;
 
-  @media (min-width: 100ch) {
+  @media (width >= 40em) {
     max-inline-size: calc(var(--sidebar-width) - (var(--btn-size) * 2) - (var(--column-gap) * 2) - (var(--sidebar-inline-space) * 2));
   }
 }

@@ -14,6 +14,8 @@ class FirstRunsController < ApplicationController
     redirect_to root_url
   rescue ActiveRecord::RecordNotUnique
     redirect_to root_url
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_to first_run_url, alert: error.record.errors.full_messages.to_sentence
   end
 
   private

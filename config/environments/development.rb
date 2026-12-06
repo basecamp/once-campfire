@@ -80,5 +80,12 @@ Rails.application.configure do
   config.action_controller.raise_on_missing_callback_actions = true
 
   # Visit /rails/locks to see the locks
-  config.middleware.insert_before Rack::Sendfile, ActionDispatch::DebugLocks
+  config.middleware.insert_before ActionDispatch::Executor, ActionDispatch::DebugLocks
+
+  # Enable/disable email. By default email is disabled, like in production without SMTP.
+  # Run rails dev:email to toggle it. Emails are caught by Mailbin at /mailbin instead of being sent.
+  config.action_mailer.delivery_method = :mailbin
+  config.action_mailer.default_options = { from: "Campfire <campfire@example.com>" }
+  config.action_mailer.default_url_options = { host: "localhost", port: 3000 }
+  config.action_mailer.perform_deliveries = Rails.root.join("tmp/email-dev.txt").exist?
 end

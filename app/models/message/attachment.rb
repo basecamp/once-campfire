@@ -7,12 +7,27 @@ module Message::Attachment
   included do
     has_one_attached :attachment do |attachable|
       attachable.variant :thumb, resize_to_limit: [ THUMBNAIL_MAX_WIDTH, THUMBNAIL_MAX_HEIGHT ]
+      attachable.variant :poster, format: :webp, resize_to_limit: [ THUMBNAIL_MAX_WIDTH, THUMBNAIL_MAX_HEIGHT ]
     end
+
+    validate :attachment_within_size_limit, on: :create, if: :attachment?
   end
 
   module ClassMethods
     def create_with_attachment!(attributes)
       create!(attributes).tap(&:process_attachment)
+    end
+
+    def attachment_size_allowed?(byte_size)
+      max_attachment_size.zero? || byte_size <= max_attachment_size
+    end
+
+    def max_attachment_size
+      Rails.configuration.x.max_attachment_size
+    end
+
+    def human_max_attachment_size
+      ActiveSupport::NumberHelper.number_to_human_size(max_attachment_size)
     end
   end
 
@@ -23,19 +38,31 @@ module Message::Attachment
   def process_attachment
     ensure_attachment_analyzed
     process_attachment_thumbnail
+    transcode_video_later if attachment.video?
   end
 
   private
+    def attachment_within_size_limit
+      unless self.class.attachment_size_allowed?(attachment.byte_size)
+        errors.add :attachment, "is larger than #{self.class.human_max_attachment_size}"
+      end
+    end
+
     def ensure_attachment_analyzed
       attachment&.analyze
     end
 
+    # A file that ffmpeg or libvips can't decode is still the message: post it without a preview.
     def process_attachment_thumbnail
+      return if PixelLimit.exceeded_by?(attachment)
+
       case
       when attachment.video?
-        attachment.preview(format: :webp).processed
+        attachment.preview(:poster).processed
       when attachment.representable?
         attachment.representation(:thumb).processed
       end
+    rescue ActiveStorage::PreviewError, Vips::Error => error
+      Rails.logger.warn "Posted #{attachment.filename} without a preview: #{error.class}: #{error.message.lines.first&.chomp}"
     end
 end

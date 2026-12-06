@@ -8,7 +8,7 @@ First, get everything installed and configured with:
 bin/setup
 ```
 
-This installs the system packages Campfire needs (SQLite, ffmpeg), the right Ruby version (via [mise](https://mise.jdx.dev)), and the app's gems; prepares the database; and starts Redis (in a Docker container called `campfire-redis`, if it isn't already running locally).
+This installs [mise](https://mise.jdx.dev) if it's missing, and through it the right Ruby version, the development tools in `mise.toml`, and the system packages Campfire needs (SQLite, ffmpeg, libvips); then it installs the app's gems, prepares the database, and starts Redis (in a Docker container called `campfire-redis`, if it isn't already running locally).
 
 If you want to start over at any point, run:
 
@@ -25,6 +25,8 @@ bin/dev
 ```
 
 You'll be able to access the app at http://localhost:3000.
+
+To reach it from other devices on your tailnet, such as your phone, run `bin/dev --tailscale`. It serves the app over HTTPS at `https://<your machine>.<tailnet>.ts.net:43000/` and prints the URL. On Linux, run `sudo tailscale set --operator=$USER` once first.
 
 On first run you'll be guided through creating your admin account, and you can sign in with that account from then on.
 

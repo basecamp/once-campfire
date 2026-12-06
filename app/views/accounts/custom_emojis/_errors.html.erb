@@ -1,0 +1,11 @@
+<% shown = custom_emoji_error_translations(custom_emoji) %>
+
+<div id="custom_emoji_errors" class="flex flex-column gap-half">
+  <% { custom_emoji_image_type: "typeError", custom_emoji_image_too_large: "sizeError", custom_emoji_name_taken: nil, custom_emoji_name_invalid: nil }.each do |translation, target| %>
+    <%= tag.div class: "flex align-center gap center txt-small", role: "alert",
+          hidden: shown.exclude?(translation), data: { file_check_target: target } do %>
+      <%= translation_button(translation) %>
+      <span class="txt-negative"><%= english_translation(translation) %></span>
+    <% end %>
+  <% end %>
+</div>

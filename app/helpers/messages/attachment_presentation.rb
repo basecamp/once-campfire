@@ -5,7 +5,9 @@ class Messages::AttachmentPresentation
 
   def render
     if message.attachment.attached?
-      if message.attachment.previewable? || message.attachment.variable?
+      if message.attachment.audio?
+        audio_player_tag
+      elsif message.attachment.previewable? || message.attachment.variable?
         render_preview
       else
         render_link
@@ -17,11 +19,16 @@ class Messages::AttachmentPresentation
     attr_reader :message, :context
     delegate :tag, :link_to, :broadcast_image_tag, :rails_blob_path, :url_for, to: :context
 
+    # Previews are made when the message is posted, within limits. One that wasn't, because the file was too large or
+    # the preview failed, isn't attempted again from here: its URL would make it on every view.
     def render_preview
-      if message.attachment.video?
+      case
+      when message.attachment.video?
         video_preview_tag
-      else
+      when ActiveStorageProcessedRepresentations.processed?(message.attachment.representation(:thumb))
         lightboxed_image_preview_tag
+      else
+        render_link
       end
     end
 
@@ -30,8 +37,23 @@ class Messages::AttachmentPresentation
 
       inline_media_dimension_constraints(width, height) do
         tag.video \
-          src: rails_blob_path(message.attachment), poster: url_for(message.attachment.preview(format: :webp, resize_to_limit: [ Message::THUMBNAIL_MAX_WIDTH, Message::THUMBNAIL_MAX_HEIGHT ])),
+          src: rails_blob_path(message.video_source), poster: video_poster_url,
           controls: true, preload: :none, width: "100%", height: "100%", class: "message__attachment"
+      end
+    end
+
+    def video_poster_url
+      poster = message.attachment.preview(:poster)
+      url_for(poster) if ActiveStorageProcessedRepresentations.processed?(poster)
+    end
+
+    def audio_player_tag
+      tag.div class: "audio-player", data: {
+        controller: "audio-player",
+        audio_player_name_value: filename,
+        audio_player_duration_value: message.attachment.metadata[:duration]
+      } do
+        tag.audio src: rails_blob_path(message.attachment), controls: true, preload: :none
       end
     end
 

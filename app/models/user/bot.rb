@@ -13,13 +13,13 @@ module User::Bot
       webhook_url = attributes.delete(:webhook_url)
 
       User.create!(**attributes, bot_token: bot_token, role: :bot).tap do |user|
-        user.create_webhook!(url: webhook_url) if webhook_url
+        user.create_webhook!(url: webhook_url) if webhook_url.present?
       end
     end
 
     def authenticate_bot(bot_key)
       bot_id, bot_token = bot_key.split("-")
-      active_bots.find_by(id: bot_id, bot_token: bot_token)
+      active_bots.find_by(id: bot_id, bot_token: bot_token) if bot_token.present?
     end
 
     def generate_bot_token

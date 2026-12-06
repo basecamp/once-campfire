@@ -28,7 +28,7 @@
 .message-area__return-to-latest {
   animation: pulsing-outline 2s infinite both;
   outline: 0 solid var(--color-selected-dark);
-  inset-block-end: var(--footer-height);
+  inset-block-end: var(--footer-block-size, var(--footer-height));
   inset-inline-start: calc(50% - calc(var(--btn-size) / 2));
   position: absolute;
 }
@@ -79,7 +79,7 @@
   position: relative;
   row-gap: var(--message-space);
 
-  @media (max-width: 100ch) {
+  @media (width < 40em) {
     padding-block-start: var(--navbar-height);
   }
 }
@@ -115,6 +115,10 @@
 
   &.message--formatted {
     visibility: visible;
+  }
+
+  &:has(.lexxy-prompt-menu--visible) {
+    z-index: 1;
   }
 
   &:has([open]) {
@@ -221,7 +225,7 @@
   }
 
   .message__actions {
-    @media (max-width: 100ch) {
+    @media (width < 40em) {
       .message__options-btn {
         --btn-padding: 0 0.5em;
 
@@ -231,7 +235,7 @@
       }
     }
 
-    @media (min-width: 100ch) {
+    @media (width >= 40em) {
       inset-block-start: 50%;
       inset-inline-start: calc(100% + var(--message-column-gap) / 2);
       position: absolute;
@@ -252,9 +256,13 @@
   color: var(--color-text);
   font-size: 0.8rem;
   font-weight: 400;
-  opacity: 0.5;
+  opacity: 0.6;
   text-decoration: none;
   white-space: nowrap;
+
+  @media (prefers-contrast: more) {
+    opacity: 0.85;
+  }
 }
 
 .message__body {
@@ -268,7 +276,7 @@
     flex-direction: row-reverse;
   }
 
-  @media (max-width: 100ch) {
+  @media (width < 40em) {
     max-inline-size: 100%;
   }
 }
@@ -444,7 +452,7 @@ img.message__attachment {
     transform: translateX(-50%);
   }
 
-  @media (max-width: 100ch) {
+  @media (width < 40em) {
     inset-block-start: calc(var(--btn-size) / 1.5);
   }
 
@@ -465,7 +473,7 @@ img.message__attachment {
       inset-block-start: calc(100% - var(--border-size) * 1.5);
     }
 
-    @media (max-width: 100ch) {
+    @media (width < 40em) {
       inset-block-end: calc(var(--btn-size) / 1.5);
     }
   }
@@ -498,7 +506,7 @@ img.message__attachment {
   .message__actions {
     justify-content: end;
 
-    @media (min-width: 100ch) {
+    @media (width >= 40em) {
       inset-inline-end: calc(100% + var(--message-column-gap) / 2);
       inset-inline-start: auto;
     }
@@ -537,7 +545,7 @@ img.message__attachment {
     padding: var(--content-padding-block) 0 var(--content-padding-block) var(--content-padding-inline);
     text-shadow: 0 0 3px var(--color-text-reversed);
 
-    .trix-content {
+    .lexxy-content {
       font-size: 2.4em;
       line-height: 1.4;
     }

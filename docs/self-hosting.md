@@ -60,6 +60,7 @@ Check the Docker documentation to find out more about what's available.
 
 To configure your Campfire installation, you can use environment variables.
 At a minimum you'll want to configure your secret key and your SSL domain.
+The [configuration reference](configuration.md) lists every variable.
 
 #### Secrets
 
@@ -108,6 +109,23 @@ docker run --publish 80:80 --env DISABLE_SSL=true ...
 
 To enable error reporting to Sentry in production, supply your DSN in the `SENTRY_DSN` environment variable.
 To disable Sentry initialization entirely, set `SKIP_TELEMETRY=true`.
+
+#### Attachment size (optional)
+
+Attachments can be any size unless you set `MAX_ATTACHMENT_SIZE`. It takes a number of bytes, or a number with a unit: `314KB`, `25MB`, `1.5GB`, `1TB`.
+Units count in 1024s and can be upper or lower case. `0` means no limit.
+If Campfire can't read the value, it logs a warning and attachments have no limit.
+
+The limit applies to each file:
+
+- A person who sends a file over the limit sees the message marked as failed, with the limit. The file isn't uploaded.
+- A bot that posts a file over the limit gets a 422 response that names the limit.
+- A bot whose webhook replies with a file over the limit posts "Failed to respond with a file larger than 25 MB" instead.
+
+#### Email (optional)
+
+Campfire runs without email. Set it up if you want people to be able to reset their own passwords.
+See the [email guide](email.md) for the environment variables.
 
 ### Example
 

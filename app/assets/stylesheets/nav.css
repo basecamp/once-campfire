@@ -2,8 +2,8 @@
   align-items: center;
   column-gap: var(--inline-space-half);
   display: flex;
-  inset: 0 0 auto 0;
-  inset-inline-end: var(--sidebar-width);
+  inset: env(safe-area-inset-top) auto auto env(safe-area-inset-left);
+  inset-inline-end: calc(var(--sidebar-width) + env(safe-area-inset-right));
   padding-block: var(--block-space);
   padding-inline: calc(var(--inline-space) * 1.5) var(--inline-space-double);
   pointer-events: none;
@@ -14,7 +14,7 @@
   &:has(.room--current) {
     padding-inline: var(--inline-space);
 
-    @media (min-width: 100ch) {
+    @media (width >= 40em) {
       margin-inline-start: 5vw;
 
       .room--current {
@@ -32,7 +32,7 @@
   }
 
   .sidebar & {
-    @media (max-width: 100ch) {
+    @media (width < 40em) {
       padding-block: var(--block-space-half);
 
       &::before {
@@ -57,5 +57,19 @@
 
   &:focus {
     --left-offset: var(--inline-space);
+  }
+}
+
+.nav__tools {
+  display: contents;
+
+  .side-strip & {
+    align-items: center;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--block-space-half);
+    inline-size: env(safe-area-inset-right);
+    inset: auto 0 calc(env(safe-area-inset-bottom) + var(--block-space-half) * 2 + var(--btn-size)) auto;
+    position: fixed;
   }
 }

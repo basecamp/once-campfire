@@ -14,6 +14,8 @@ class UsersController < ApplicationController
     redirect_to root_url
   rescue ActiveRecord::RecordNotUnique
     redirect_to new_session_url(email_address: user_params[:email_address])
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_to join_url(params[:join_code]), alert: error.record.errors.full_messages.to_sentence
   end
 
   def show
