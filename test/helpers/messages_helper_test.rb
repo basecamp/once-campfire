@@ -118,6 +118,8 @@ class MessagesHelperTest < ActionView::TestCase
   test "message_presentation links a file whose page was drawn but whose thumbnail wasn't made" do
     blob = ActiveStorage::Blob.create_and_upload! \
       io: file_fixture("moon.jpg").open, filename: "moon.pdf", content_type: "application/pdf", identify: false
+    skip "needs a PDF previewer, Poppler or MuPDF" unless blob.previewable?
+
     message = rooms(:pets).messages.create! creator: users(:jason), client_message_id: "0015", attachment: blob
     # The page without its variant, as a thumbnail that failed to resize leaves it
     blob.preview_image.attach io: file_fixture("moon.jpg").open, filename: "page.jpg", content_type: "image/jpeg"
