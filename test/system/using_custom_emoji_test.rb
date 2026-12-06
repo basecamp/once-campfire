@@ -12,6 +12,7 @@ class UsingCustomEmojiTest < ApplicationSystemTestCase
     assert_selector ".lexxy-prompt-menu__item", count: 2
     assert_selector ".lexxy-prompt-menu__item:first-child", text: ":campfire:"
     composer_editor.send_keys :tab
+    find("lexxy-editor img.custom-emoji").click
     assert_selector "lexxy-editor img.custom-emoji[alt=':campfire:']"
     click_on "send"
 

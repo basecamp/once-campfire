@@ -27,7 +27,7 @@ gem "turbo-rails", github: "hotwired/turbo-rails"
 gem "stimulus-rails"
 
 # Rich text
-gem "lexxy", "~> 0.9.24"
+gem "lexxy", "~> 1.0.4"
 
 # Media handling
 gem "image_processing", ">= 1.2"
