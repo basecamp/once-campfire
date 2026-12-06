@@ -3,14 +3,12 @@ class FirstRun
   FIRST_ROOM_NAME = "All Talk"
 
   def self.create!(user_params)
-    account = Account.create!(name: ACCOUNT_NAME)
-    room    = Rooms::Open.new(name: FIRST_ROOM_NAME)
+    ApplicationRecord.transaction do
+      Account.create!(name: ACCOUNT_NAME)
+      administrator = User.create!(user_params.merge(role: :administrator))
+      Rooms::Open.create!(name: FIRST_ROOM_NAME, creator: administrator).memberships.grant_to administrator
 
-    administrator = room.creator = User.new(user_params.merge(role: :administrator))
-    room.save!
-
-    room.memberships.grant_to administrator
-
-    administrator
+      administrator
+    end
   end
 end
