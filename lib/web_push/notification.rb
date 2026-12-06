@@ -21,8 +21,6 @@ class WebPush::Notification
         Rails.configuration.x.vapid.symbolize_keys
     end
 
-    # A page finds a room's notifications by its id, to close them once the room is read, but not the ones for messages
-    # posted after the read.
     def encoded_message
       JSON.generate title: @title, options: { body: @body, icon: icon_path, data: { path: @path, badge: @badge, room_id: @room_id, at: @at } }
     end
