@@ -19,6 +19,21 @@ class CatchingUpTest < ApplicationSystemTestCase
     assert_no_message_text "Early copy"
   end
 
+  test "paging past a message being edited leaves it as it is" do
+    join_room rooms(:designers)
+    missed = miss_messages(85)
+
+    append_to_messages <<~HTML
+      <div class="message message--formatted" id="#{dom_id(missed[42])}" data-message-id="#{missed[42].id}" data-sort-value="#{missed[42].created_at.to_fs(:epoch)}"><div class="message__body-content--editing">Draft</div></div>
+    HTML
+    reconnect
+
+    assert_message_text "Missed 79", wait: 30
+    scroll_to find(".message__body", text: "Missed 79")
+    assert_message_text "Missed 84"
+    assert_selector "##{dom_id(missed[42])} .message__body-content--editing", text: "Draft"
+  end
+
   test "catching up leaves a message being edited as it is" do
     # Fixture messages and rooms are stamped within the same millisecond, so the refresh would count the message as edited
     rooms(:designers).touch
@@ -36,27 +51,34 @@ class CatchingUpTest < ApplicationSystemTestCase
     assert_selector "##{dom_id(messages(:third))} .message__body-content--editing"
   end
 
-  test "a message that arrives while the list isn't at its end waits, then shows in order" do
+  test "messages that arrive while the list isn't at its end wait, then show in order" do
     # Enough history after the message that the end of the page around it stays below the fold.
     earlier = miss_messages(60, label: "Earlier")
     visit room_at_message_url(rooms(:designers), messages(:first))
     wait_for_cable_connection
 
-    Turbo::StreamsChannel.broadcast_append_to rooms(:designers), :messages, target: dom_id(rooms(:designers), :messages), html: <<~HTML
-      <div class="message message--formatted" id="message_999998" data-message-id="999998" data-sort-value="#{earlier[5].created_at.to_fs(:epoch)}"><div class="message__body">Held for long</div></div>
-      <div class="message message--formatted" id="message_999999" data-message-id="999999" data-sort-value="#{Time.current.to_fs(:epoch)}"><div class="message__body">Arrived live</div></div>
+    arrived_at = Time.current
+    Turbo::StreamsChannel.broadcast_stream_to rooms(:designers), :messages, content: <<~HTML
+      <turbo-stream action="append" target="#{dom_id(rooms(:designers), :messages)}"><template>
+        <div class="message message--formatted" id="message_999996" data-message-id="999996" data-sort-value="#{earlier[5].created_at.to_fs(:epoch)}"><div class="message__body">Held for long</div></div>
+        <div class="message message--formatted" id="message_999997" data-message-id="999997" data-sort-value="#{(arrived_at + 0.002).to_fs(:epoch)}"><div class="message__body">Deleted while held</div></div>
+        <div class="message message--formatted" id="message_999998" data-message-id="999998" data-sort-value="#{(arrived_at + 0.001).to_fs(:epoch)}"><div class="message__body">Arrived second</div></div>
+        <div class="message message--formatted" id="message_999999" data-message-id="999999" data-sort-value="#{arrived_at.to_fs(:epoch)}"><div class="message__body">Arrived first</div></div>
+      </template></turbo-stream>
+      <turbo-stream action="remove" target="message_999997"></turbo-stream>
     HTML
 
     assert_selector ".message-area__return-to-latest", visible: true, wait: 10
-    assert_no_message_text "Arrived live"
+    assert_no_message_text "Arrived first"
     assert_selector ".search-highlight", text: messages(:first).plain_text_body
 
     send_message "Mine"
 
-    last_two = all("##{dom_id(rooms(:designers), :messages)} > .message").last(2).map(&:text)
-    assert_equal "Arrived live", last_two.first
-    assert_match "Mine", last_two.last
+    last_three = all("##{dom_id(rooms(:designers), :messages)} > .message").last(3).map(&:text)
+    assert_equal [ "Arrived first", "Arrived second" ], last_three.first(2)
+    assert_match "Mine", last_three.last
     assert_no_message_text "Held for long"
+    assert_no_message_text "Deleted while held"
   end
 
   private

@@ -162,9 +162,16 @@ export default class MessagePaginator {
       const lastNewElement = page.lastElementChild
 
       keepScroll(this.#container, top, () => {
-        // A message appended live before an incomplete refresh comes again with the page that puts it in order
+        // A message appended live before an incomplete refresh comes again with the page that puts it in order,
+        // unless it's being edited: moving it would close the editor
         for (const message of page.querySelectorAll(".message")) {
-          this.#container.querySelector(`#${CSS.escape(message.id)}`)?.remove()
+          const shown = this.#container.querySelector(`#${CSS.escape(message.id)}`)
+
+          if (shown?.querySelector(".message__body-content--editing")) {
+            message.remove()
+          } else {
+            shown?.remove()
+          }
         }
 
         insertHTMLFragment(page, this.#container, top)

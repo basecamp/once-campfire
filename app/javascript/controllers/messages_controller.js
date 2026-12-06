@@ -92,6 +92,8 @@ export default class extends Controller {
         event.detail.render = () => {}
         this.latestTarget.hidden = false
       }
+    } else if (event.detail.newStream.action === "remove") {
+      this.#removeFromHeldMessages(target)
     }
   }
 
@@ -185,15 +187,19 @@ export default class extends Controller {
   }
 
   #appendHeldMessages() {
-    let end = Math.max(0, ...Array.from(this.messagesTarget.children, (element) => this.#sortValue(element)))
+    const end = Math.max(0, ...Array.from(this.messagesTarget.children, (element) => this.#sortValue(element)))
+    const messages = this.#heldMessages.splice(0).flatMap((fragment) => Array.from(fragment.querySelectorAll(".message")))
 
-    for (const fragment of this.#heldMessages.splice(0)) {
-      for (const message of fragment.querySelectorAll(".message")) {
-        if (this.#sortValue(message) > end) {
-          this.messagesTarget.append(message)
-          end = this.#sortValue(message)
-        }
+    for (const message of messages.sort((a, b) => this.#sortValue(a) - this.#sortValue(b))) {
+      if (this.#sortValue(message) >= end && !document.getElementById(message.id)) {
+        this.messagesTarget.append(message)
       }
+    }
+  }
+
+  #removeFromHeldMessages(id) {
+    for (const fragment of this.#heldMessages) {
+      fragment.getElementById(id)?.remove()
     }
   }
 
