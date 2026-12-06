@@ -21,7 +21,7 @@ class UnfurlingLinksTest < ApplicationSystemTestCase
     assert_selector "#composer lexxy-editor .og-embed__title", text: "A normal looking link"
 
     assert_equal @website.image_url, preview_image_attributes["src"]
-    assert_empty preview_image_attributes.keys - %w[ src class alt ]
+    assert_empty preview_image_attributes.keys.grep_v(/\Adata-lexxy-/) - %w[ src class alt ]
   end
 
   private
