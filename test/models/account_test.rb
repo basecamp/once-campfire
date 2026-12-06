@@ -38,4 +38,9 @@ class AccountTest < ActiveSupport::TestCase
   test "logo_variant is nil without a logo" do
     assert_nil accounts(:signal).logo_variant(:large)
   end
+
+  test "a logo with more pixels than the limit is rejected" do
+    assert_not accounts(:signal).update(logo: { io: file_fixture("oversized.png").open, filename: "oversized.png", content_type: "image/png" })
+    assert_equal [ "is too large or can't be read" ], accounts(:signal).errors[:logo]
+  end
 end

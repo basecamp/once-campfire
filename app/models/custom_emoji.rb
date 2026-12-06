@@ -8,8 +8,8 @@ class CustomEmoji < ApplicationRecord
   MAX_NAME_LENGTH = 14 # Fits a boost with its colons
 
   belongs_to :creator, class_name: "User", default: -> { Current.user }, optional: true
-  has_one_attached :image do |attachable|
-    attachable.variant :small, resize_to_limit: [ 128, 128 ], process: :later
+  has_one_attached :image, analyze: :immediately do |attachable|
+    attachable.variant :small, resize_to_limit: [ 128, 128 ], process: :immediately
   end
 
   normalizes :name, with: -> { it.strip.downcase.delete(":") }
@@ -17,6 +17,7 @@ class CustomEmoji < ApplicationRecord
   validates :name, presence: true, uniqueness: true, length: { maximum: MAX_NAME_LENGTH },
     format: { with: /\A[a-z0-9_+-]+\z/, message: "can only have letters, numbers, - + and _" }
   validate :image_is_a_small_picture
+  validates :image, pixel_limit: true
 
   scope :ordered, -> { order(:name) }
   scope :filtered_by, ->(query) {
