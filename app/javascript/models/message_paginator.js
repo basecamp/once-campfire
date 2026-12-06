@@ -162,7 +162,7 @@ export default class MessagePaginator {
       const lastNewElement = page.lastElementChild
 
       keepScroll(this.#container, top, () => {
-        // A message appended live just before a refresh sits above the ones the refresh missed. Keep the copy in order.
+        // A message appended live before an incomplete refresh comes again with the page that puts it in order
         for (const message of page.querySelectorAll(".message")) {
           this.#container.querySelector(`#${CSS.escape(message.id)}`)?.remove()
         }

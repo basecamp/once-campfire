@@ -9,7 +9,6 @@ class CatchingUpTest < ApplicationSystemTestCase
     join_room rooms(:designers)
     missed = miss_messages(45)
 
-    # A copy of one of them, appended live just before the refresh, out of order.
     append_to_messages <<~HTML
       <div class="message message--formatted" id="#{dom_id(missed[42])}" data-message-id="#{missed[42].id}" data-sort-value="#{missed[42].created_at.to_fs(:epoch)}"><div class="message__body">Early copy</div></div>
     HTML
@@ -40,9 +39,7 @@ class CatchingUpTest < ApplicationSystemTestCase
     earlier = miss_messages(60, label: "Earlier")
     visit room_at_message_url(rooms(:designers), messages(:first))
     wait_for_cable_connection
-    dismiss_pwa_install_prompt
 
-    # One older than the latest page, as if it had been held for long, and one just now.
     Turbo::StreamsChannel.broadcast_append_to rooms(:designers), :messages, target: dom_id(rooms(:designers), :messages), html: <<~HTML
       <div class="message message--formatted" id="message_999998" data-message-id="999998" data-sort-value="#{earlier[5].created_at.to_fs(:epoch)}"><div class="message__body">Held for long</div></div>
       <div class="message message--formatted" id="message_999999" data-message-id="999999" data-sort-value="#{Time.current.to_fs(:epoch)}"><div class="message__body">Arrived live</div></div>
@@ -52,7 +49,6 @@ class CatchingUpTest < ApplicationSystemTestCase
     assert_no_message_text "Arrived live"
     assert_selector ".search-highlight", text: messages(:first).plain_text_body
 
-    # Sending one brings the list to its end first, and the held message comes before ours.
     send_message "Mine"
 
     last_two = all("##{dom_id(rooms(:designers), :messages)} > .message").last(2).map(&:text)

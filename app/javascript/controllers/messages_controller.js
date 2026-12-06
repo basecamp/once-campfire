@@ -66,7 +66,6 @@ export default class extends Controller {
       const upToDate = this.#paginator.upToDate
 
       if (upToDate) {
-        // A refresh that missed more than it sends: the rest loads in order as the end of the list comes into view.
         if (event.detail.newStream.hasAttribute("incomplete")) {
           this.#paginator.upToDate = false
           this.latestTarget.hidden = false
@@ -89,8 +88,6 @@ export default class extends Controller {
           }
         }
       } else {
-        // The end of the list isn't the latest message, so one appended there would leave a gap above it. It waits
-        // until the list has caught up.
         this.#heldMessages.push(event.detail.newStream.templateContent)
         event.detail.render = () => {}
         this.latestTarget.hidden = false
@@ -187,8 +184,6 @@ export default class extends Controller {
     }
   }
 
-  // Messages that arrived while the list was catching up, once it has. Only those past its end: the others it fetched on
-  // the way, or they sit above the latest page and load on scrolling up.
   #appendHeldMessages() {
     let end = Math.max(0, ...Array.from(this.messagesTarget.children, (element) => this.#sortValue(element)))
 
