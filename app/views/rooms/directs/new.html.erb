@@ -14,9 +14,8 @@
 
           <%= render "users/autocompletables/template" %>
 
-          <%= form.text_field "user_ids_input",
+          <%= form.text_field "user_ids_input", id: "ping_people",
                 autocomplete: "off", autocorrect: "off", "data-1p-ignore": "true", class: "autocomplete__input input flex flex-wrap position-relative",
-                aria: { label: "Type names to ping someone" },
                 data: { autocomplete_target: "input", action: "input->autocomplete#search keydown->autocomplete#didPressKey" } %>
         </div>
       </section>
@@ -27,6 +26,6 @@
       <% end %>
     <% end %>
 
-    <span class="txt-small txt-subtle pad-inline-half center">Type names to ping someone…</span>
+    <%= label_tag "ping_people", "Type names to ping someone…", class: "txt-small txt-subtle pad-inline-half center" %>
   </div>
 </turbo-frame>
