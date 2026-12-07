@@ -1,0 +1,7 @@
+Hi there,
+
+You're one step away from joining <%= Current.account.name %>. Just click the link below to finish signing up.
+
+<%= @join_url %>
+
+This link will work for <%= distance_of_time_in_words(User::EMAIL_VERIFICATION_TOKEN_EXPIRES_IN) %>. If you didn't sign up, you can ignore this email.

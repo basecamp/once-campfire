@@ -25,7 +25,7 @@ class Messages::AttachmentPresentation
       case
       when message.attachment.video?
         video_preview_tag
-      when message.attachment.representation(:thumb).processed?
+      when ActiveStorageProcessedRepresentations.processed?(message.attachment.representation(:thumb))
         lightboxed_image_preview_tag
       else
         render_link
@@ -42,10 +42,9 @@ class Messages::AttachmentPresentation
       end
     end
 
-    # A preview is processed once the frame is drawn, but the poster is a variant of that frame, which can fail on its own.
     def video_poster_url
       poster = message.attachment.preview(:poster)
-      url_for(poster) if poster.processed? && poster.image.variant(poster.variation).processed?
+      url_for(poster) if ActiveStorageProcessedRepresentations.processed?(poster)
     end
 
     def audio_player_tag
@@ -105,7 +104,7 @@ class Messages::AttachmentPresentation
 
     def lightbox_link(&)
       link_to rails_blob_path(message.attachment), class: "flex", data: {
-        lightbox_target: "image", action: "lightbox#open", lightbox_url_value: download_url }, &
+        lightbox_target: "image", action: "lightbox#open", lightbox_url_value: download_url, lightbox_filename_value: filename, lightbox_type_value: message.attachment.content_type }, &
     end
 
     def download_link
@@ -115,7 +114,7 @@ class Messages::AttachmentPresentation
     end
 
     def share_button
-      tag.button class: "btn message__action-btn", style: "--width: auto;", data: { controller: "web-share", action: "web-share#share", web_share_files_value: download_url } do
+      tag.button class: "btn message__action-btn", style: "--width: auto;", data: { controller: "web-share", action: "web-share#share", web_share_files_value: download_url, web_share_filename_value: filename, web_share_type_value: message.attachment.content_type } do
         broadcast_image_tag("share.svg", aria: { hidden: "true" }, size: 20) + tag.span("Share #{ filename }", class: "for-screen-reader")
       end
     end

@@ -99,7 +99,7 @@ legend {
 }
 
 .membership-item:has(.btn.invisible) {
-  opacity: 0.5;
+  opacity: 0.6;
 }
 
 /* Dialogs */
@@ -203,11 +203,8 @@ pre {
 
   img {
     display: inline;
+    filter: var(--colorize-black);
     vertical-align: text-top;
-
-    @media (prefers-color-scheme: dark) {
-      filter: invert(100);
-    }
   }
 
   li {

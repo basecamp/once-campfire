@@ -21,6 +21,8 @@ class CachedResponsesTest < ActionDispatch::IntegrationTest
 
   teardown do
     ResponseCache.instance.clear
+    # Variants aren't a fixture table, so reloading fixtures would leave one made here pointing at a deleted blob
+    ActiveStorage::VariantRecord.delete_all
     ActionController::Base.allow_forgery_protection = @previous_forgery
     Rails.cache = @previous_cache
     ActionController::Base.perform_caching = @previous_caching

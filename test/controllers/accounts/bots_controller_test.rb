@@ -42,6 +42,19 @@ class Accounts::BotsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Bender's New Friend", users(:bender).reload.name
   end
 
+  test "create and update with an avatar over the pixel limit" do
+    assert_no_difference -> { User.count } do
+      post account_bots_url, params: { user: { name: "Bender's Friend", avatar: fixture_file_upload("oversized.png", "image/png") } }
+    end
+    assert_redirected_to new_account_bot_url
+    assert_equal "Avatar is too large or can't be read", flash[:alert]
+
+    put account_bot_url(users(:bender)), params: { user: { avatar: fixture_file_upload("oversized.png", "image/png") } }
+    assert_redirected_to edit_account_bot_url(users(:bender))
+    assert_equal "Avatar is too large or can't be read", flash[:alert]
+    assert_not users(:bender).reload.avatar.attached?
+  end
+
   test "destroy" do
     assert_difference -> { User.active_bots.count }, -1 do
       delete account_bot_url(users(:bender))

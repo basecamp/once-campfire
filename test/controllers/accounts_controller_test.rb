@@ -41,6 +41,17 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert accounts(:signal).settings.restrict_room_creation_to_administrators?
   end
 
+  test "edit offers verifying new people's email addresses only while email is on" do
+    get edit_account_url
+    assert_select setting_switch(:verify_email_addresses)
+
+    ActionMailer::Base.perform_deliveries = false
+    get edit_account_url
+    assert_select setting_switch(:verify_email_addresses), count: 0
+  ensure
+    ActionMailer::Base.perform_deliveries = true
+  end
+
   test "edit groups administrators separately from members with a divider" do
     get edit_account_url
 
@@ -101,6 +112,14 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
 
     put account_url, params: { account: { name: "Different" } }
     assert_response :forbidden
+  end
+
+  test "a logo with more pixels than the limit isn't saved" do
+    put account_url, params: { account: { logo: fixture_file_upload("oversized.png", "image/png") } }
+
+    assert_redirected_to edit_account_url
+    assert_equal "Logo is too large or can't be read", flash[:alert]
+    assert_not accounts(:signal).reload.logo.attached?
   end
 
   private

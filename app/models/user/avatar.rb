@@ -2,9 +2,11 @@ module User::Avatar
   extend ActiveSupport::Concern
 
   included do
-    has_one_attached :avatar do |attachable|
+    has_one_attached :avatar, analyze: :immediately do |attachable|
       attachable.variant :square, resize_to_limit: [ 512, 512 ], format: :webp
     end
+
+    validates :avatar, pixel_limit: true
   end
 
   class_methods do

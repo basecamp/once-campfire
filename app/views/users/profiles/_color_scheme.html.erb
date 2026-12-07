@@ -1,0 +1,17 @@
+<fieldset>
+  <legend class="gap">
+    <span class="for-screen-reader">Appearance</span>
+    <%= image_tag "sun.svg", aria: { hidden: "true" }, size: 36, class: "colorize--black" %>
+    <%= image_tag "moon.svg", aria: { hidden: "true" }, size: 36, class: "colorize--black" %>
+  </legend>
+
+  <div class="color-scheme flex flex-wrap gap-half justify-center txt-small">
+    <% ColorSchemeHelper::COLOR_SCHEMES.each do |scheme, option| %>
+      <label class="btn color-scheme__btn">
+        <%= radio_button_tag :color_scheme, scheme, scheme == (color_scheme || "auto"), data: { color_scheme_target: "option", action: "change->color-scheme#choose" } %>
+        <%= image_tag option[:icon], aria: { hidden: "true" }, size: 20, class: "colorize--black" %>
+        <span><%= option[:label] %></span>
+      </label>
+    <% end %>
+  </div>
+</fieldset>

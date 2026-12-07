@@ -1,0 +1,6 @@
+<p class="mail-text">Hi there,</p>
+<p class="mail-text">You're one step away from joining <%= Current.account.name %>. Just click the button below to finish signing up.</p>
+
+<%= render "mailers/button", label: "Finish signing up", url: @join_url %>
+
+<p class="mail-fine-print">This link will work for <%= distance_of_time_in_words(User::EMAIL_VERIFICATION_TOKEN_EXPIRES_IN) %>. If you didn't sign up, you can ignore this email.</p>

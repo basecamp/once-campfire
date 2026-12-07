@@ -31,6 +31,15 @@ class FirstRunsControllerTest < ActionDispatch::IntegrationTest
     assert parsed_cookies.signed[:session_token]
   end
 
+  test "create with an avatar over the pixel limit creates nothing" do
+    assert_no_difference %w[ Account.count User.count Room.count ] do
+      post first_run_url, params: { user: { name: "New Person", email_address: "new@37signals.com", password: "secret123456", avatar: fixture_file_upload("oversized.png", "image/png") } }
+    end
+
+    assert_redirected_to first_run_url
+    assert_equal "Avatar is too large or can't be read", flash[:alert]
+  end
+
   test "create is not vulnerable to race conditions" do
     num_attackers = 5
     url = first_run_url

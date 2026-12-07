@@ -58,6 +58,12 @@
       inset-inline-end: calc(var(--size) / -4);
       position: absolute;
     }
+
+    @media (forced-colors: active) {
+      &::after {
+        background-color: CanvasText;
+      }
+    }
   }
 
   @media (width >= 40em) {
@@ -82,13 +88,7 @@
       inset-inline-start: var(--sidebar-inline-space);
 
       & img {
-        filter: invert(0);
-      }
-
-      @media (prefers-color-scheme: dark) {
-        & img {
-          filter: invert(100%);
-        }
+        filter: var(--colorize-black);
       }
     }
   }
@@ -214,6 +214,12 @@
       inset: 1.3em auto auto 50%;
       transform: translate(-50%);
     }
+
+    @media (forced-colors: active) {
+      &::after {
+        background-color: CanvasText;
+      }
+    }
   }
 }
 
@@ -251,6 +257,12 @@
 
     &:not(:hover) {
       box-shadow: 0 0 0 1px var(--color-text);
+    }
+
+    @media (forced-colors: active) {
+      &:not(:focus-visible) {
+        outline: 1px solid CanvasText;
+      }
     }
   }
 }

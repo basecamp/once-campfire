@@ -17,4 +17,10 @@
     margin-inline: calc((var(--dot-size) / 2) * -1);
     position: absolute;
   }
+
+  @media (forced-colors: active) {
+    &::before {
+      background: CanvasText;
+    }
+  }
 }

@@ -144,7 +144,12 @@
   }
 
   &.message--failed {
-    opacity: 0.5;
+    opacity: 0.6;
+
+    /* The message is faded already */
+    .message__permalink {
+      opacity: 1;
+    }
 
     .message__meta::after {
       content: "🚫";
@@ -519,8 +524,14 @@ img.message__attachment {
 
     animation: wiggle 0.4s both;
 
-    @media (prefers-color-scheme: dark) {
+    html[data-color-scheme="dark"] & {
       --message-background: oklch(var(--lch-red) / 0.2);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html:not([data-color-scheme]) & {
+        --message-background: oklch(var(--lch-red) / 0.2);
+      }
     }
   }
 }
@@ -584,6 +595,15 @@ img.message__attachment {
     position: absolute;
     transform: translateX(-100%);
     z-index: 1;
+  }
+
+  /* A strip along the bottom, so it doesn't cover the file's icon */
+  @media (forced-colors: active) {
+    &::before {
+      background-color: CanvasText;
+      block-size: 0.25em;
+      inset-block: auto 0;
+    }
   }
 
   > div {

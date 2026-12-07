@@ -1,0 +1,23 @@
+#!/usr/bin/env ruby
+require File.expand_path("../../config/environment", File.dirname(__FILE__))
+
+# Resized images are served only once they're made. This makes any an attachment is missing, such as a custom emoji
+# whose background job never ran, except for pictures over the pixel limit.
+ActiveStorage::Attachment.includes(:blob, :record).find_each do |attachment|
+  blob = attachment.blob
+
+  if blob.variable?
+    blob.analyze unless blob.analyzed?
+
+    unless PixelLimit.exceeded_by?(blob)
+      attachment.record.class.attachment_reflections[attachment.name].named_variants.each_key do |name|
+        unless attachment.variant(name).processed?
+          puts "Making the #{name} variant of #{attachment.record_type} #{attachment.record_id}'s #{attachment.name}"
+          attachment.variant(name).processed
+        end
+      end
+    end
+  end
+rescue => error
+  puts "Skipping #{attachment.record_type} #{attachment.record_id}'s #{attachment.name}: #{error.message}"
+end

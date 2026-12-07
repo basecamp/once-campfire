@@ -64,6 +64,10 @@
 
     filter: var(--hover-filter);
     box-shadow: 0 0 0 var(--hover-size) var(--hover-color);
+
+    @media (forced-colors: active) {
+      outline: 2px solid Highlight;
+    }
   }
 
   .input {
@@ -147,8 +151,12 @@
     }
 
     /* Darkening a dark track would sink it into the black knob of a switch that's off: lighten it instead */
+    html[data-color-scheme="dark"] &:where(:not(:active):hover) .switch__input:not(:checked) + .switch__btn {
+      filter: brightness(1.3);
+    }
+
     @media (prefers-color-scheme: dark) {
-      &:where(:not(:active):hover) .switch__input:not(:checked) + .switch__btn {
+      html:not([data-color-scheme]) &:where(:not(:active):hover) .switch__input:not(:checked) + .switch__btn {
         filter: brightness(1.3);
       }
     }
