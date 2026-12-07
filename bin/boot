@@ -48,7 +48,7 @@ class ProcessMonitor
       end
     end
 
-    # Only once: a second TERM tells resque-pool to stop waiting for its workers
+    # Only once: each process gets a single TERM, which lets it finish what it is doing
     def stop
       unless @stopping
         @stopping = true

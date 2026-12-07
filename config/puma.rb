@@ -41,6 +41,8 @@ web_concurrency =
   else Integer(ENV["WEB_CONCURRENCY"])
   end
 
+job_concurrency = Integer(ENV.fetch("JOB_CONCURRENCY") { (Concurrent.available_processor_count * 0.5).ceil })
+
 # Use the `preload_app!` method when specifying a `workers` number.
 # This directive tells Puma to first boot the application and load code
 # before forking the application. This takes advantage of Copy On Write
@@ -71,6 +73,15 @@ before_worker_boot { SqliteWalCheckpoint.start }
 # Compact the master's heap and free its empty pages once before forking, so
 # workers start smaller and keep more of their memory shared with the master.
 before_fork { Process.warmup }
+
+if Rails.configuration.active_job.queue_adapter == :resque
+  # Started while Puma reads this file, so the job process inherits none of the sockets and pipes Puma opens later
+  background_jobs = BackgroundJobs.new(concurrency: job_concurrency)
+  background_jobs.start
+
+  before_restart { background_jobs.stop }
+  after_stopped { background_jobs.stop }
+end
 
 Signal.trap :SIGPROF do
   Thread.list.each do |t|

@@ -51,6 +51,15 @@ module SqliteWalCheckpoint
       end
     end
 
+    # For a fork that this process outlives: the child never inherits the flock, and this process contends again after.
+    def around_fork
+      running = LIFECYCLE_MUTEX.synchronize { @thread&.alive? }
+      stop
+      yield
+    ensure
+      start if running
+    end
+
     def checkpoint
       with_database { |database| checkpoint_on(database) }
     end

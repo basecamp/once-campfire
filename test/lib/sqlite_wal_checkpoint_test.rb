@@ -53,6 +53,20 @@ class SqliteWalCheckpointTest < ActiveSupport::TestCase
     assert_equal :checkpointed, SqliteWalCheckpoint.tick
   end
 
+  test "a process forked around the contender does not inherit its lock" do
+    SqliteWalCheckpoint.database_path_override = build_wal_database(rows: 10)
+    SqliteWalCheckpoint.start(interval: 0.05, enabled: true)
+    wait_until { SqliteWalCheckpoint.tick == :busy }
+
+    SqliteWalCheckpoint.around_fork { @child = fork { sleep 30 } }
+    assert_equal :checkpointed, SqliteWalCheckpoint.tick
+  ensure
+    if @child
+      Process.kill "KILL", @child
+      Process.wait @child
+    end
+  end
+
   test "stop interrupts a long checkpoint interval" do
     waits = observe_waits
     contender = SqliteWalCheckpoint.start(interval: 30, enabled: true)
