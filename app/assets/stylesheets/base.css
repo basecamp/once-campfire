@@ -99,7 +99,7 @@ legend {
 }
 
 .membership-item:has(.btn.invisible) {
-  opacity: 0.5;
+  opacity: 0.6;
 }
 
 /* Dialogs */

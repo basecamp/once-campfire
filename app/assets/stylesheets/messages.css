@@ -144,7 +144,12 @@
   }
 
   &.message--failed {
-    opacity: 0.5;
+    opacity: 0.6;
+
+    /* The message is faded already */
+    .message__permalink {
+      opacity: 1;
+    }
 
     .message__meta::after {
       content: "🚫";
