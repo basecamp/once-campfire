@@ -30,7 +30,7 @@ export default class extends Controller {
 
   async attemptToSubscribe() {
     if (this.#allowed) {
-      const registration = await this.#serviceWorkerRegistration || await this.#registerServiceWorker()
+      const registration = await this.#activeServiceWorkerRegistration()
 
       switch(Notification.permission) {
         case "denied":  { this.#revealNotAllowedNotice(); break }
@@ -63,9 +63,13 @@ export default class extends Controller {
     return navigator.serviceWorker.getRegistration(window.location.origin)
   }
 
-  async #registerServiceWorker() {
-    await navigator.serviceWorker.register("/service-worker.js")
+  async #activeServiceWorkerRegistration() {
+    await this.#serviceWorkerRegistration || await this.#registerServiceWorker()
     return navigator.serviceWorker.ready
+  }
+
+  #registerServiceWorker() {
+    return navigator.serviceWorker.register("/service-worker.js")
   }
 
   #revealNotAllowedNotice() {

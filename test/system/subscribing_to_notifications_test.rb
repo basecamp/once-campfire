@@ -16,8 +16,10 @@ class SubscribingToNotificationsTest < ApplicationSystemTestCase
     join_room rooms(:hq)
     click_on "Notification settings for this room"
 
-    within "dialog[open]" do
-      assert_text "This browser can’t get notifications"
+    dialog = find("dialog[open]")
+    assert_equal "This browser can’t get notifications", find(id: dialog["aria-labelledby"]).text
+
+    within dialog do
       assert_text "Use another browser"
       assert_no_text "Brave"
     end
