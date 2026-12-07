@@ -519,8 +519,14 @@ img.message__attachment {
 
     animation: wiggle 0.4s both;
 
-    @media (prefers-color-scheme: dark) {
+    html[data-color-scheme="dark"] & {
       --message-background: oklch(var(--lch-red) / 0.2);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html:not([data-color-scheme]) & {
+        --message-background: oklch(var(--lch-red) / 0.2);
+      }
     }
   }
 }

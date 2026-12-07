@@ -32,8 +32,18 @@
   --color-selected-dark: oklch(var(--lch-blue-dark));
   --color-alert: oklch(var(--lch-orange));
 
-  /* Redefine named color values for dark mode */
-  @media (prefers-color-scheme: dark) {
+  /* Icons are black: these keep them black, or white, against the background */
+  --colorize-black: invert(0%);
+  --colorize-white: invert(100%);
+
+  &[data-color-scheme="light"] {
+    color-scheme: light;
+  }
+
+  /* Redefine named color values for dark mode, when it's picked, or when the system asks for it and nothing is */
+  &[data-color-scheme="dark"] {
+    color-scheme: dark;
+
     --lch-black: 100% 0 0;
     --lch-white: 0% 0 0;
     --lch-gray: 25.2% 0 0;
@@ -46,6 +56,29 @@
     --lch-blue-dark: 42.25% 0.07 248;
     --lch-red: 73.8% 0.184 29.18;
     --lch-green: 75% 0.21 141.89;
+
+    --colorize-black: invert(100%);
+    --colorize-white: invert(0%);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &:not([data-color-scheme]) {
+      --lch-black: 100% 0 0;
+      --lch-white: 0% 0 0;
+      --lch-gray: 25.2% 0 0;
+      --lch-gray-dark: 30.12% 0 0;
+      --lch-gray-darker: 44.95% 0 0;
+      --lch-gray-mid: 54% 0 0;
+      --lch-gray-darkest: 66% 0 0;
+      --lch-blue: 72.25% 0.16 248;
+      --lch-blue-light: 28.11% 0.053 248;
+      --lch-blue-dark: 42.25% 0.07 248;
+      --lch-red: 73.8% 0.184 29.18;
+      --lch-green: 75% 0.21 141.89;
+
+      --colorize-black: invert(100%);
+      --colorize-white: invert(0%);
+    }
   }
 
   /* For people who ask their system for more contrast, push the border, switch and subtle text greys further from
@@ -56,10 +89,20 @@
     --lch-gray-darkest: 35% 0.005 96;
     --lch-blue-dark: var(--lch-blue);
 
-    @media (prefers-color-scheme: dark) {
+    &[data-color-scheme="dark"] {
       --lch-gray-darker: 70% 0 0;
       --lch-gray-mid: 57% 0 0;
       --lch-gray-darkest: 82% 0 0;
+      --lch-blue-dark: var(--lch-blue);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      &:not([data-color-scheme]) {
+        --lch-gray-darker: 70% 0 0;
+        --lch-gray-mid: 57% 0 0;
+        --lch-gray-darkest: 82% 0 0;
+        --lch-blue-dark: var(--lch-blue);
+      }
     }
   }
 }
