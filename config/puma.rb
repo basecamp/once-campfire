@@ -34,7 +34,12 @@ pidfile ENV.fetch("PIDFILE") { "tmp/pids/server.pid" }
 #
 # Count the CPUs this container may use: its CPU quota when it has one (ONCE's
 # CPU limit, `docker run --cpus`), otherwise every CPU it can see.
-web_concurrency = Integer(ENV.fetch("WEB_CONCURRENCY") { (Concurrent.available_processor_count * 0.666).ceil })
+web_concurrency =
+  case ENV["WEB_CONCURRENCY"]
+  when nil, "" then (Concurrent.available_processor_count * 0.666).ceil
+  when "auto"  then Concurrent.available_processor_count.to_i # As Puma reads it
+  else Integer(ENV["WEB_CONCURRENCY"])
+  end
 
 # Use the `preload_app!` method when specifying a `workers` number.
 # This directive tells Puma to first boot the application and load code
@@ -62,6 +67,9 @@ if web_concurrency > 1
   # Compact the master's heap and free its empty pages once before forking, so
   # workers start smaller and keep more of their memory shared with the master.
   before_fork { Process.warmup }
+else
+  # Puma would otherwise take its worker count from WEB_CONCURRENCY itself
+  workers 0
 end
 
 Signal.trap :SIGPROF do
