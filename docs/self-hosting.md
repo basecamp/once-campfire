@@ -229,3 +229,15 @@ docker run --rm \
 ```
 
 Then start Campfire again.
+
+### Community guides
+
+People in the community have shared templates and guides for running Campfire on other platforms.
+They're contributed by the community and aren't officially supported: we haven't tested them, and they may fall behind new Campfire releases.
+If one doesn't work for you, ask in its discussion.
+
+- **Dokploy:** a [template](https://github.com/ZaLiTHkA/dokploy-templates/tree/feat/campfire-template/blueprints/campfire) ([discussion](https://github.com/basecamp/once-campfire/discussions/286))
+- **Kamal:** an [example `deploy.yml`](https://github.com/basecamp/once-campfire/discussions/94#discussioncomment-14665320) using Cloudflare for TLS
+- **Nginx:** a [reverse proxy config](https://github.com/basecamp/once-campfire/discussions/74#discussioncomment-14462906) that passes WebSockets through
+- **DigitalOcean and IBM Cloud:** a [Terraform plan](https://github.com/jjasghar/tf-campfire) ([discussion](https://github.com/basecamp/once-campfire/discussions/45))
+- **Oracle Cloud with Cloudflare:** an [installation guide](https://www.nibzard.com/campfire-oracle-cloud) ([discussion](https://github.com/basecamp/once-campfire/discussions/166))
