@@ -86,6 +86,12 @@
     content: "";
     inline-size: 0.6rem;
   }
+
+  @media (forced-colors: active) {
+    &::before {
+      background-color: CanvasText;
+    }
+  }
 }
 
 .composer__recording-duration {

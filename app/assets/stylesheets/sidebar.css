@@ -58,6 +58,12 @@
       inset-inline-end: calc(var(--size) / -4);
       position: absolute;
     }
+
+    @media (forced-colors: active) {
+      &::after {
+        background-color: CanvasText;
+      }
+    }
   }
 
   @media (width >= 40em) {
@@ -208,6 +214,12 @@
       inset: 1.3em auto auto 50%;
       transform: translate(-50%);
     }
+
+    @media (forced-colors: active) {
+      &::after {
+        background-color: CanvasText;
+      }
+    }
   }
 }
 
@@ -245,6 +257,12 @@
 
     &:not(:hover) {
       box-shadow: 0 0 0 1px var(--color-text);
+    }
+
+    @media (forced-colors: active) {
+      &:not(:focus-visible) {
+        outline: 1px solid CanvasText;
+      }
     }
   }
 }
