@@ -42,6 +42,8 @@ Rails.application.routes.draw do
 
   get "join/:join_code", to: "users#new", as: :join
   post "join/:join_code", to: "users#create"
+  get "join/:join_code/email_verification", to: "users/email_verifications#new", as: :join_email_verification
+  post "join/:join_code/email_verification", to: "users/email_verifications#create"
 
   resources :qr_code, only: :show
 

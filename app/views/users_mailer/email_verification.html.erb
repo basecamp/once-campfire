@@ -1,0 +1,5 @@
+<p>Hi,</p>
+
+<p>Someone asked to join <%= Current.account.name %> on Campfire with this email address. If it was you, <%= link_to "finish signing up", @join_url %>.</p>
+
+<p>The link works for <%= distance_of_time_in_words(User::EMAIL_VERIFICATION_TOKEN_EXPIRES_IN) %>. If you didn't ask for this, you can ignore this email.</p>

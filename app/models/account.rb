@@ -8,10 +8,16 @@ class Account < ApplicationRecord
 
   validates :logo, pixel_limit: true
 
-  has_json :settings, restrict_room_creation_to_administrators: false, restrict_custom_emoji_to_administrators: false, voice_notes_enabled: true
+  has_json :settings, restrict_room_creation_to_administrators: false, restrict_custom_emoji_to_administrators: false, voice_notes_enabled: true,
+    verify_email_addresses: false
 
   def custom_emoji_addable_by?(user)
     user.administrator? || !settings.restrict_custom_emoji_to_administrators?
+  end
+
+  # Only while email is on, since without it nobody could finish signing up
+  def verifies_email_addresses?
+    settings.verify_email_addresses? && ApplicationMailer.perform_deliveries
   end
 
   def logo_variant(size)
