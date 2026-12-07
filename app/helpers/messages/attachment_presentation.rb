@@ -104,7 +104,7 @@ class Messages::AttachmentPresentation
 
     def lightbox_link(&)
       link_to rails_blob_path(message.attachment), class: "flex", data: {
-        lightbox_target: "image", action: "lightbox#open", lightbox_url_value: download_url }, &
+        lightbox_target: "image", action: "lightbox#open", lightbox_url_value: download_url, lightbox_filename_value: filename, lightbox_type_value: message.attachment.content_type }, &
     end
 
     def download_link
@@ -114,7 +114,7 @@ class Messages::AttachmentPresentation
     end
 
     def share_button
-      tag.button class: "btn message__action-btn", style: "--width: auto;", data: { controller: "web-share", action: "web-share#share", web_share_files_value: download_url } do
+      tag.button class: "btn message__action-btn", style: "--width: auto;", data: { controller: "web-share", action: "web-share#share", web_share_files_value: download_url, web_share_filename_value: filename, web_share_type_value: message.attachment.content_type } do
         broadcast_image_tag("share.svg", aria: { hidden: "true" }, size: 20) + tag.span("Share #{ filename }", class: "for-screen-reader")
       end
     end
