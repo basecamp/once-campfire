@@ -55,22 +55,22 @@ plugin :tmp_restart
 Membership.disconnect_all
 
 # One process runs without a cluster: a master beside a single worker would only hold another copy of the app.
-# Single mode never forks, so the initializer's checkpoint contender keeps running.
+# Puma would otherwise take its worker count from WEB_CONCURRENCY itself, hence the explicit 0.
 if web_concurrency > 1
   workers web_concurrency
-
-  # Initializer starts a contender in this process. Stop before fork so workers
-  # do not inherit the flock; each worker starts its own contender.
-  before_fork { SqliteWalCheckpoint.stop }
-  before_worker_boot { SqliteWalCheckpoint.start }
-
-  # Compact the master's heap and free its empty pages once before forking, so
-  # workers start smaller and keep more of their memory shared with the master.
-  before_fork { Process.warmup }
 else
-  # Puma would otherwise take its worker count from WEB_CONCURRENCY itself
   workers 0
 end
+
+# Initializer starts a contender in this process. Stop before fork so workers
+# do not inherit the flock; each worker starts its own contender. Single-process
+# mode never forks, so the initializer's contender keeps running.
+before_fork { SqliteWalCheckpoint.stop }
+before_worker_boot { SqliteWalCheckpoint.start }
+
+# Compact the master's heap and free its empty pages once before forking, so
+# workers start smaller and keep more of their memory shared with the master.
+before_fork { Process.warmup }
 
 Signal.trap :SIGPROF do
   Thread.list.each do |t|
