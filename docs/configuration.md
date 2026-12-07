@@ -68,6 +68,7 @@ The defaults fit the CPUs the container can use, so most installs never need the
 | Variable | Default | What it does |
 |---|---|---|
 | `WEB_CONCURRENCY` | Two thirds of the CPUs, rounded up | How many web server processes Campfire runs. |
+| `JOB_CONCURRENCY` | Half the CPUs, rounded up | How many processes run background jobs, apart from the one for video transcoding. |
 | `RAILS_MAX_THREADS` | `5` | How many requests each web server process handles at once. |
 | `RAILS_MIN_THREADS` | Same as `RAILS_MAX_THREADS` | How many of those threads each process keeps ready. |
 | `CAMPFIRE_RESPONSE_CACHE_MB` | `64` | How much memory each web server process uses to cache room, message, sidebar and search pages. `0` turns the cache off. Every request still checks who's asking and whether they're in the room. |
@@ -75,7 +76,9 @@ The defaults fit the CPUs the container can use, so most installs never need the
 | `HTTP_READ_TIMEOUT` | `300` | Seconds Campfire waits for a request to arrive, including uploads. |
 | `HTTP_WRITE_TIMEOUT` | `300` | Seconds Campfire spends sending a response, including downloads. |
 
-Background jobs run in half as many processes as there are CPUs, rounded up, and video transcoding gets one more of its own.
+Video transcoding gets a background job process of its own, so a long video never holds up messages and notifications.
+
+With one CPU, Campfire runs a single web server process and a single background job process to save memory. That job process also transcodes videos, so other jobs wait while a video is being transcoded.
 
 The `HTTP_*` timeouts belong to [Thruster](https://github.com/basecamp/thruster), the web server in front of Campfire. Its README lists the rest of its settings.
 

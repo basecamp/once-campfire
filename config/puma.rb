@@ -34,10 +34,7 @@ pidfile ENV.fetch("PIDFILE") { "tmp/pids/server.pid" }
 #
 # Count the CPUs this container may use: its CPU quota when it has one (ONCE's
 # CPU limit, `docker run --cpus`), otherwise every CPU it can see.
-worker_count = (Concurrent.available_processor_count * 0.666).ceil
-workers ENV.fetch("WEB_CONCURRENCY") { worker_count }
-
-ENV["JOB_CONCURRENCY"] ||= worker_count.to_s
+web_concurrency = Integer(ENV.fetch("WEB_CONCURRENCY") { (Concurrent.available_processor_count * 0.666).ceil })
 
 # Use the `preload_app!` method when specifying a `workers` number.
 # This directive tells Puma to first boot the application and load code
@@ -52,15 +49,20 @@ plugin :tmp_restart
 # Reset all membership connections
 Membership.disconnect_all
 
-# Initializer starts a contender in this process. Stop before fork so workers
-# do not inherit the flock; each worker starts its own contender. Single-process
-# mode never forks, so the initializer's contender keeps running.
-before_fork { SqliteWalCheckpoint.stop }
-before_worker_boot { SqliteWalCheckpoint.start }
+# One process runs without a cluster: a master beside a single worker would only hold another copy of the app.
+# Single mode never forks, so the initializer's checkpoint contender keeps running.
+if web_concurrency > 1
+  workers web_concurrency
 
-# Compact the master's heap and free its empty pages once before forking, so
-# workers start smaller and keep more of their memory shared with the master.
-before_fork { Process.warmup }
+  # Initializer starts a contender in this process. Stop before fork so workers
+  # do not inherit the flock; each worker starts its own contender.
+  before_fork { SqliteWalCheckpoint.stop }
+  before_worker_boot { SqliteWalCheckpoint.start }
+
+  # Compact the master's heap and free its empty pages once before forking, so
+  # workers start smaller and keep more of their memory shared with the master.
+  before_fork { Process.warmup }
+end
 
 Signal.trap :SIGPROF do
   Thread.list.each do |t|
