@@ -1,5 +1,5 @@
 class User < ApplicationRecord
-  include Avatar, Bannable, Bot, Mentionable, Role, Transferable
+  include Avatar, Bannable, Bot, EmailVerification, Mentionable, Role, Transferable
 
   has_many :memberships, dependent: :delete_all
   has_many :rooms, through: :memberships
@@ -42,6 +42,10 @@ class User < ApplicationRecord
         user
       end
     end
+  end
+
+  def first_name
+    name.split.first
   end
 
   def initials

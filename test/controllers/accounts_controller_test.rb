@@ -41,6 +41,17 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert accounts(:signal).settings.restrict_room_creation_to_administrators?
   end
 
+  test "edit offers verifying new people's email addresses only while email is on" do
+    get edit_account_url
+    assert_select setting_switch(:verify_email_addresses)
+
+    ActionMailer::Base.perform_deliveries = false
+    get edit_account_url
+    assert_select setting_switch(:verify_email_addresses), count: 0
+  ensure
+    ActionMailer::Base.perform_deliveries = true
+  end
+
   test "edit groups administrators separately from members with a divider" do
     get edit_account_url
 
