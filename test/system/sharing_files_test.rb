@@ -5,7 +5,7 @@ class SharingFilesTest < ApplicationSystemTestCase
     sign_in "jz@37signals.com"
 
     @moon = post_file "moon.jpg", "image/jpeg"
-    @earth = post_file "earth.png", "image/png"
+    @campfire = post_file "campfire.png", "image/png"
   end
 
   test "sharing a picture shares it under its own name" do
@@ -44,11 +44,11 @@ class SharingFilesTest < ApplicationSystemTestCase
 
       find("body").send_keys(:escape)
       assert_selector ".lightbox__btn--share[data-web-share-files-value='']", visible: :hidden
-      open_lightbox @earth
+      open_lightbox @campfire
       assert_no_selector ".lightbox__btn--share[aria-label='Ready, tap to share']"
       share_button.click
 
-      assert_shared [ "earth.png" ]
+      assert_shared [ "campfire.png" ]
     end
   end
 
@@ -147,7 +147,8 @@ class SharingFilesTest < ApplicationSystemTestCase
     end
 
     def assert_shared(filenames)
-      page.document.synchronize do
+      # Each share downloads the file, then the stand-in share sheet stays open for a second
+      page.document.synchronize(10) do
         shared = page.evaluate_script("window.sharedFiles")
         raise Capybara::ExpectationNotMet, "Shared #{shared}" unless shared == filenames
       end
