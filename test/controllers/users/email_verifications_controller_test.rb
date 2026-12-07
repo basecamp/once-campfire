@@ -20,6 +20,15 @@ class Users::EmailVerificationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Check your email for a link to finish signing up.", flash[:notice]
   end
 
+  test "create tells someone who already has an account to sign in instead, and says the same as for anyone else" do
+    assert_enqueued_email_with UsersMailer, :existing_account, args: [ users(:david) ] do
+      post join_email_verification_url(@join_code), params: { email_address: users(:david).email_address }
+    end
+
+    assert_redirected_to join_email_verification_url(@join_code)
+    assert_equal "Check your email for a link to finish signing up.", flash[:notice]
+  end
+
   test "create stops sending past the rate limit" do
     Users::EmailVerificationsController.cache_store.stubs(:increment).returns(11)
 

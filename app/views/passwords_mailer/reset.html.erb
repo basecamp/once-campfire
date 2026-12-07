@@ -1,5 +1,5 @@
-<p>Hi <%= @user.name %>,</p>
+<p class="mail-text">Hi <%= @user.name %>! Here's your link to choose a new password for <%= Current.account.name %>.</p>
 
-<p>Someone asked to reset your Campfire password. If it was you, <%= link_to "choose a new password", session_password_reset_url(@reset_token) %>.</p>
+<%= render "mailers/button", label: "Choose a new password", url: session_password_reset_url(@reset_token) %>
 
-<p>The link works for <%= distance_of_time_in_words(User::PASSWORD_RESET_TOKEN_EXPIRES_IN) %>. If you didn't ask for this, you can ignore this email and your password stays the same.</p>
+<p class="mail-fine-print">This link works for <%= distance_of_time_in_words(User::PASSWORD_RESET_TOKEN_EXPIRES_IN) %>. Didn't ask for a new password? No worries, just ignore this email and your password stays the same.</p>

@@ -1,7 +1,5 @@
-Hi <%= @user.name %>,
-
-Someone asked to reset your Campfire password. If it was you, choose a new password here:
+Hi <%= @user.name %>! Here's your link to choose a new password for <%= Current.account.name %>:
 
 <%= session_password_reset_url(@reset_token) %>
 
-The link works for <%= distance_of_time_in_words(User::PASSWORD_RESET_TOKEN_EXPIRES_IN) %>. If you didn't ask for this, you can ignore this email and your password stays the same.
+This link works for <%= distance_of_time_in_words(User::PASSWORD_RESET_TOKEN_EXPIRES_IN) %>. Didn't ask for a new password? No worries, just ignore this email and your password stays the same.

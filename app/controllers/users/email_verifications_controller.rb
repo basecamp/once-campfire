@@ -12,7 +12,11 @@ class Users::EmailVerificationsController < ApplicationController
   end
 
   def create
-    UsersMailer.email_verification(params.expect(:email_address), params[:join_code]).deliver_later
+    if user = User.active.without_bots.find_by(email_address: params.expect(:email_address))
+      UsersMailer.existing_account(user).deliver_later
+    else
+      UsersMailer.email_verification(params.expect(:email_address), params[:join_code]).deliver_later
+    end
 
     redirect_to join_email_verification_url(params[:join_code]), notice: "Check your email for a link to finish signing up."
   end
