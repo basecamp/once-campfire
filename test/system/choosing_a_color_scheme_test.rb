@@ -32,7 +32,7 @@ class ChoosingAColorSchemeTest < ApplicationSystemTestCase
     assert_selector "meta[name='theme-color'][media='(prefers-color-scheme: light)'][content='#ffffff']", visible: :hidden
   end
 
-  test "a color scheme picked in another tab applies on the next page" do
+  test "a color scheme picked in another tab applies on the next page, or when coming back to the tab" do
     emulate_device_color_scheme "light"
     join_room rooms(:designers)
     assert_background "light"
@@ -42,8 +42,20 @@ class ChoosingAColorSchemeTest < ApplicationSystemTestCase
 
     assert_current_path room_path(rooms(:hq))
     assert_background "dark"
-    assert page.evaluate_script("window.sameDocument"), "Turbo didn't keep the page"
     assert_theme_color "#000000"
+    assert page.evaluate_script("window.sameDocument"), "Turbo didn't keep the page"
+
+    visit user_profile_url
+    assert_checked_field "Always dark", visible: :all
+
+    page.execute_script "document.cookie = 'color_scheme=light; path=/'; document.dispatchEvent(new Event('visibilitychange'))"
+    assert_background "light"
+    assert_checked_field "Always light", visible: :all
+    assert_theme_color "#ffffff"
+  end
+
+  teardown do
+    emulate_device_color_scheme nil
   end
 
   private
@@ -53,7 +65,7 @@ class ChoosingAColorSchemeTest < ApplicationSystemTestCase
     end
 
     def emulate_device_color_scheme(scheme)
-      page.driver.browser.execute_cdp "Emulation.setEmulatedMedia", features: [ { name: "prefers-color-scheme", value: scheme } ]
+      page.driver.browser.execute_cdp "Emulation.setEmulatedMedia", features: [ { name: "prefers-color-scheme", value: scheme.to_s } ]
     end
 
     def assert_background(scheme)

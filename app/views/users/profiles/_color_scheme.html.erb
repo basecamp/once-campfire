@@ -8,7 +8,7 @@
   <div class="color-scheme flex flex-wrap gap-half justify-center txt-small">
     <% ColorSchemeHelper::COLOR_SCHEMES.each do |scheme, option| %>
       <label class="btn color-scheme__btn">
-        <%= radio_button_tag :color_scheme, scheme, scheme == (color_scheme || "auto"), data: { action: "change->color-scheme#choose" } %>
+        <%= radio_button_tag :color_scheme, scheme, scheme == (color_scheme || "auto"), data: { color_scheme_target: "option", action: "change->color-scheme#choose" } %>
         <%= image_tag option[:icon], aria: { hidden: "true" }, size: 20, class: "colorize--black" %>
         <span><%= option[:label] %></span>
       </label>
