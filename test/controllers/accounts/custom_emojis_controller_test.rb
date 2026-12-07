@@ -16,6 +16,17 @@ class Accounts::CustomEmojisControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{account_custom_emoji_path(custom_emojis(:campfire))}']", count: 0
   end
 
+  test "index without emoji says how to add one, or that only admins can" do
+    CustomEmoji.delete_all
+
+    get account_custom_emojis_url
+    assert_select ".custom-emoji__empty", text: /Add one above/
+
+    accounts(:signal).update!(settings: { restrict_custom_emoji_to_administrators: true })
+    get account_custom_emojis_url
+    assert_select ".custom-emoji__empty", text: /Only admins can add them/
+  end
+
   test "anyone can add an emoji" do
     assert_difference -> { CustomEmoji.count }, +1 do
       post account_custom_emojis_url, params: { custom_emoji: { name: ":Wave:", image: fixture_file_upload("campfire.png", "image/png") } }
