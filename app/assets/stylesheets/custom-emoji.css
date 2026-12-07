@@ -102,3 +102,11 @@ action-text-attachment[content-type~="application/vnd.campfire.custom-emoji"] {
   position: relative;
   vertical-align: middle;
 }
+
+.custom-emoji__empty {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  padding-block: var(--block-space-double);
+}
