@@ -73,13 +73,13 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     accounts(:signal).update!(settings: { verify_email_addresses: true })
     token = User.email_verification_token_for("new@example.com")
 
-    get join_url(@join_code, verification: token)
+    get join_url(@join_code, verification_token: token)
     assert_response :success
     assert_select "input[name='user[email_address]'][value='new@example.com'][readonly]"
-    assert_select "input[type=hidden][name=verification][value='#{token}']"
+    assert_select "input[type=hidden][name=verification_token][value='#{token}']"
 
     assert_difference -> { User.count }, 1 do
-      post join_url(@join_code), params: { verification: token, user: { name: "New Person", email_address: "other@example.com", password: "secret123456" } }
+      post join_url(@join_code), params: { verification_token: token, user: { name: "New Person", email_address: "other@example.com", password: "secret123456" } }
     end
     assert_redirected_to root_url
     assert_equal "new@example.com", User.last.email_address
@@ -90,7 +90,7 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     token = User.email_verification_token_for("new@example.com")
 
     travel User::EMAIL_VERIFICATION_TOKEN_EXPIRES_IN + 1.minute do
-      get join_url(@join_code, verification: token)
+      get join_url(@join_code, verification_token: token)
     end
 
     assert_redirected_to join_email_verification_url(@join_code)
@@ -101,9 +101,9 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     accounts(:signal).update!(settings: { verify_email_addresses: true })
     token = User.email_verification_token_for("new@example.com")
 
-    post join_url(@join_code), params: { verification: token, user: { name: "New Person", password: "secret123456", avatar: fixture_file_upload("oversized.png", "image/png") } }
+    post join_url(@join_code), params: { verification_token: token, user: { name: "New Person", password: "secret123456", avatar: fixture_file_upload("oversized.png", "image/png") } }
 
-    assert_redirected_to join_url(@join_code, verification: token)
+    assert_redirected_to join_url(@join_code, verification_token: token)
   end
 
   test "with email verification on but email off, people sign up without verifying" do
@@ -118,5 +118,9 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
     end
   ensure
     ActionMailer::Base.perform_deliveries = true
+  end
+
+  test "the verification token stays out of the logs" do
+    assert_equal "[FILTERED]", ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters).filter("verification_token" => "secret")["verification_token"]
   end
 end

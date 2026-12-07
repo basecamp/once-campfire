@@ -9,8 +9,8 @@ class UsersMailerTest < ActionMailer::TestCase
     assert_equal [ "campfire@example.com" ], email.from
     assert_equal "Finish joining #{accounts(:signal).name}", email.subject
 
-    join_url = email.text_part.body.to_s[%r{http://www\.example\.com/join/#{join_code}\?verification=\S+}]
-    token = Rack::Utils.parse_query(URI.parse(join_url).query)["verification"]
+    join_url = email.text_part.body.to_s[%r{http://www\.example\.com/join/#{join_code}\?verification_token=\S+}]
+    token = Rack::Utils.parse_query(URI.parse(join_url).query)["verification_token"]
     assert_equal "new@example.com", User.email_address_verified_by(token)
     assert_includes email.html_part.body.to_s, %(href="#{ERB::Util.html_escape(join_url)}")
     assert_includes email.text_part.body.to_s, "This link will work for 1 day."

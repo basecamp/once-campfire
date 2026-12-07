@@ -16,7 +16,7 @@ class UsersController < ApplicationController
   rescue ActiveRecord::RecordNotUnique
     redirect_to new_session_url(email_address: user_params[:email_address])
   rescue ActiveRecord::RecordInvalid => error
-    redirect_to join_url(params[:join_code], verification: params[:verification]), alert: error.record.errors.full_messages.to_sentence
+    redirect_to join_url(params[:join_code], verification_token: params[:verification_token]), alert: error.record.errors.full_messages.to_sentence
   end
 
   def show
@@ -32,13 +32,13 @@ class UsersController < ApplicationController
     end
 
     def set_verified_email_address
-      unless @verified_email_address = User.email_address_verified_by(params[:verification])
+      unless @verified_email_address = User.email_address_verified_by(params[:verification_token])
         redirect_to join_email_verification_url(params[:join_code]), alert: verification_alert
       end
     end
 
     def verification_alert
-      "That link has expired. Ask for a new one." if params[:verification].present?
+      "That link has expired. Ask for a new one." if params[:verification_token].present?
     end
 
     def user_params

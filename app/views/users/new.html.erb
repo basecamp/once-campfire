@@ -11,7 +11,7 @@
 <% end %>
 
 <%= form_with model: @user, url: join_path(params[:join_code]), class: "center" do |form| %>
-  <%= hidden_field_tag :verification, params[:verification] if params[:verification] %>
+  <%= hidden_field_tag :verification_token, params[:verification_token] if params[:verification_token] %>
 
   <section class="nametag u-relative">
     <div class="flex justify-center align-center pad-block">

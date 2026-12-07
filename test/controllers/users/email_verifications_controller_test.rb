@@ -29,6 +29,27 @@ class Users::EmailVerificationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Check your email for a link to finish signing up.", flash[:notice]
   end
 
+  test "create sends to the address alone, however it's typed" do
+    assert_enqueued_email_with UsersMailer, :email_verification, args: [ "new@example.com", @join_code ] do
+      post join_email_verification_url(@join_code), params: { email_address: "  New@Example.com " }
+    end
+
+    assert_enqueued_email_with UsersMailer, :existing_account, args: [ users(:david) ] do
+      post join_email_verification_url(@join_code), params: { email_address: users(:david).email_address.upcase }
+    end
+  end
+
+  test "create sends nothing to anything but one email address" do
+    [ "new@example.com, other@example.org", "Someone <new@example.com>", "not an address" ].each do |email_address|
+      assert_no_enqueued_emails do
+        post join_email_verification_url(@join_code), params: { email_address: email_address }
+      end
+
+      assert_redirected_to join_email_verification_url(@join_code)
+      assert_equal "Enter an email address like name@example.com.", flash[:alert]
+    end
+  end
+
   test "create stops sending past the rate limit" do
     Users::EmailVerificationsController.cache_store.stubs(:increment).returns(11)
 
