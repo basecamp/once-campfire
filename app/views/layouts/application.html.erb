@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html>
+<html <%= tag.attributes data: { color_scheme: color_scheme, controller: "color-scheme", action: "turbo:load@document->color-scheme#restore visibilitychange@document->color-scheme#restore" } %>>
   <head>
     <%= page_title_tag %>
 
     <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
     <meta name="view-transition" content="same-origin">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" data-color-scheme="light">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" data-color-scheme="dark">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <%= csp_meta_tag %>
     <%= current_user_meta_tags %>

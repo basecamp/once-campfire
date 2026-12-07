@@ -185,13 +185,8 @@
     inline-size: var(--icon-size);
     background: url("remove-circle.svg") no-repeat center;
     margin-inline: 0.5em -0.5em;
+    filter: var(--colorize-black);
     flex-shrink: 0;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    &::after {
-      filter: invert(100%);
-    }
   }
 }
 

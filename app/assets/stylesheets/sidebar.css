@@ -82,13 +82,7 @@
       inset-inline-start: var(--sidebar-inline-space);
 
       & img {
-        filter: invert(0);
-      }
-
-      @media (prefers-color-scheme: dark) {
-        & img {
-          filter: invert(100%);
-        }
+        filter: var(--colorize-black);
       }
     }
   }
