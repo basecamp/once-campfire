@@ -32,6 +32,15 @@ ENV RAILS_ENV="production" \
     BUNDLE_WITHOUT="development" \
     LD_PRELOAD="/usr/local/lib/libjemalloc.so"
 
+# jemalloc would otherwise size its arenas by the host's CPUs rather than the container's, and keep freed memory
+# around for 10 seconds. Ruby's lock means a process rarely mallocs from two threads at once, so two arenas are
+# enough, and a background thread hands freed memory back to the system after a second.
+ENV MALLOC_CONF="narenas:2,background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:0"
+
+# Grow Ruby's heap by 10% rather than 80% when it fills up, and run a full GC sooner as old objects pile up
+ENV RUBY_GC_HEAP_GROWTH_FACTOR="1.1" \
+    RUBY_GC_HEAP_OLDOBJECT_LIMIT_FACTOR="1.2"
+
 
 # Throw-away build stage to reduce size of final image
 FROM base AS build
