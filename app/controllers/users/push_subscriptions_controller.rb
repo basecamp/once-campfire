@@ -27,12 +27,15 @@ class Users::PushSubscriptionsController < ApplicationController
     end
 
     # A password change ends every session and subscription. A request that authenticated just before it mustn't
-    # put one back, so the session is checked under the same write lock as the save, and the endpoint is looked up
-    # again there, past the query cache, so two tabs posting at once register it once. Validation, which resolves
-    # the endpoint's address, runs before taking the lock.
+    # put one back, so the session is checked under the same lock as the save: SQLite's write lock, or the user's row
+    # on other databases, which a password change updates. The endpoint is looked up again there, past the query cache,
+    # so two tabs posting at once register it once. Validation, which resolves the endpoint's address, runs before
+    # taking the lock.
     def register_while_signed_in(subscription)
       Push::Subscription.uncached do
         Push::Subscription.transaction do
+          User.lock.find(Current.user.id)
+
           if Session.exists?(Current.session.id)
             if existing = @push_subscriptions.find_by(push_subscription_params)
               existing.touch

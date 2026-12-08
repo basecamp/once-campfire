@@ -1,0 +1,30 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  host: <%= ENV.fetch("POSTGRES_HOST", "127.0.0.1") %>
+  port: <%= ENV.fetch("POSTGRES_PORT", "5432") %>
+  username: <%= ENV.fetch("POSTGRES_USER", "postgres") %>
+  password: <%= ENV["POSTGRES_PASSWORD"].to_json %>
+  sslmode: <%= ENV.fetch("POSTGRES_SSL_MODE", "prefer") %>
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 10 } %>
+  schema_dump: schema_postgresql.rb
+
+development:
+  primary:
+    <<: *default
+    database: <%= ENV.fetch("POSTGRES_DATABASE", "campfire_development") %>
+
+test:
+  primary:
+    <<: *default
+    database: campfire_test
+
+performance:
+  primary:
+    <<: *default
+    database: <%= ENV.fetch("POSTGRES_DATABASE", "campfire_performance") %>
+
+production:
+  primary:
+    <<: *default
+    database: <%= ENV.fetch("POSTGRES_DATABASE", "campfire_production") %>

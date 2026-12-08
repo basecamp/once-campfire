@@ -36,8 +36,14 @@ class ActiveSupport::TestCase
 
   # fixtures :all inserts messages before rooms, so INSERT triggers cannot count
   # yet. Backfill once after load; ensure! covers schema.rb (triggers not dumped).
+  #
+  # Tests that commit leave rows in tables without fixtures, such as messages' search index, which would clash with
+  # the ids of the messages created after the fixtures load again.
   def load_fixtures(config)
     fixtures = super
+    %w[ message_search_index bans import_origins active_storage_variant_records ].each do |table|
+      ActiveRecord::Base.connection.execute "delete from #{table}"
+    end
     Room::MessagesCount.ensure!
     Room::MessagesCount.backfill!
     fixtures

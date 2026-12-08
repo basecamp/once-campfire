@@ -4,9 +4,13 @@ class Rooms::Direct < Room
   class << self
     # Two people opening their room with each other at once, or one of them from two tabs, would each find nothing
     # and each create a room. Rails begins SQLite transactions immediate, holding the write lock from the start, so
-    # the second one waits for the first to create the room and then finds it.
+    # the second one waits for the first to create the room and then finds it. Other databases lock only rows, so
+    # the second one waits on one of the users instead.
     def find_or_create_for(users)
-      transaction { find_for(users) || create_for({}, users: users) }
+      transaction do
+        User.lock.find(users.pluck(:id).min)
+        find_for(users) || create_for({}, users: users)
+      end
     end
 
     private

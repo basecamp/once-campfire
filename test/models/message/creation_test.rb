@@ -1,7 +1,7 @@
 require "test_helper"
 
 class Message::CreationTest < ActiveSupport::TestCase
-  include ActionDispatch::TestProcess
+  include ActionDispatch::TestProcess, SearchTestHelper
 
   setup do
     @room = rooms(:designers)
@@ -127,6 +127,6 @@ class MessageCreationCommitTest < ActiveSupport::TestCase
     assert_equal 1, sql.count { |statement| statement.match?(/\ACOMMIT\b/i) }
     commit = sql.index { |statement| statement.match?(/\ACOMMIT\b/i) }
     assert_operator sql.index { |statement| statement.match?(/insert into message_search_index/i) }, :<, commit
-    assert_operator sql.index { |statement| statement.match?(/UPDATE "memberships"/i) }, :<, commit
+    assert_operator sql.index { |statement| statement.match?(/UPDATE ["`]memberships["`]/i) }, :<, commit
   end
 end

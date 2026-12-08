@@ -1,6 +1,8 @@
 require "test_helper"
 
 class SqliteUnicodeCasefoldTest < ActiveSupport::TestCase
+  include SqliteOnlyTestHelper
+
   test "folds the case of letters in any script" do
     assert_equal "игорь émile ωmega", casefold("ИГОРЬ ÉMILE ΩMEGA")
   end

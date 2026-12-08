@@ -7,9 +7,12 @@ class Import::Origin < ApplicationRecord
       find_by(key: key)&.record
     end
 
-    # Looks again inside the transaction, which SQLite holds exclusively, so two writers can't both create the record
+    # Looks again inside the transaction, which SQLite holds exclusively, so two writers can't both create the record.
+    # Other databases lock only rows, so the writers take turns on the account's.
     def find_or_create(key)
       transaction do
+        Account.lock.sole
+
         if record = record_for(key)
           record
         else

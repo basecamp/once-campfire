@@ -9,7 +9,7 @@ class Accounts::LogosController < ApplicationController
       expires_in 5.minutes, public: true, stale_while_revalidate: 1.week
 
       if (logo_variant = Current.account&.logo_variant(logo_size))
-        send_png_file ActiveStorage::Blob.service.path_for(logo_variant.key)
+        send_png_blob logo_variant.key
       else
         send_stock_icon
       end
@@ -22,6 +22,15 @@ class Accounts::LogosController < ApplicationController
   end
 
   private
+    # Thruster sends a file on disk itself. Logos are small enough to hold while sending them from anywhere else.
+    def send_png_blob(key)
+      if ActiveStorage::Blob.service.respond_to?(:path_for)
+        send_png_file ActiveStorage::Blob.service.path_for(key)
+      else
+        send_data ActiveStorage::Blob.service.download(key), content_type: "image/png", disposition: :inline
+      end
+    end
+
     def send_png_file(path)
       send_file path, content_type: "image/png", disposition: :inline
     end

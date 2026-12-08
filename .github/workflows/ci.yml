@@ -91,18 +91,41 @@ jobs:
           advanced-security: false
 
   test:
+    name: test (${{ matrix.database }})
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [ sqlite, postgresql, mysql ]
+    env:
+      DATABASE_ADAPTER: ${{ matrix.database }}
+      POSTGRES_PASSWORD: postgres
+      MYSQL_HOST: 127.0.0.1
     services:
       redis:
         image: redis # zizmor: ignore[unpinned-images] -- version tag is fine for service containers
         ports:
           - 6379:6379
         options: --health-cmd "redis-cli ping" --health-interval 10s --health-timeout 5s --health-retries 5
+      postgres:
+        image: postgres:17 # zizmor: ignore[unpinned-images] -- version tag is fine for service containers
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready" --health-interval 10s --health-timeout 5s --health-retries 5
+      mysql:
+        image: mysql:8.4 # zizmor: ignore[unpinned-images] -- version tag is fine for service containers
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports:
+          - 3306:3306
+        options: --health-cmd "mysqladmin ping" --health-interval 10s --health-timeout 5s --health-retries 5
     steps:
       - name: Install packages
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libsqlite3-0 sqlite3 libvips curl ffmpeg
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libsqlite3-0 sqlite3 libvips curl ffmpeg libmysqlclient-dev
 
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -121,6 +144,7 @@ jobs:
         run: bin/rails db:setup test
 
       - name: Test benchmark response validation
+        if: matrix.database == 'sqlite'
         run: bundle exec ruby bench/test_http_client.rb
 
   test_system:

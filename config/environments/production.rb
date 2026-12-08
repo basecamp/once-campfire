@@ -38,8 +38,8 @@ Rails.application.configure do
   # Enable serving of images, stylesheets, and JavaScripts from an asset server.
   # config.asset_host = "http://assets.example.com"
 
-  # Store uploaded files on the local file system (see config/storage.yml for options).
-  config.active_storage.service = :local
+  # Store uploaded files on the local file system, or in S3 (see config/storage.yml for options).
+  config.active_storage.service = ENV.fetch("ACTIVE_STORAGE_SERVICE", "local").to_sym
 
   # Have Thruster send files from disk. Rack::Sendfile no longer takes this from the
   # X-Sendfile-Type header Thruster adds to each request, so it is set here.
@@ -73,8 +73,8 @@ Rails.application.configure do
   # Don't log any deprecations.
   config.active_support.report_deprecations = false
 
-  # Cache in memory for now
-  config.cache_store = :redis_cache_store
+  # Cache in the same Redis as live updates and jobs
+  config.cache_store = :redis_cache_store, { url: ENV.fetch("REDIS_URL") { "redis://localhost:6379" } }
 
   # Assets are cacheable
   config.public_file_server.headers = {

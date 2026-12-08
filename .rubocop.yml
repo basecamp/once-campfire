@@ -1,2 +1,11 @@
 # Omakase Ruby styling for Rails
 inherit_gem: { rubocop-rails-omakase: rubocop.yml }
+
+inherit_mode:
+  merge:
+    - Exclude
+
+# Generated like db/schema.rb, for PostgreSQL and MySQL
+AllCops:
+  Exclude:
+    - "db/schema_*.rb"

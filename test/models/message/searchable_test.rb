@@ -2,6 +2,8 @@ require "test_helper"
 require "active_record/testing/query_assertions"
 
 class Message::SearchableTest < ActiveSupport::TestCase
+  include SearchTestHelper
+
   include ActionDispatch::TestProcess, ActiveRecord::Assertions::QueryAssertions
 
   test "message body is indexed and searchable" do
@@ -65,7 +67,9 @@ class Message::SearchableTest < ActiveSupport::TestCase
     end
 
     assert_equal messages.last(2), page
-    assert_no_match(/TEMP B-TREE/, Message.connection.select_rows("EXPLAIN QUERY PLAN #{queries.sole}").map(&:last).join(" | "))
+    if Campfire.db_adapter.sqlite?
+      assert_no_match(/TEMP B-TREE/, Message.connection.select_rows("EXPLAIN QUERY PLAN #{queries.sole}").map(&:last).join(" | "))
+    end
   end
 
   test "bounded search keeps older reachable hits behind inaccessible matches" do
@@ -75,7 +79,8 @@ class Message::SearchableTest < ActiveSupport::TestCase
     records = 1100.times.map do |i|
       { room_id: private_room.id, creator_id: users(:jason).id, client_message_id: "private-#{i}", created_at: now, updated_at: now }
     end
-    ids = Message.insert_all!(records, returning: %w[id]).rows.flatten
+    Message.insert_all!(records)
+    ids = private_room.messages.ids
     ids.each do |id|
       Message.connection.execute Message.sanitize_sql([ "INSERT INTO message_search_index(rowid,body) VALUES (?,?)", id, "bounded sparse needle" ])
     end

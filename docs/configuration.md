@@ -86,7 +86,11 @@ The `HTTP_*` timeouts belong to [Thruster](https://github.com/basecamp/thruster)
 
 | Variable | Default | What it does |
 |---|---|---|
-| `REDIS_URL` | `redis://localhost:6379` | The Redis that live updates and background jobs use. The container runs its own Redis, so set this only to use a different one. |
+| `REDIS_URL` | `redis://localhost:6379` | The Redis that live updates, background jobs and caching use. The container runs its own Redis unless this is set, so set it only to use a different one. |
+
+### Database and file storage (optional)
+
+Campfire keeps its database and uploaded files in `/rails/storage`. To run it on several servers, it can use PostgreSQL or MySQL, and an S3-compatible bucket, instead. `DATABASE_ADAPTER` picks the database and `ACTIVE_STORAGE_SERVICE` the file storage. See [Running Campfire on several servers](high-availability.md) for these and the variables that go with them.
 
 ### Security (optional)
 

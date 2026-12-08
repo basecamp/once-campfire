@@ -24,4 +24,8 @@ class Backup
   end
 end
 
-Backup.create
+if Campfire.db_adapter.sqlite?
+  Backup.create
+else
+  warn "The #{Campfire.db_adapter} database is left out of this backup. Back it up with its own tools."
+end

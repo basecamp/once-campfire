@@ -73,9 +73,11 @@ class Import < ApplicationRecord
   end
 
   private
-    # Rails begins SQLite transactions immediate, so two jobs can't both check and claim
+    # Rails begins SQLite transactions immediate, so two jobs can't both check and claim. Other databases lock only
+    # rows, so the jobs take turns on the account's.
     def claim
       transaction do
+        Account.lock.sole
         reload
 
         if (pending? || stalled?) && Import.processing.where.not(id: id).where(updated_at: STALLED_AFTER.ago..).none?

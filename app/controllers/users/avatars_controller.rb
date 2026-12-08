@@ -25,8 +25,13 @@ class Users::AvatarsController < ApplicationController
   end
 
   private
+    # Thruster sends a file on disk itself. Avatars are small enough to hold while sending them from anywhere else.
     def send_webp_blob_file(key)
-      send_file ActiveStorage::Blob.service.path_for(key), content_type: "image/webp", disposition: :inline
+      if ActiveStorage::Blob.service.respond_to?(:path_for)
+        send_file ActiveStorage::Blob.service.path_for(key), content_type: "image/webp", disposition: :inline
+      else
+        send_data ActiveStorage::Blob.service.download(key), content_type: "image/webp", disposition: :inline
+      end
     end
 
     def render_default_bot

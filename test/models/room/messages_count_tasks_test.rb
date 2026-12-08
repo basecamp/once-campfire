@@ -6,6 +6,7 @@ Rails.application.load_tasks unless Rake::Task.task_defined?("room_messages_coun
 
 class Room::MessagesCountTasksTest < ActiveSupport::TestCase
   self.use_transactional_tests = false
+  include SqliteOnlyTestHelper
 
   setup do
     @directory = Dir.mktmpdir("campfire-counter-tasks")

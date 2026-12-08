@@ -230,6 +230,10 @@ docker run --rm \
 
 Then start Campfire again.
 
+### Running on several servers
+
+To keep Campfire running when a server goes down, you can run several containers behind a load balancer, sharing a PostgreSQL or MySQL database, an S3-compatible bucket and a Redis. See [Running Campfire on several servers](high-availability.md).
+
 ### Community guides
 
 People in the community have shared templates and guides for running Campfire on other platforms.

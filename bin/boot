@@ -22,8 +22,10 @@ class ProcessMonitor
   end
 
   private
+    # REDIS_URL points at a Redis run elsewhere, which then replaces the one started here
     def process_list(procfile)
       config = YAML.load_file(procfile)
+      config.delete("redis") unless ENV.fetch("REDIS_URL", "").empty?
       config.map { |name, cmd| MonitoredProcess.new(name, cmd) }
     end
 

@@ -1,0 +1,38 @@
+default: &default
+  adapter: mysql2
+  encoding: utf8mb4
+  collation: utf8mb4_0900_bin
+  host: <%= ENV.fetch("MYSQL_HOST", "127.0.0.1") %>
+  port: <%= ENV.fetch("MYSQL_PORT", "3306") %>
+  username: <%= ENV.fetch("MYSQL_USER", "root") %>
+  password: <%= ENV["MYSQL_PASSWORD"].to_json %>
+  ssl_mode: <%= ENV["MYSQL_SSL_MODE"] %>
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 10 } %>
+  timeout: 5000
+  # Each statement sees what's committed when it runs, as on PostgreSQL, so a transaction that waited on a lock sees
+  # what the one holding it wrote
+  variables:
+    transaction_isolation: READ-COMMITTED
+    # Read when the full-text index is created, so that "the", "about" or "when" can still be searched for
+    innodb_ft_enable_stopword: 0
+  schema_dump: schema_mysql.rb
+
+development:
+  primary:
+    <<: *default
+    database: <%= ENV.fetch("MYSQL_DATABASE", "campfire_development") %>
+
+test:
+  primary:
+    <<: *default
+    database: campfire_test
+
+performance:
+  primary:
+    <<: *default
+    database: <%= ENV.fetch("MYSQL_DATABASE", "campfire_performance") %>
+
+production:
+  primary:
+    <<: *default
+    database: <%= ENV.fetch("MYSQL_DATABASE", "campfire_production") %>

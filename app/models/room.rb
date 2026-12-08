@@ -41,7 +41,16 @@ class Room < ApplicationRecord
     end
 
     def original
-      order(:created_at).first
+      order(:created_at, :id).first
+    end
+  end
+
+  # Only SQLite keeps the column up to date, through Room::MessagesCount's triggers
+  def messages_count
+    if Campfire.db_adapter.sqlite?
+      super
+    else
+      messages.count
     end
   end
 

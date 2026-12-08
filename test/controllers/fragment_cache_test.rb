@@ -2,6 +2,7 @@ require "test_helper"
 
 class FragmentRenderingTest < ActionDispatch::IntegrationTest
   self.use_transactional_tests = false
+  include SqliteOnlyTestHelper
 
   setup do
     host! "once.campfire.test"

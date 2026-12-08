@@ -9,6 +9,8 @@ gem "benchmark"
 
 # Drivers
 gem "sqlite3"
+gem "pg", require: false
+gem "mysql2", require: false
 gem "redis", "~> 6.1"
 
 # Deployment
@@ -47,6 +49,7 @@ gem "surfguard", github: "basecamp/surfguard" # The SSRF address policy behind R
 gem "platform_agent"
 gem "thruster"
 gem "rubyzip", require: "zip"
+gem "aws-sdk-s3", require: false
 
 group :development, :test do
   gem "debug"
