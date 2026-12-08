@@ -15,6 +15,7 @@ class ProcessMonitor
 
     @procs.each &:start
     wait_until_exited @apps
+    wait_for_orphans @apps
 
     @services.each &:terminate
     wait_until_exited @services
@@ -48,7 +49,16 @@ class ProcessMonitor
       end
     end
 
-    # Only once: a second TERM tells resque-pool to stop waiting for its workers
+    # A process killed outright leaves its children to this one, PID 1 in a container. They keep the process's group,
+    # and may still need the services while they finish.
+    def wait_for_orphans(processes)
+      processes.each do |process|
+        loop { Process.wait(-process.pid) }
+      rescue Errno::ECHILD
+      end
+    end
+
+    # Only once: each process gets a single TERM, which lets it finish what it is doing
     def stop
       unless @stopping
         @stopping = true
