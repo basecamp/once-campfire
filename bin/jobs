@@ -1,0 +1,15 @@
+#!/usr/bin/env ruby
+require_relative "../config/boot"
+require "concurrent"
+
+ENV["JOB_CONCURRENCY"] ||= (Concurrent.available_processor_count * 0.5).ceil.to_s
+
+if Integer(ENV["JOB_CONCURRENCY"]) > 1
+  exec "resque-pool", "--term-graceful-wait"
+else
+  # One worker for every queue, without a pool: its master would only hold another copy of the app.
+  # A video being transcoded holds up the other jobs until it's done.
+  # Finishes the job it is on when stopped, as the pool does with --term-graceful-wait. QUEUES would replace
+  # QUEUE, PIDFILE belongs to the web server and BACKGROUND would daemonize the worker, so none reach it.
+  exec({ "QUEUE" => "default,transcoding", "QUEUES" => nil, "GRACEFUL_TERM" => "true", "PIDFILE" => nil, "BACKGROUND" => nil }, "rake", "resque:work")
+end

@@ -34,10 +34,12 @@ pidfile ENV.fetch("PIDFILE") { "tmp/pids/server.pid" }
 #
 # Count the CPUs this container may use: its CPU quota when it has one (ONCE's
 # CPU limit, `docker run --cpus`), otherwise every CPU it can see.
-worker_count = (Concurrent.available_processor_count * 0.666).ceil
-workers ENV.fetch("WEB_CONCURRENCY") { worker_count }
-
-ENV["JOB_CONCURRENCY"] ||= worker_count.to_s
+web_concurrency =
+  case ENV["WEB_CONCURRENCY"]
+  when nil, "" then (Concurrent.available_processor_count * 0.666).ceil
+  when "auto"  then Concurrent.available_processor_count.to_i # As Puma reads it
+  else Integer(ENV["WEB_CONCURRENCY"])
+  end
 
 # Use the `preload_app!` method when specifying a `workers` number.
 # This directive tells Puma to first boot the application and load code
@@ -51,6 +53,14 @@ plugin :tmp_restart
 
 # Reset all membership connections
 Membership.disconnect_all
+
+# One process runs without a cluster: a master beside a single worker would only hold another copy of the app.
+# Puma would otherwise take its worker count from WEB_CONCURRENCY itself, hence the explicit 0.
+if web_concurrency > 1
+  workers web_concurrency
+else
+  workers 0
+end
 
 # Initializer starts a contender in this process. Stop before fork so workers
 # do not inherit the flock; each worker starts its own contender. Single-process
