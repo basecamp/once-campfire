@@ -11,7 +11,8 @@ class BackgroundJobs
 
   def start
     Process.warmup
-    SqliteWalCheckpoint.around_fork { @pid = fork { run } }
+    puma = Process.pid
+    SqliteWalCheckpoint.around_fork { @pid = fork { run(puma) } }
     @watcher = Thread.new { stop_puma_once_exited }
   end
 
@@ -25,8 +26,8 @@ class BackgroundJobs
   end
 
   private
-    def run
-      stop_once_orphaned
+    def run(puma)
+      stop_once_orphaned(puma)
       ENV["FORK_PER_JOB"] = "false"
 
       if @concurrency > 1
@@ -56,11 +57,9 @@ class BackgroundJobs
       Resque::Pool.run
     end
 
-    def stop_once_orphaned
-      parent = Process.ppid
-
+    def stop_once_orphaned(puma)
       Thread.new do
-        sleep 1 while Process.ppid == parent
+        sleep 1 while Process.ppid == puma
         Process.kill "TERM", Process.pid
       end
     end

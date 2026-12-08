@@ -15,6 +15,7 @@ class ProcessMonitor
 
     @procs.each &:start
     wait_until_exited @apps
+    wait_for_orphans @apps
 
     @services.each &:terminate
     wait_until_exited @services
@@ -45,6 +46,15 @@ class ProcessMonitor
           process.mark_exited
           stop
         end
+      end
+    end
+
+    # A process killed outright leaves its children to this one, PID 1 in a container. They keep the process's group,
+    # and may still need the services while they finish.
+    def wait_for_orphans(processes)
+      processes.each do |process|
+        loop { Process.wait(-process.pid) }
+      rescue Errno::ECHILD
       end
     end
 
