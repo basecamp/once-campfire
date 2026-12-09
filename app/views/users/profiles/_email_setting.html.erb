@@ -1,0 +1,18 @@
+<div class="pad-block pad-inline-double fill-shade border-radius">
+  <%= profile_form_with user, class: "flex align-center gap center" do |form| %>
+    <div class="flex-item-grow flex align-center gap txt-align-start">
+      <%= image_tag icon, class: "colorize--black", aria: { hidden: "true" }, size: 18 %> <%= label %>
+    </div>
+    <%= form.fields_for :settings, user.settings do |settings_form| %>
+      <%= settings_form.hidden_field setting, value: !user.settings.public_send("#{setting}?") %>
+    <% end %>
+
+    <label class="switch">
+      <%= tag.input type: "checkbox", class: "switch__input",
+            checked: user.settings.public_send("#{setting}?"),
+            data: { action: "change->form#submit" } %>
+      <span class="switch__btn round"></span>
+      <span class="for-screen-reader"><%= label %></span>
+    </label>
+  <% end %>
+</div>

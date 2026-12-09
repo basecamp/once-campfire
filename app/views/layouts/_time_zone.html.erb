@@ -1,0 +1,4 @@
+<%= form_with url: user_time_zone_path, method: :put, hidden: true,
+      data: { controller: "time-zone", time_zone_current_value: Current.user.settings.time_zone } do %>
+  <%= hidden_field_tag :time_zone, nil, data: { time_zone_target: "field" } %>
+<% end %>

@@ -1,0 +1,72 @@
+require "test_helper"
+
+class NotificationTest < ActiveSupport::TestCase
+  include ActionMailer::TestHelper
+
+  test "a new message records them later, unless email notifications are off" do
+    assert_enqueued_with job: Notification::CreateJob do
+      rooms(:designers).messages.create! body: "Hello", client_message_id: "hello", creator: users(:david)
+    end
+
+    accounts(:signal).update!(settings: { email_notifications: false })
+    assert_no_enqueued_jobs only: Notification::CreateJob do
+      rooms(:designers).messages.create! body: "Hello again", client_message_id: "again", creator: users(:david)
+    end
+  end
+
+  test "recorded for the people a push would go to" do
+    message = rooms(:designers).messages.create! body: "Hey #{mention_attachment_for(:kevin)}", client_message_id: "earth", creator: users(:david)
+
+    assert_difference -> { Notification.count }, +3 do
+      Notification.create_for(message)
+    end
+
+    assert_equal users(:jason, :jz, :kevin).sort, message.notifications.map(&:user).sort
+    assert_equal [ rooms(:designers) ], message.notifications.map(&:room).uniq
+  end
+
+  test "not recorded for people in the room, who turned them off, or without an email address" do
+    memberships(:jason_designers).present
+    users(:jz).update!(settings: { email_notifications: false })
+    users(:kevin).update_columns(email_address: nil)
+    message = rooms(:designers).messages.create! body: "Hey #{mention_attachment_for(:kevin)}", client_message_id: "earth", creator: users(:david)
+
+    assert_no_difference -> { Notification.count } do
+      Notification.create_for(message)
+    end
+  end
+
+  test "not recorded when the account turned them off or email isn't set up" do
+    message = messages(:third)
+
+    accounts(:signal).update!(settings: { email_notifications: false })
+    assert_no_difference(-> { Notification.count }) { Notification.create_for(message) }
+
+    accounts(:signal).update!(settings: { email_notifications: true })
+    ActionMailer::Base.perform_deliveries = false
+    assert_no_difference(-> { Notification.count }) { Notification.create_for(message) }
+  ensure
+    ActionMailer::Base.perform_deliveries = true
+  end
+
+  test "opening the room takes back its notifications" do
+    Notification.create_for(messages(:third))
+    Notification.create_for(messages(:fourth))
+
+    memberships(:jason_designers).present
+
+    assert_empty users(:jason).notifications.where(room: rooms(:designers))
+    assert_not_empty users(:jason).notifications.where(room: rooms(:watercooler))
+  end
+
+  test "deliver all sends to the people whose oldest notification has waited long enough" do
+    users(:jason).notifications.create!(room: rooms(:designers), message: messages(:third), created_at: 16.minutes.ago)
+    users(:jason).notifications.create!(room: rooms(:watercooler), message: messages(:fourth), created_at: 1.minute.ago)
+    users(:jz).notifications.create!(room: rooms(:designers), message: messages(:second), created_at: 1.minute.ago)
+
+    assert_enqueued_with job: Notification::DeliverJob, args: [ users(:jason) ] do
+      Notification.deliver_all
+    end
+    assert_enqueued_jobs 1, only: Notification::DeliverJob
+  end
+end

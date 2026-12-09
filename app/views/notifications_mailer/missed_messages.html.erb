@@ -1,0 +1,21 @@
+<% content_for :mail_width, 520 %>
+
+<p class="mail-heading" style="text-align: left;"><%= message.subject %></p>
+<p class="mail-text" style="color: #6f6e6a; text-align: left; margin-bottom: 20px;">Here's what you missed while you were away.</p>
+
+<% @messages_by_room.each do |room, messages| %>
+  <%= render "notifications_mailer/room", room: room, user: @user, messages: messages %>
+<% end %>
+
+<div style="padding-top: 16px;">
+<% if @messages_by_room.one? %>
+  <%= render "mailers/button", label: "Reply in #{room_display_name(@messages_by_room.keys.first, for_user: @user)}", url: room_url(@messages_by_room.keys.first) %>
+<% else %>
+  <%= render "mailers/button", label: "Open #{Current.account.name}", url: root_url %>
+<% end %>
+</div>
+
+<p class="mail-fine-print">
+  You get these when someone messages or mentions you and you don't read it within <%= distance_of_time_in_words(Notification::DELAY) %>.
+  <%= link_to "Stop emailing me about missed messages", @unsubscribe_url, style: "color: inherit;" %>.
+</p>

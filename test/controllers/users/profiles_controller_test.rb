@@ -18,6 +18,28 @@ class Users::ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".pwa__instructions img[src*='install-edge']"
   end
 
+  test "update email settings" do
+    put user_profile_url, params: { user: { settings: { email_digests: false } } }
+
+    assert_redirected_to user_profile_url
+    assert_not users(:david).reload.settings.email_digests?
+    assert users(:david).settings.email_notifications?
+  end
+
+  test "show offers only the emails the account sends" do
+    accounts(:signal).update!(settings: { email_digests: false })
+    get user_profile_url
+
+    assert_select "input[type=hidden][name='user[settings][email_notifications]']"
+    assert_select "input[type=hidden][name='user[settings][email_digests]']", count: 0
+
+    ActionMailer::Base.perform_deliveries = false
+    get user_profile_url
+    assert_select "input[name^='user[settings]']", count: 0
+  ensure
+    ActionMailer::Base.perform_deliveries = true
+  end
+
   test "update" do
     put user_profile_url, params: { user: { name: "John Doe", bio: "Acrobat" } }
 

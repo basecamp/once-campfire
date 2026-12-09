@@ -51,6 +51,10 @@ web_concurrency =
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart
 
+# Enqueue the sweeps that send email notifications and digests
+require_relative "../lib/puma/plugin/recurring_jobs"
+plugin :recurring_jobs
+
 # Reset all membership connections
 Membership.disconnect_all
 

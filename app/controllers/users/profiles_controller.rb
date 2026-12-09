@@ -31,7 +31,7 @@ class Users::ProfilesController < ApplicationController
     # Always with the challenge, so the model checks it whenever the save would change the password or the email
     # address, however the request spelled the new one.
     def user_params
-      params.require(:user).permit(:name, :avatar, :email_address, :password, :bio).compact
+      params.require(:user).permit(:name, :avatar, :email_address, :password, :bio, settings: %i[ email_notifications email_digests ]).compact
         .merge(password_challenge: password_challenge)
     end
 

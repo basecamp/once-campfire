@@ -1,0 +1,27 @@
+<%# locals: (room:, user:, messages:, summary: nil, more_count: 0) %>
+<table role="presentation" class="mail-room" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top: 1px solid #e6e5e1;">
+  <tr>
+    <td style="padding: 20px 0 4px; text-align: left;">
+      <%= link_to room_display_name(room, for_user: user), room_url(room), class: "mail-room-name",
+            style: "color: #000000; font-size: 17px; font-weight: 700; text-decoration: none;" %>
+      <% if summary %>
+        <span class="mail-muted" style="color: #6f6e6a; font-size: 14px;">&nbsp; <%= summary %></span>
+      <% end %>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding: 0 0 16px;">
+      <% messages.each_with_index do |message, index| %>
+        <%= render "notifications_mailer/message", message: message, user: user,
+              continued: index.positive? && messages[index - 1].creator == message.creator %>
+      <% end %>
+
+      <% if more_count.positive? %>
+        <p style="margin: 6px 0 0 58px; font-size: 14px; text-align: left;">
+          <%= link_to "Read #{pluralize(more_count, "earlier message")}", room_at_message_url(room, messages.first),
+                class: "mail-muted", style: "color: #6f6e6a;" %>
+        </p>
+      <% end %>
+    </td>
+  </tr>
+</table>

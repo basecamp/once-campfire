@@ -10,12 +10,21 @@
       .mail-text { color: #000000; font-size: 16px; line-height: 1.5; margin: 0 0 12px; }
       .mail-text + table { margin-top: 20px !important; }
       .mail-fine-print { color: #6f6e6a; font-size: 13px; line-height: 1.5; margin: 20px 0 0; }
+      .mail-heading { color: #000000; font-size: 22px; font-weight: 700; line-height: 1.25; margin: 0 0 6px; }
+      .mail-room { border-top: 1px solid #e6e5e1; }
+      .mail-room-name, .mail-sender { color: #000000; }
+      .mail-message, .mail-muted { color: #3d3c39; }
+      .mail-mention { background-color: #fff4cc; }
 
       @media (prefers-color-scheme: dark) {
         .mail-page { background-color: #000000 !important; }
         .mail-panel { background-color: #1c1c1c !important; border-color: #3a3a3a !important; }
         .mail-text, .mail-name { color: #ffffff !important; }
-        .mail-fine-print, .mail-fallback { color: #a3a3a3 !important; }
+        .mail-fine-print, .mail-fallback, .mail-muted { color: #a3a3a3 !important; }
+        .mail-heading, .mail-room-name, .mail-sender { color: #ffffff !important; }
+        .mail-message { color: #e5e5e5 !important; }
+        .mail-room { border-color: #3a3a3a !important; }
+        .mail-mention { background-color: #3b3417 !important; }
         .mail-button { background-color: #ffffff !important; }
         .mail-button a { color: #000000 !important; }
       }
@@ -26,7 +35,7 @@
     <table role="presentation" class="mail-page" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f3f2ef; font-family: -apple-system, BlinkMacSystemFont, Aptos, Roboto, 'Segoe UI', Helvetica, Arial, sans-serif;">
       <tr>
         <td align="center" style="padding: 40px 16px;">
-          <table role="presentation" class="mail-panel" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 420px; background-color: #ffffff; border: 1px solid #d9d8d4; border-radius: 24px;">
+          <table role="presentation" class="mail-panel" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: <%= content_for?(:mail_width) ? yield(:mail_width) : 420 %>px; background-color: #ffffff; border: 1px solid #d9d8d4; border-radius: 24px;">
             <tr>
               <td align="center" style="padding: 32px 32px 0;">
                 <%= image_tag fresh_account_logo_url(size: :small), alt: "", width: 64, height: 64, style: "display: block; border-radius: 16px;" %>

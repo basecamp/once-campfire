@@ -10,6 +10,10 @@ Rails.application.routes.draw do
     end
   end
 
+  # Mail apps unsubscribe by POSTing to the very address in the email's header (RFC 8058)
+  get  "unsubscribes/:token", to: "unsubscribes#show", as: :unsubscribe
+  post "unsubscribes/:token", to: "unsubscribes#create"
+
   resource :account do
     scope module: "accounts" do
       resources :users
@@ -55,6 +59,7 @@ Rails.application.routes.draw do
       scope defaults: { user_id: "me" } do
         resource :sidebar, only: :show
         resource :profile
+        resource :time_zone, only: :update
         resources :push_subscriptions do
           scope module: "push_subscriptions" do
             resources :test_notifications, only: :create
