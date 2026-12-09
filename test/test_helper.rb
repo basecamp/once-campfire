@@ -16,7 +16,7 @@ class ActiveSupport::TestCase
   # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
   fixtures :all
 
-  include SessionTestHelper, MentionTestHelper, TurboTestHelper, DnsTestHelper, MaxAttachmentSizeTestHelper, MessageMenuTestHelper
+  include BucketStorageTestHelper, SessionTestHelper, MentionTestHelper, TurboTestHelper, DnsTestHelper, MaxAttachmentSizeTestHelper, MessageMenuTestHelper
 
   setup do
     ActionCable.server.pubsub.clear

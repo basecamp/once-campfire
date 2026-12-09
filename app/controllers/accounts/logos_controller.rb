@@ -1,15 +1,20 @@
 class Accounts::LogosController < ApplicationController
-  include ActiveStorage::Streaming, ActionView::Helpers::AssetUrlHelper
+  include ActionView::Helpers::AssetUrlHelper, ActiveStorage::Streaming, VariantServing
 
   allow_unauthenticated_access only: :show
   before_action :ensure_can_administer, only: :destroy
 
   def show
-    if stale?(etag: Current.account)
+    logo_variant = Current.account&.logo_variant(logo_size)
+
+    # Push notifications link to the logo without a version, so a new logo has to show up within minutes
+    if logo_variant && stored_in_bucket?(logo_variant)
+      redirect_to_variant logo_variant, max_age: 5.minutes
+    elsif stale?(etag: Current.account)
       expires_in 5.minutes, public: true, stale_while_revalidate: 1.week
 
-      if (logo_variant = Current.account&.logo_variant(logo_size))
-        send_png_blob logo_variant.key
+      if logo_variant
+        send_variant logo_variant, content_type: "image/png"
       else
         send_stock_icon
       end
@@ -22,15 +27,6 @@ class Accounts::LogosController < ApplicationController
   end
 
   private
-    # Thruster sends a file on disk itself. Logos are small enough to hold while sending them from anywhere else.
-    def send_png_blob(key)
-      if ActiveStorage::Blob.service.respond_to?(:path_for)
-        send_png_file ActiveStorage::Blob.service.path_for(key)
-      else
-        send_data ActiveStorage::Blob.service.download(key), content_type: "image/png", disposition: :inline
-      end
-    end
-
     def send_png_file(path)
       send_file path, content_type: "image/png", disposition: :inline
     end

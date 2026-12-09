@@ -30,6 +30,29 @@ class Accounts::LogosControllerTest < ActionDispatch::IntegrationTest
     assert_valid_png_response size: 192
   end
 
+  test "show custom from a bucket redirects to it, without an ETag to answer a 304 with" do
+    accounts(:signal).update! logo: fixture_file_upload("moon.jpg", "image/jpeg")
+    get account_logo_url(size: :small)
+    etag = @response.headers["ETag"]
+
+    with_files_in_a_bucket do
+      get account_logo_url(size: :small), headers: { "If-None-Match" => etag }
+    end
+
+    assert_response :redirect
+    assert_match %r{\Ahttps://campfire\.s3\.amazonaws\.com/\w+\?.*X-Amz-Expires=86400}, @response.headers["Location"]
+    assert_nil @response.headers["ETag"]
+    assert_equal "max-age=300, public", @response.headers["Cache-Control"]
+  end
+
+  test "show stock from a bucket" do
+    with_files_in_a_bucket do
+      get account_logo_url
+    end
+
+    assert_valid_png_response size: 512
+  end
+
   test "show stock when custom logo cannot be resized" do
     accounts(:signal).update! logo: fixture_file_upload("pixel.bmp", "image/bmp")
 
