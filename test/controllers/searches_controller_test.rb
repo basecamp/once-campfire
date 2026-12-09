@@ -1,6 +1,8 @@
 require "test_helper"
 
 class SearchesControllerTest < ActionDispatch::IntegrationTest
+  include SearchTestHelper
+
   setup do
     sign_in :david
     @message = rooms(:designers).messages.create! body: "Hello world!", client_message_id: "search", creator: users(:david)

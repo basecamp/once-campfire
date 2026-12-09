@@ -142,6 +142,7 @@ end
 
 class Users::PushSubscriptionsControllerForeignWriteTest < ActionDispatch::IntegrationTest
   self.use_transactional_tests = false
+  include SqliteOnlyTestHelper
 
   setup do
     sign_in :david

@@ -53,8 +53,9 @@ job_concurrency = Integer(ENV.fetch("JOB_CONCURRENCY") { (Concurrent.available_p
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart
 
-# Reset all membership connections
-Membership.disconnect_all
+# Reset all membership connections. Servers sharing another database leave them to expire instead, as they'd reset
+# each other's.
+Membership.disconnect_all if Campfire.db_adapter.sqlite?
 
 # One process runs without a cluster: a master beside a single worker would only hold another copy of the app.
 # Puma would otherwise take its worker count from WEB_CONCURRENCY itself, hence the explicit 0.

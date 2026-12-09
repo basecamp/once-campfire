@@ -37,13 +37,21 @@ module Message::Pagination
 
     scope :created_since, ->(time) { where("created_at > ?", time) }
     scope :page_created_since, ->(time) { created_since(time).first_page }
-    # Sorting on +created_at, which no index covers, has SQLite find the few messages updated since
-    # through (room_id, updated_at) and sort just those, instead of walking the whole room by
-    # (room_id, created_at) looking for them.
-    scope :page_updated_since, ->(time) { Page.load(where("updated_at > ?", time).reorder(Arel.sql("+messages.created_at")), :last, PAGE_SIZE) }
+    scope :page_updated_since, ->(time) { Page.load(where("updated_at > ?", time).reorder(created_at_without_index), :last, PAGE_SIZE) }
   end
 
   class_methods do
+    # Sorting on +created_at, which no index covers, has SQLite find the few messages updated since
+    # through (room_id, updated_at) and sort just those, instead of walking the whole room by
+    # (room_id, created_at) looking for them. PostgreSQL has no + for times, and plans this well on its own.
+    def created_at_without_index
+      if Campfire.db_adapter.sqlite?
+        Arel.sql("+messages.created_at")
+      else
+        :created_at
+      end
+    end
+
     def last_page_of(size)
       Page.load(ordered, :last, size)
     end

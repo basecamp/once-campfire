@@ -145,7 +145,12 @@ class Messages::ByBotsControllerTest < ActionDispatch::IntegrationTest
       @room.messages.create!(body: "Filler #{i}", creator: users(:jason), client_message_id: "filler-#{i}")
     end
 
-    assert_no_queries_match(/SELECT COUNT\(\*\) FROM "messages"/i) do
+    # Only SQLite keeps rooms.messages_count
+    if Campfire.db_adapter.sqlite?
+      assert_no_queries_match(/SELECT COUNT\(\*\) FROM "messages"/i) do
+        get room_bot_messages_url(@room, users(:bender).bot_key)
+      end
+    else
       get room_bot_messages_url(@room, users(:bender).bot_key)
     end
     assert_response :success

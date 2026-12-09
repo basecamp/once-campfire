@@ -1,6 +1,8 @@
 require "test_helper"
 
 class SqliteWalCheckpointTest < ActiveSupport::TestCase
+  include SqliteOnlyTestHelper
+
   setup do
     @tmpdir = Dir.mktmpdir("sqlite-wal-checkpoint")
     SqliteWalCheckpoint.reset!

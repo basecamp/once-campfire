@@ -21,8 +21,12 @@ class ResponseCache
     [ ENV.fetch("CAMPFIRE_RESPONSE_CACHE_MB", "64").to_i, 0 ].max.megabytes
   end
 
+  # Only SQLite can say when anything changed. Without a version, nothing is cached: fragment keys don't name
+  # everything the fragments render, and rely on the version for the rest.
   def version
-    @mutex.synchronize { current_version }
+    if Campfire.db_adapter.sqlite?
+      @mutex.synchronize { current_version }
+    end
   rescue SQLite3::Exception
     clear
     nil

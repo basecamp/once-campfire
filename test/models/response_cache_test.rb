@@ -2,6 +2,8 @@ require "test_helper"
 require "tmpdir"
 
 class ResponseCacheTest < ActiveSupport::TestCase
+  include SqliteOnlyTestHelper
+
   setup do
     @directory = Dir.mktmpdir
     @database = File.join(@directory, "cache.sqlite3")

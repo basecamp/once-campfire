@@ -22,11 +22,14 @@ class CustomEmoji < ApplicationRecord
   scope :ordered, -> { order(:name) }
   scope :filtered_by, ->(query) {
     name = sanitize_sql_like(query.downcase)
-    where("name like ? escape '\\'", "%#{name}%").order(Arel.sql(sanitize_sql_array([ "name like ? escape '\\' desc", "#{name}%" ])))
+    # Arel quotes the escape character the way each database reads it: MySQL takes a backslash in a string as an escape
+    where(arel_table[:name].matches("%#{name}%", "\\")).order(Arel::Nodes::Descending.new(arel_table[:name].matches("#{name}%", "\\")))
   }
 
+  # SQLite returns the latest time as text, and other databases as a time, which would lose its fractions in to_s
   def self.version
-    pick(Arel.sql("count(*)"), Arel.sql("max(id)"), Arel.sql("max(updated_at)")).join("-")
+    count, id, updated_at = pick(Arel.sql("count(*)"), Arel.sql("max(id)"), Arel.sql("max(updated_at)"))
+    [ count, id, type_for_attribute(:updated_at).cast(updated_at)&.to_fs(:usec) ].join("-")
   end
 
   def shortcode

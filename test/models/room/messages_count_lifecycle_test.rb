@@ -5,6 +5,7 @@ require "sqlite3"
 # workers (and transactional tests in messages_count_test) keep a stable trigger set.
 class Room::MessagesCountLifecycleTest < ActiveSupport::TestCase
   self.use_transactional_tests = false
+  include SqliteOnlyTestHelper
 
   setup do
     Room::MessagesCount.ensure!
