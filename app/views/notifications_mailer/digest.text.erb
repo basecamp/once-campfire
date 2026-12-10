@@ -1,0 +1,11 @@
+<%= pluralize(@digest.messages_count, "new message") %> in <%= pluralize(@digest.entries.size, "conversation") %>
+
+<% @digest.entries.each do |entry| %>
+<%= room_display_name(entry.room, for_user: @user) %><% unless entry.direct? %> (<%= pluralize(entry.messages_count, "new message") %>)<% end %>
+<% entry.previews.each do |message| %>
+  <%= message.creator.name %>: <%= message.plain_text_body.truncate(280, omission: "…") %>
+<% end %>
+  <%= room_url(entry.room) %>
+
+<% end %>
+To stop the daily digest, visit <%= @unsubscribe_url %>

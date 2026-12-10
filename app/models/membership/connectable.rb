@@ -25,8 +25,10 @@ module Membership::Connectable
   # A member's connections come and go together, its tabs reconnecting after a restart or closing with the window, and
   # each one reads the count before writing it. with_lock reads the row again in a transaction that holds SQLite's
   # write lock from the start (default_transaction_mode: immediate), so they take turns instead of losing a change.
+  # Reading the room also takes back the emails its messages were waiting to send
   def present
     with_lock { self.class.connect(self, connected? ? connections + 1 : 1) }
+    Notification.where(user_id: user_id, room_id: room_id).delete_all
   end
 
   def connected

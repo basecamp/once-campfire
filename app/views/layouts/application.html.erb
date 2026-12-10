@@ -63,6 +63,7 @@
     </aside>
 
     <%= render "layouts/lightbox" %>
+    <%= render "layouts/time_zone" if Current.user && !Current.user.bot? %>
 
     <% if Current.session %>
       <%= tag.div hidden: true, data: { controller: "push-subscription-sync",

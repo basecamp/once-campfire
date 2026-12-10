@@ -85,6 +85,10 @@
     <% if ApplicationMailer.perform_deliveries %>
       <%= render "accounts/setting", account: @account, setting: :verify_email_addresses,
             label: "New people must verify their email address", icon: "email.svg" %>
+      <%= render "accounts/setting", account: @account, setting: :email_notifications,
+            label: "Email people about messages they missed", icon: "notification-bell-alert.svg" %>
+      <%= render "accounts/setting", account: @account, setting: :email_digests,
+            label: "Email people a daily digest of their rooms", icon: "notification-bell-everything.svg" %>
     <% end %>
   <% else %>
     <%= account_logo_tag style: "txt-xx-large center" %>
