@@ -149,6 +149,61 @@ class Users::ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "david@example.com", users(:david).reload.email_address
   end
 
+  test "changing the email address while email addresses are verified emails a link to the new one instead" do
+    accounts(:signal).update!(settings: { verify_email_addresses: true })
+
+    assert_enqueued_email_with UsersMailer, :email_address_change, args: [ users(:david), "david@example.com" ] do
+      put user_profile_url, params: { user: { name: "Dave", email_address: "david@example.com", password_challenge: "secret123456" } }
+    end
+
+    assert_redirected_to user_profile_url
+    assert_equal "Check david@example.com for a link to confirm your new email address.", flash[:notice]
+    assert_equal "Dave", users(:david).reload.name
+    assert_equal "david@37signals.com", users(:david).email_address
+
+    follow_redirect!
+    assert_includes response.body, "Check <strong>david@example.com</strong> for a link"
+  end
+
+  test "changing the email address while email addresses are verified still needs the current password" do
+    accounts(:signal).update!(settings: { verify_email_addresses: true })
+
+    assert_no_enqueued_emails do
+      put user_profile_url, params: { user: { name: "Dave", email_address: "david@example.com" } }
+      assert_equal "Enter your current password to change your email address or password.", flash[:alert]
+
+      put user_profile_url, params: { user: { name: "Dave", email_address: "david@example.com", password_challenge: "not my password" } }
+      assert_equal "That isn't your current password.", flash[:alert]
+    end
+
+    assert_equal "David", users(:david).reload.name
+    assert_equal "david@37signals.com", users(:david).email_address
+  end
+
+  test "changing the email address while email addresses are verified sends nothing to anything but one plain address" do
+    accounts(:signal).update!(settings: { verify_email_addresses: true })
+
+    assert_no_enqueued_emails do
+      put user_profile_url, params: { user: { email_address: "a@example.com, b@example.com", password_challenge: "secret123456" } }
+    end
+
+    assert_equal "Email address is invalid", flash[:alert]
+    assert_equal "david@37signals.com", users(:david).reload.email_address
+  end
+
+  test "changing the password along with the email address while email addresses are verified" do
+    accounts(:signal).update!(settings: { verify_email_addresses: true })
+
+    assert_enqueued_email_with UsersMailer, :email_address_change, args: [ users(:david), "david@example.com" ] do
+      put user_profile_url, params: { user: { email_address: "david@example.com", password: "a new secret123456", password_challenge: "secret123456" } }
+    end
+
+    assert users(:david).reload.authenticate("a new secret123456")
+    assert_equal "david@37signals.com", users(:david).email_address
+    get user_profile_url
+    assert_response :success
+  end
+
   test "editing the profile with the same email address doesn't need the current password" do
     put user_profile_url, params: { user: { name: "Dave", email_address: "david@37signals.com", password_challenge: "" } }
 

@@ -69,6 +69,12 @@
         </label>
       </div>
 
+      <% if flash[:unverified_email_address] %>
+        <p class="txt-small txt-align-center margin-none">
+          Check <strong><%= flash[:unverified_email_address] %></strong> for a link to confirm your new email address.
+        </p>
+      <% end %>
+
       <div class="flex align-center gap">
         <%= translation_button(:current_password) %>
 
