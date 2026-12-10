@@ -18,12 +18,12 @@ module RestrictedHTTP
     # from resolve_public_ips), so a transient DNS miss is never misreported as
     # an SSRF attempt.
     def resolve(hostname)
-      Surfguard.resolve_public_ips(hostname).first or
+      Surfguard.resolve_public_ips(hostname, policy: Rails.configuration.x.outbound_policy).first or
         raise Violation.new("Attempt to access private IP via #{hostname}")
     end
 
     def private_ip?(ip)
-      Surfguard.blocked_address?(ip)
+      Surfguard.blocked_address?(ip, policy: Rails.configuration.x.outbound_policy)
     end
   end
 end
