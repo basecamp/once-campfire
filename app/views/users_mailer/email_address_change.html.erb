@@ -1,0 +1,6 @@
+<p class="mail-text">Hi <%= @user.first_name %>,</p>
+<p class="mail-text">You asked to sign in to <%= Current.account.name %> with this email address. Just click the button below to confirm it.</p>
+
+<%= render "mailers/button", label: "Confirm my new email address", url: @email_address_change_url %>
+
+<p class="mail-fine-print">This link will work for <%= distance_of_time_in_words(User::EmailAddressChange::EXPIRES_IN) %>. If you didn't ask for this, you can ignore this email.</p>

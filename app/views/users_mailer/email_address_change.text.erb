@@ -1,0 +1,7 @@
+Hi <%= @user.first_name %>,
+
+You asked to sign in to <%= Current.account.name %> with this email address. Just click the link below to confirm it.
+
+<%= @email_address_change_url %>
+
+This link will work for <%= distance_of_time_in_words(User::EmailAddressChange::EXPIRES_IN) %>. If you didn't ask for this, you can ignore this email.
