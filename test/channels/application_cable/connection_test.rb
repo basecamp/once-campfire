@@ -19,6 +19,22 @@ class ApplicationCable::ConnectionTest < ActionCable::Connection::TestCase
     assert_reject_connection { connect }
   end
 
+  test "rejects connection when the session outlived its user's ban" do
+    session = users(:kevin).sessions.create!(user_agent: "This device", ip_address: "127.0.0.1")
+    users(:kevin).banned!
+    cookies.signed[:session_token] = session.token
+
+    assert_reject_connection { connect }
+  end
+
+  test "rejects connection when the session outlived its user's deactivation" do
+    session = users(:kevin).sessions.create!(user_agent: "This device", ip_address: "127.0.0.1")
+    users(:kevin).deactivated!
+    cookies.signed[:session_token] = session.token
+
+    assert_reject_connection { connect }
+  end
+
   test "closes once its session has ended without it hearing" do
     cookies.signed[:session_token] = sessions(:david_safari).token
     connect
@@ -30,6 +46,18 @@ class ApplicationCable::ConnectionTest < ActionCable::Connection::TestCase
     assert socket.closed
     assert_equal "disconnect", socket.transmissions.last[:type]
     assert socket.transmissions.last[:reconnect]
+  end
+
+  test "closes once its user is banned without it hearing" do
+    cookies.signed[:session_token] = users(:kevin).sessions.create!(user_agent: "This device", ip_address: "127.0.0.1").token
+    connect
+    users(:kevin).banned!
+
+    travel 2.minutes
+    connection.beat
+
+    assert socket.closed
+    assert_equal "disconnect", socket.transmissions.last[:type]
   end
 
   test "keeps checking its session while open" do

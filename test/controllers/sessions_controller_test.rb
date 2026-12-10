@@ -49,6 +49,54 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_nil parsed_cookies.signed[:session_token]
   end
 
+  test "create is refused when the user is banned after the password was checked" do
+    user = User.find(users(:kevin).id)
+    User.find(user.id).ban
+    User.stubs(:authenticate_by).returns(user)
+
+    assert_no_difference -> { Session.count } do
+      post session_url, params: { email_address: "kevin@37signals.com", password: "secret123456" }
+    end
+
+    assert_response :unauthorized
+    assert_nil parsed_cookies.signed[:session_token]
+  end
+
+  test "create is refused when the user is deactivated after the password was checked" do
+    user = User.find(users(:kevin).id)
+    User.find(user.id).deactivate
+    User.stubs(:authenticate_by).returns(user)
+
+    assert_no_difference -> { Session.count } do
+      post session_url, params: { email_address: "kevin@37signals.com", password: "secret123456" }
+    end
+
+    assert_response :unauthorized
+    assert_nil parsed_cookies.signed[:session_token]
+  end
+
+  test "a session that outlived its user's ban no longer signs them in" do
+    sign_in :kevin
+    get user_sidebar_url(:me)
+    assert_response :success
+
+    users(:kevin).banned!
+
+    get user_sidebar_url(:me)
+    assert_redirected_to new_session_url
+  end
+
+  test "a session that outlived its user's deactivation no longer signs them in" do
+    sign_in :kevin
+    get user_sidebar_url(:me)
+    assert_response :success
+
+    users(:kevin).deactivated!
+
+    get user_sidebar_url(:me)
+    assert_redirected_to new_session_url
+  end
+
   test "create with invalid credentials" do
     post session_url, params: { email_address: "david@37signals.com", password: "wrong" }
 

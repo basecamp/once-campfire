@@ -19,7 +19,7 @@ class Users::ProfilesController < ApplicationController
       redirect_to user_profile_url, alert: update_alert
     end
   rescue ActiveRecord::RecordInvalid
-    # The password changed again before this browser's new session could start, and that change signed it out.
+    # The password changed again, or the user was banned or deactivated, before this browser's new session could start.
     redirect_to new_session_url
   end
 
