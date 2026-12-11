@@ -41,6 +41,12 @@ The composer posts with `fetch` and renders the Turbo Stream answer itself, rath
 
 Pictures in messages get the same treatment. Browsers keep a thumbnail's redirect for a day, so a thumbnail that fails during a deploy would otherwise stay broken in that browser until a hard reload. `image_retry_controller.js` watches the message area for pictures that fail to load and asks for each one again, up to three times, adding `?retry=<n>` to the address so the browser doesn't reuse its stored failure.
 
+## Background jobs fail silently
+
+Push notifications for new messages, live unread dots, bot webhooks, password reset emails, deleting a room's messages and removing a banned user's content all run as Resque jobs, in the `workers` process of the container. A job a worker can't decode is lost without a trace: the worker dies while taking it off the queue, resque-pool starts another, and nothing lands in the failed queue or the stats. Only the worker's log shows "Failed to start worker". A lost job isn't tried again once the workers are fixed.
+
+That happened from the first deploy after 2 December 2026, when an upstream dependency bump brought `json` 3.2.0. `multi_json` 1.17.0, which Resque decodes jobs with, called `JSON.parse` in a way `json` 3 refuses, so every job was dropped. The "Send test" button on the push subscriptions page kept working throughout, because it sends without a job, which made it look like a phone problem. `test/jobs/resque_payload_test.rb` decodes a job the way a worker does, so a gem bump that breaks this fails the tests. When anything that runs as a job stops happening, look at the workers' log first.
+
 ## Guests
 
 Clients join as guests through a closed room's guest invite link (`/invite/<code>`), which anyone who can administer the room turns on, replaces or turns off from the room's settings. A guest belongs only to the rooms they're given. They aren't added to open rooms, either when they sign up or when a room is later opened to everyone. They see, mention and message only the people they share a room with, and they can't create rooms, open room or account settings, or see the account join link. Staff see guests like anyone else and can message them directly. To give an existing guest another room, add them in that room's member list, where they carry a "Guest" label. Making a guest a member adds them to the open rooms.
