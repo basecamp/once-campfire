@@ -3,8 +3,16 @@ require "application_system_test_case"
 class PresenceTest < ApplicationSystemTestCase
   setup do
     @membership = memberships(:jz_designers)
+    @presence_subscriptions = Concurrent::AtomicFixnum.new
+    @confirmations = ActiveSupport::Notifications.subscribe("transmit_subscription_confirmation.action_cable") do |event|
+      @presence_subscriptions.increment if event.payload[:channel_class] == "PresenceChannel"
+    end
 
     sign_in "jz@37signals.com"
+  end
+
+  teardown do
+    ActiveSupport::Notifications.unsubscribe @confirmations
   end
 
   test "a hidden page whose connection comes back stops counting as present" do
@@ -14,9 +22,7 @@ class PresenceTest < ApplicationSystemTestCase
     hide_page
     assert_absent
 
-    users(:jz).reset_remote_connections
-    assert_present wait: 30 # Subscribing again marks the member present.
-
+    reconnect # Subscribing again marks the member present, and the hidden page then says it's absent once more.
     assert_absent
   end
 
@@ -29,7 +35,7 @@ class PresenceTest < ApplicationSystemTestCase
     assert_selector "turbo-cable-stream-source[connected]", count: 3, visible: false, wait: 30
     assert_present
 
-    sleep 6 # Past the moment a hidden page reports itself absent.
+    sleep 1 # Long enough for a page that took itself for hidden to have said it's absent.
     assert_present wait: 0
   end
 
@@ -40,8 +46,7 @@ class PresenceTest < ApplicationSystemTestCase
     hide_page
     assert_absent
 
-    users(:jz).reset_remote_connections
-    assert_present wait: 30
+    reconnect
     show_page
 
     sleep 6 # Past the moment a page shown again reports itself present.
@@ -57,6 +62,19 @@ class PresenceTest < ApplicationSystemTestCase
   end
 
   private
+    # A hidden page says it's absent as soon as its subscription is confirmed again, too soon to see it present in
+    # between, so wait for the confirmation itself.
+    def reconnect
+      subscribed = @presence_subscriptions.value
+      users(:jz).reset_remote_connections
+
+      deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 30
+      until @presence_subscriptions.value > subscribed
+        flunk "Expected the page to subscribe to its presence again within 30s" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+        sleep 0.1
+      end
+    end
+
     def hide_page
       page.execute_script <<~JS
         Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true })
@@ -80,7 +98,7 @@ class PresenceTest < ApplicationSystemTestCase
       page.driver.browser.execute_cdp "Page.removeScriptToEvaluateOnNewDocument", identifier: script["identifier"] if script
     end
 
-    # A page reports itself absent five seconds after it's hidden, so the default wait leaves some margin.
+    # A page reports itself present again five seconds after it's shown, so the default wait leaves some margin.
     def assert_present(wait: 7)
       assert_membership_connected true, wait: wait
     end

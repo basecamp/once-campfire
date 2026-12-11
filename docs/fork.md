@@ -31,6 +31,12 @@ Two consequences follow:
 
 Slack-style reactions reuse upstream's `boosts` table without a schema change. `Message::Reactions` groups a message's boosts by content into reactions, counts distinct boosters and toggles a user's boost. `Messages::BoostTogglesController` serves the pills and the picker. Any change to a message's boosts, including those made by bots through the API, re-renders and broadcasts that message's whole reactions container, because one boost can change a count or remove a pill. The emoji offered in the picker are `EmojiHelper::REACTIONS`.
 
+## Notifications skip only the device that has the room open
+
+Upstream sends no push to anyone who has the room open on any device, so a room left open on a laptop kept a phone quiet. Here, as in Slack, a new message still pushes to every one of a member's devices except the one showing the room. Whether the room turns unread still goes by the member, as upstream does it.
+
+A page joins a room's `PresenceChannel` with the endpoint of its browser's push subscription, which names the device. The channel records it in `push_subscription_presences` and refreshes it alongside the membership's presence. Like a membership, a presence counts the pages showing the room, each page once, so closing one of two tabs, or leaving a room as it's opened again, doesn't wake the laptop about a room it shows. `Room::MessagePusher` skips the subscriptions recorded for the room within the last minute. Pages report going hidden at once rather than after five seconds, because a phone suspends an app it has put away within moments. A page that turned notifications on after it opened the room doesn't know its endpoint yet, so its device is notified about that room until the next page visit.
+
 ## Sending survives a deploy
 
 Each deploy leaves a few seconds in which the app isn't answering, and the proxy in front of it answers 502 instead. So the composer doesn't give up on the first failure. `models/message_delivery.js` sends a message again while there's no answer, or a 502, 503 or 504, and waits longer each time, for about a minute in all. Text messages go out one after another, so a message held up this way still comes before the ones written after it. If the server gives any other answer, such as a refusal or the sign-in page, or the minute runs out, the message is marked failed with a "Not sent. Try again" button.
@@ -78,6 +84,7 @@ The layout links stylesheets through `StylesheetsHelper#app_stylesheet_paths` ra
 - Sidebar: `app/views/users/sidebars/show.html.erb` and the row partials in `app/views/users/sidebars/rooms/`.
 - Reactions: `app/views/messages/_actions.html.erb` (the quick reactions moved into the picker), `app/views/messages/boosts/_boosts.html.erb`, `app/controllers/messages/boosts_controller.rb` and its bot subclass, `app/helpers/emoji_helper.rb`, `app/models/message.rb` (one `include`) and `config/routes.rb` (one line).
 - Guests: `app/models/user.rb`, `user/role.rb`, `rooms/open.rb` and `rooms/closed.rb`; the accounts, rooms, directs, autocomplete, sidebar and users controllers; `users/new.html.erb` (the form's URL); the account page and its user row; the closed room's settings and user row; and the room nav and welcome invitation partials.
+- Notifications per device: `Room::MessagePusher#relevant_subscriptions`, `PresenceChannel`, `presence_controller.js` (it sends the push endpoint and reports going hidden at once), and their tests `room/push_test.rb` (which replaced "does not notify for connected rooms") and `presence_channel_test.rb`.
 - Sending: `composer_controller.js` (it posts with `fetch` and no longer handles `turbo:submit-end`), `file_uploader.js`, `client_message.js` and `messages_controller.js` (the retry button), `RoomsHelper#composer_data_actions`, `MessagesController#create`, and `messages/room_not_found`, which is now a Turbo Stream.
 - `app/views/layouts/application.html.erb` (the stylesheet tag) and `MessagesHelper` (the actions cache key).
 - The fork deleted `messages/boosts/_boost.html.erb` and `boost_delete_controller.js`. If upstream changes them, port the change to the reaction partials instead.

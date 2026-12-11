@@ -70,6 +70,62 @@ class PresenceChannelTest < ActionCable::Channel::TestCase
     assert membership.reload.connected?
   end
 
+  test "subscribing with this browser's push endpoint marks the device present in the room" do
+    membership = users(:david).memberships.first
+
+    subscribe room_id: membership.room_id, push_endpoint: push_subscriptions(:david_chrome).endpoint
+
+    assert device_present?(push_subscriptions(:david_chrome), membership.room)
+  end
+
+  test "subscribing without a push endpoint marks no device present" do
+    assert_no_difference -> { Push::Subscription::Presence.count } do
+      subscribe room_id: users(:david).memberships.first.room_id
+    end
+  end
+
+  test "another user's push endpoint marks no device present" do
+    assert_no_difference -> { Push::Subscription::Presence.count } do
+      subscribe room_id: users(:david).memberships.first.room_id, push_endpoint: push_subscriptions(:jason_chrome).endpoint
+    end
+  end
+
+  test "going absent or unsubscribing stops the device being present" do
+    membership = users(:david).memberships.first
+    subscribe room_id: membership.room_id, push_endpoint: push_subscriptions(:david_chrome).endpoint
+
+    perform :absent
+    assert_not device_present?(push_subscriptions(:david_chrome), membership.room)
+
+    perform :present
+    assert device_present?(push_subscriptions(:david_chrome), membership.room)
+
+    unsubscribe
+    assert_not device_present?(push_subscriptions(:david_chrome), membership.room)
+  end
+
+  test "a page counts once on its device, however often it says it's absent" do
+    membership = users(:david).memberships.first
+    Push::Subscription::Presence.present push_subscriptions(:david_chrome), membership.room # Another tab on the device
+
+    subscribe room_id: membership.room_id, push_endpoint: push_subscriptions(:david_chrome).endpoint
+    perform :absent
+    unsubscribe
+
+    assert device_present?(push_subscriptions(:david_chrome), membership.room)
+  end
+
+  test "refreshing keeps the device present" do
+    membership = users(:david).memberships.first
+    subscribe room_id: membership.room_id, push_endpoint: push_subscriptions(:david_chrome).endpoint
+
+    travel 50.seconds
+    perform :refresh
+    travel 50.seconds
+
+    assert device_present?(push_subscriptions(:david_chrome), membership.room)
+  end
+
   test "unsubscribing once the membership is gone still stops the streams" do
     membership = users(:david).memberships.first
     subscribe room_id: membership.room_id
@@ -90,4 +146,9 @@ class PresenceChannelTest < ActionCable::Channel::TestCase
       perform :refresh
     end
   end
+
+  private
+    def device_present?(subscription, room)
+      Push::Subscription::Presence.current.exists?(push_subscription: subscription, room: room)
+    end
 end

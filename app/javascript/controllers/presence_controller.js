@@ -4,13 +4,18 @@ import { delay, nextFrame } from "helpers/timing_helpers"
 
 const REFRESH_INTERVAL = 50 * 1000 // 50 seconds
 
-// We delay transmitting visibility changes to ignore brief periods of invisibility,
-// like switching to another tab and back
+// We delay saying a page is visible again, to ignore glancing at it in passing. Hiding it is said at
+// once: a phone suspends an app it has put away within moments, and until the server hears it's gone,
+// that phone isn't sent the room's notifications.
 const VISIBILITY_CHANGE_DELAY = 5000 // 5 seconds
 
 export default class extends Controller {
   async connect() {
-    this.channel = await cable.subscribeTo({ channel: "PresenceChannel", room_id: Current.room.id }, {
+    const params = { channel: "PresenceChannel", room_id: Current.room.id, push_endpoint: await this.#pushEndpoint() }
+    // Left while looking the endpoint up: joining now would leave this device present in a room it isn't showing
+    if (!this.element.isConnected) return
+
+    this.channel = await cable.subscribeTo(params, {
       connected: this.#websocketConnected,
       disconnected: this.#websocketDisconnected
     })
@@ -57,9 +62,7 @@ export default class extends Controller {
     }
   }
 
-  #hidden = async () => {
-    await delay(VISIBILITY_CHANGE_DELAY)
-
+  #hidden = () => {
     if (this.connected && this.wasVisible && !this.#isVisible) {
       this.#stopRefreshTimer()
       this.channel.send({ action: "absent" })
@@ -78,6 +81,18 @@ export default class extends Controller {
 
   #refresh = () => {
     this.channel.send({ action: "refresh" })
+  }
+
+  // The server stops notifying the device that has the room open, and only that one, so this
+  // page tells it which device it's on: the endpoint of this browser's push subscription, if any.
+  async #pushEndpoint() {
+    try {
+      const registration = await navigator.serviceWorker?.getRegistration(window.location.origin)
+      const subscription = await registration?.pushManager?.getSubscription()
+      return subscription?.endpoint
+    } catch {
+      return undefined
+    }
   }
 
   get #isVisible() {

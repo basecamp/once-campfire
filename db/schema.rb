@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_03_180000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_11_160000) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "custom_styles"
@@ -107,6 +107,17 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_03_180000) do
     t.index ["room_id"], name: "index_messages_on_room_id"
   end
 
+  create_table "push_subscription_presences", force: :cascade do |t|
+    t.integer "push_subscription_id", null: false
+    t.integer "room_id", null: false
+    t.integer "connections", default: 0, null: false
+    t.datetime "connected_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["push_subscription_id", "room_id"], name: "idx_on_push_subscription_id_room_id_31f2aaed02", unique: true
+    t.index ["room_id"], name: "index_push_subscription_presences_on_room_id"
+  end
+
   create_table "push_subscriptions", force: :cascade do |t|
     t.string "auth_key"
     t.datetime "created_at", null: false
@@ -178,6 +189,8 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_03_180000) do
   add_foreign_key "boosts", "messages"
   add_foreign_key "messages", "rooms"
   add_foreign_key "messages", "users", column: "creator_id"
+  add_foreign_key "push_subscription_presences", "push_subscriptions", on_delete: :cascade
+  add_foreign_key "push_subscription_presences", "rooms", on_delete: :cascade
   add_foreign_key "push_subscriptions", "users"
   add_foreign_key "searches", "users"
   add_foreign_key "sessions", "users"

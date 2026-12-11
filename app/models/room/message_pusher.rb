@@ -53,10 +53,14 @@ class Room::MessagePusher
 
     # Banning keeps the user's subscriptions, so that unbanning brings their notifications back,
     # but nobody who can't sign in should be sent what's said in their rooms meanwhile.
+    #
+    # Having the room open skips only the device it's open on, not the member's other devices: a phone still buzzes
+    # about a room that's open on the laptop. Whether the room turns unread still goes by the membership.
     def relevant_subscriptions
       Push::Subscription
         .joins(user: :memberships)
         .merge(User.active)
-        .merge(Membership.visible.disconnected.where(room: room).where.not(user_id: message.creator_id))
+        .merge(Membership.visible.where(room: room).where.not(user_id: message.creator_id))
+        .where.not(id: Push::Subscription::Presence.current.where(room: room).select(:push_subscription_id))
     end
 end

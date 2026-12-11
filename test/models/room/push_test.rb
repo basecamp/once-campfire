@@ -30,14 +30,43 @@ class Room::PushTest < ActiveSupport::TestCase
     wait_for_web_push_delivery_pool_tasks(5)
   end
 
-  test "does not notify for connected rooms" do
-    memberships(:kevin_designers).connected
+  test "notifies a member who has the room open, on their other devices" do
+    phone = users(:jason).push_subscriptions.create! endpoint: "https://web.push.apple.com/jason-phone", p256dh_key: "key", auth_key: "auth"
+    memberships(:jason_designers).connected
+    Push::Subscription::Presence.present push_subscriptions(:jason_chrome), rooms(:designers)
 
-    perform_enqueued_jobs only: Room::PushMessageJob do
-      WebPush.expects(:payload_send).times(2)
-      rooms(:designers).messages.create! body: "Hey @kevin", client_message_id: "earth", creator: users(:david)
-    end
-    wait_for_web_push_delivery_pool_tasks(2)
+    pushed = pushed_subscriptions { post_to_designers }
+
+    assert_includes pushed, phone
+    assert_not_includes pushed, push_subscriptions(:jason_chrome)
+  end
+
+  test "notifies a member's devices while the room is open somewhere that didn't say which device it is" do
+    memberships(:jason_designers).connected
+
+    assert_includes pushed_subscriptions { post_to_designers }, push_subscriptions(:jason_chrome)
+  end
+
+  test "notifies a device again once it stops refreshing that it has the room open" do
+    Push::Subscription::Presence.present push_subscriptions(:jason_chrome), rooms(:designers)
+    travel Membership::Connectable::CONNECTION_TTL + 1.second
+
+    assert_includes pushed_subscriptions { post_to_designers }, push_subscriptions(:jason_chrome)
+  end
+
+  test "notifies a device that has a different room open" do
+    Push::Subscription::Presence.present push_subscriptions(:jason_chrome), rooms(:pets)
+
+    assert_includes pushed_subscriptions { post_to_designers }, push_subscriptions(:jason_chrome)
+  end
+
+  test "still marks a room unread only for members who don't have it open anywhere" do
+    memberships(:jason_designers).connected
+
+    post_to_designers
+
+    assert_not memberships(:jason_designers).reload.unread?
+    assert memberships(:jz_designers).reload.unread?
   end
 
   test "does not notify for invisible rooms" do
@@ -118,11 +147,19 @@ class Room::PushTest < ActiveSupport::TestCase
       rooms(:designers).messages.create! body: "Hey #{mention_attachment_for(:kevin)}", client_message_id: "earth", creator: users(:david)
     end
 
+    def post_to_designers
+      rooms(:designers).messages.create! body: "Morning", client_message_id: "earth", creator: users(:david)
+    end
+
     def pushed_users(&block)
+      pushed_subscriptions(&block).map(&:user).uniq
+    end
+
+    def pushed_subscriptions(&block)
       queued = []
       Rails.configuration.x.web_push_pool.stubs(:queue).with { |_payload, subscriptions| queued.concat subscriptions.to_a }
       perform_enqueued_jobs(only: Room::PushMessageJob, &block)
-      queued.map(&:user).uniq
+      queued
     end
 
     def sent_notifications(&block)
