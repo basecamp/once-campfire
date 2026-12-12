@@ -45,7 +45,56 @@
   }
 }
 
+/* On phones the header is one plain bar too: the room's name takes the room left over, the logo is
+   left to the sidebar, and the bar stops short of the menu button, which floats at its right end. */
+.sidebar #nav {
+  @media (max-width: 100ch) {
+    background-color: var(--color-bg);
+    border-block-end: 1px solid var(--color-border-dark);
+    column-gap: 0.25rem;
+    padding-block: var(--block-space-half);
+    padding-inline: var(--inline-space) calc(var(--btn-size) + var(--inline-space) * 1.5);
+    pointer-events: auto;
+
+    &::before {
+      display: none;
+    }
+
+    > .account-logo {
+      display: none;
+    }
+
+    .room--current {
+      --btn-background: transparent;
+      --btn-border-color: transparent;
+      --btn-color: var(--color-text);
+      --btn-padding: 0.2em 0.25em;
+
+      flex: 1 1 auto;
+      justify-content: start;
+      margin-inline-start: 0;
+      min-inline-size: 0;
+    }
+
+    .room__contents {
+      font-size: 1.05rem;
+      font-weight: 700;
+      max-inline-size: 100%;
+    }
+
+    .btn:not(.room--current) {
+      --btn-border-color: transparent;
+
+      flex-shrink: 0;
+    }
+  }
+}
+
 .sidebar .messages {
+  @media (max-width: 100ch) {
+    padding-block-start: calc(var(--btn-size) + var(--block-space));
+  }
+
   @media (min-width: 100ch) {
     padding-block-start: var(--navbar-height);
   }
