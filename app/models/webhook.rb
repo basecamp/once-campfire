@@ -1,5 +1,6 @@
 require "net/http"
 require "uri"
+require "restricted_http/private_network_guard"
 
 class Webhook < ApplicationRecord
   ENDPOINT_TIMEOUT = 7.seconds
@@ -16,9 +17,9 @@ class Webhook < ApplicationRecord
         receive_attachment_reply_to(message.room, attachment: attachment)
       end
     end
-  rescue Net::OpenTimeout, Net::ReadTimeout
+  rescue Net::OpenTimeout, Net::ReadTimeout, IO::TimeoutError
     receive_text_reply_to message.room, text: "Failed to respond within #{ENDPOINT_TIMEOUT} seconds"
-  rescue SocketError, SystemCallError, IOError, OpenSSL::SSL::SSLError => error
+  rescue SocketError, SystemCallError, IOError, OpenSSL::SSL::SSLError, RestrictedHTTP::Violation => error
     Rails.logger.warn "Failed to reach the webhook of bot #{user_id}: #{error.class}: #{error.message}"
     receive_text_reply_to message.room, text: "Failed to respond"
   end
@@ -29,10 +30,11 @@ class Webhook < ApplicationRecord
         Net::HTTP::Post.new(uri, "Content-Type" => "application/json").tap { |request| request.body = payload }
     end
 
-    # No PrivateNetworkGuard, unlike Opengraph::Fetch: only an administrator sets this URL,
+    # Private addresses are allowed, unlike Opengraph::Fetch: only an administrator sets this URL,
     # and operators legitimately point bots at their own internal services.
     def http
-      Net::HTTP.new(uri.host, uri.port).tap do |http|
+      Net::HTTP.new(uri.host, uri.port, nil).tap do |http|
+        http.ipaddr = RestrictedHTTP::PrivateNetworkGuard.resolve_undenied(uri.hostname, uri.port, timeout: ENDPOINT_TIMEOUT)
         http.use_ssl = (uri.scheme == "https")
         http.open_timeout = ENDPOINT_TIMEOUT
         http.read_timeout = ENDPOINT_TIMEOUT

@@ -15,6 +15,11 @@ module DnsTestHelper
       Resolv.stubs(:getaddresses).raises(error)
     end
 
+    # Bot webhooks resolve through the system resolver, as a socket connection would.
+    def stub_system_dns_resolution(*ips)
+      Addrinfo.stubs(:getaddrinfo).returns(ips.map { |ip| Addrinfo.tcp(ip.to_s, 0) })
+    end
+
     def with_outbound_policy(policy)
       original, Rails.configuration.x.outbound_policy = Rails.configuration.x.outbound_policy, policy
       yield
