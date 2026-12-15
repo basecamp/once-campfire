@@ -93,6 +93,7 @@ The `HTTP_*` timeouts belong to [Thruster](https://github.com/basecamp/thruster)
 | Variable | Default | What it does |
 |---|---|---|
 | `DISABLE_CONTENT_SECURITY_POLICY` | | Set to `true` to stop Campfire from blocking scripts that don't come from Campfire itself. Only for an install whose proxy or customization adds scripts to the page. |
+| `SURFGUARD_DENIED_NETWORKS` | | Public networks that link previews, push notifications, imports and bot webhooks never connect to, such as hosts whose firewalls admit your server. List CIDR ranges separated by spaces, like `192.0.2.0/24 2001:db8::/32`, and write IPv4 ranges in IPv4 form. If your network translates IPv6 to IPv4 through a NAT64 prefix other than `64:ff9b::/96`, list the translated IPv6 ranges too. |
 
 ### Set by the image
 

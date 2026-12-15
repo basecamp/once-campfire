@@ -1,6 +1,8 @@
 require "test_helper"
 
 class WebhookTest < ActiveSupport::TestCase
+  setup { stub_system_dns_resolution("198.51.100.7") }
+
   test "payload" do
     message = messages(:first)
     message_path = Rails.application.routes.url_helpers.room_at_message_path(message.room, message)
@@ -106,5 +108,72 @@ class WebhookTest < ActiveSupport::TestCase
     Rails.logger.expects(:warn).with(regexp_matches(/Errno::ECONNREFUSED/))
 
     webhooks(:bender).deliver(messages(:first))
+  end
+
+  test "delivery to a bot on a private network" do
+    stub_system_dns_resolution("10.0.0.5")
+    request = WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200)
+
+    with_outbound_policy Surfguard::Policy.default.deny("203.0.113.0/24") do
+      webhooks(:bender).deliver(messages(:first))
+    end
+
+    assert_requested request
+  end
+
+  test "delivery to a bot on a network the deployment denies" do
+    request = WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200)
+
+    with_outbound_policy Surfguard::Policy.default.deny("203.0.113.0/24") do
+      [ "203.0.113.9", "::ffff:203.0.113.9", "::203.0.113.9", "64:ff9b::203.0.113.9" ].each do |address|
+        stub_system_dns_resolution(address)
+
+        assert_difference -> { Message.count }, +1, "#{address} must be refused" do
+          webhooks(:bender).deliver(messages(:first))
+        end
+        assert_equal "Failed to respond", Message.last.body.to_plain_text
+      end
+    end
+
+    assert_not_requested request
+  end
+
+  test "delivery to a bot with an address on a network the deployment denies connects to another address" do
+    stub_system_dns_resolution("203.0.113.9", "2001:db8::7", "198.51.100.7")
+    WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200)
+    Net::HTTP.any_instance.expects(:ipaddr=).with("198.51.100.7")
+
+    with_outbound_policy Surfguard::Policy.default.deny("203.0.113.0/24") do
+      webhooks(:bender).deliver(messages(:first))
+    end
+  end
+
+  test "delivery to a bot on IPv6 loopback when the deployment denies 0.0.0.0/8" do
+    stub_system_dns_resolution("::1")
+    request = WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200)
+
+    with_outbound_policy Surfguard::Policy.default.deny("0.0.0.0/8") do
+      webhooks(:bender).deliver(messages(:first))
+    end
+
+    assert_requested request
+  end
+
+  test "delivery connects to the address that was checked" do
+    WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200)
+    Net::HTTP.any_instance.expects(:ipaddr=).with("198.51.100.7")
+
+    webhooks(:bender).deliver(messages(:first))
+  end
+
+  test "delivery ignores proxies set in the environment" do
+    assert_not webhooks(:bender).send(:http).proxy_from_env?
+  end
+
+  test "delivery to a bot whose host takes too long to resolve" do
+    Addrinfo.stubs(:getaddrinfo).with { |hostname, port| hostname == "example.com" && port == 80 }.raises(IO::TimeoutError)
+    webhooks(:bender).deliver(messages(:first))
+
+    assert_equal "Failed to respond within 7 seconds", Message.last.body.to_plain_text
   end
 end

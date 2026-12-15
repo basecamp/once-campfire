@@ -61,6 +61,7 @@ class User::BotTest < ActiveSupport::TestCase
   end
 
   test "deliver message by webhook" do
+    stub_system_dns_resolution("198.51.100.7")
     WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200)
 
     perform_enqueued_jobs only: Bot::WebhookJob do

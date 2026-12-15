@@ -1,8 +1,8 @@
 GIT
   remote: https://github.com/basecamp/surfguard.git
-  revision: e591aedeb3885be9d34f8d23567f370133f273a3
+  revision: 820a91f9d52c94881948f120eba2c7770a1b611d
   specs:
-    surfguard (0.2.0)
+    surfguard (0.3.0)
 
 GIT
   remote: https://github.com/hotwired/turbo-rails.git
