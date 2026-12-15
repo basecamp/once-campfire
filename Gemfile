@@ -31,6 +31,7 @@ gem "lexxy", "~> 1.0.4"
 
 # Media handling
 gem "image_processing", ">= 1.2"
+gem "ruby-vips", require: false
 
 # Telemetry
 gem "sentry-ruby"
