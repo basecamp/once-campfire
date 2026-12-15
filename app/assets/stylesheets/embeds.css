@@ -10,7 +10,7 @@
     overflow: clip;
     padding: var(--block-space) calc(var(--inline-space) * 1.5);
 
-    @media (min-width: 100ch) {
+    @media (width >= 40em) {
       align-items: start;
       flex-direction: row;
     }
@@ -50,7 +50,7 @@
     max-inline-size: 100%;
     overflow: clip;
 
-    @media (min-width: 100ch) {
+    @media (width >= 40em) {
       inline-size: 15dvw;
     }
 
@@ -63,7 +63,7 @@
       inline-size: 100%;
       object-fit: contain;
 
-      @media (max-width: 100ch) {
+      @media (width < 40em) {
         object-position: top left;
       }
     }

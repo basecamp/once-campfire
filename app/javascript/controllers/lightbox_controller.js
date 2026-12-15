@@ -13,12 +13,18 @@ export default class extends Controller {
   reset() {
     this.zoomedImageTarget.src = ""
     this.downloadTarget.href = ""
-    this.shareTarget.dataset.webShareFilesValue = "";
+    this.#setShare({ lightboxUrlValue: "", lightboxFilenameValue: "", lightboxTypeValue: "" })
   }
 
   #set(target) {
     this.zoomedImageTarget.src = target.href
     this.downloadTarget.href = target.dataset.lightboxUrlValue;
-    this.shareTarget.dataset.webShareFilesValue = target.dataset.lightboxUrlValue;
+    this.#setShare(target.dataset)
+  }
+
+  #setShare({ lightboxUrlValue, lightboxFilenameValue, lightboxTypeValue }) {
+    this.shareTarget.dataset.webShareFilenameValue = lightboxFilenameValue
+    this.shareTarget.dataset.webShareTypeValue = lightboxTypeValue
+    this.shareTarget.dataset.webShareFilesValue = lightboxUrlValue
   }
 }

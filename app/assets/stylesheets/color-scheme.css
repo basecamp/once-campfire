@@ -1,0 +1,25 @@
+.color-scheme__btn {
+  --btn-border-radius: 1em;
+  --btn-padding: 0.75em 0.5em;
+
+  flex: 1;
+  flex-direction: column;
+  position: relative;
+  white-space: nowrap;
+
+  /* The radio button is the whole button, unseen, so it takes clicks, taps and keyboard focus */
+  input {
+    appearance: none;
+    border-radius: inherit;
+    box-shadow: none;
+    cursor: pointer;
+    inset: 0;
+    margin: 0;
+    position: absolute;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-link);
+      outline-offset: 2px;
+    }
+  }
+}

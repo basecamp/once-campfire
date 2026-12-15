@@ -1,7 +1,7 @@
 require "test_helper"
 
 class ContentFiltersTest < ActionView::TestCase
-  include MessagesHelper, ERB::Util
+  include CustomEmojisHelper, MessagesHelper, ERB::Util
   test "entire message contains an unfurled URL" do
     text = "https://basecamp.com/"
     message = Message.create! room: rooms(:pets), body: unfurled_message_body_for_basecamp(text), client_message_id: "0015", creator: users(:jason)

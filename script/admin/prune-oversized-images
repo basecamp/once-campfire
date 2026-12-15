@@ -1,0 +1,21 @@
+#!/usr/bin/env ruby
+require File.expand_path("../../config/environment", File.dirname(__FILE__))
+
+# Avatars and logos are checked against the pixel limit when they're uploaded. This removes the ones uploaded before,
+# which would be decoded when they're shown: a person shows their initials instead, the account the stock icon.
+attachments = ActiveStorage::Attachment.where(record_type: "User", name: "avatar")
+  .or(ActiveStorage::Attachment.where(record_type: "Account", name: "logo"))
+  .includes(:blob)
+
+attachments.find_each do |attachment|
+  blob = attachment.blob
+
+  if blob.variable?
+    blob.analyze unless blob.analyzed?
+
+    if PixelLimit.exceeded_by?(blob)
+      puts "Removing the #{attachment.name} of #{attachment.record_type} #{attachment.record_id}"
+      attachment.purge
+    end
+  end
+end

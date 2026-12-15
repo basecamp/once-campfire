@@ -86,6 +86,6 @@ Rails.application.configure do
   # Run rails dev:email to toggle it. Emails are caught by Mailbin at /mailbin instead of being sent.
   config.action_mailer.delivery_method = :mailbin
   config.action_mailer.default_options = { from: "Campfire <campfire@example.com>" }
-  config.action_mailer.default_url_options = { host: "localhost", port: 3000 }
+  config.action_mailer.default_url_options = { host: "localhost", port: ENV.fetch("PORT", 3000) }
   config.action_mailer.perform_deliveries = Rails.root.join("tmp/email-dev.txt").exist?
 end

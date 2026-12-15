@@ -156,7 +156,7 @@
     0 .8em 1.2em -1.6em oklch(var(--lch-always-black) / 0.5),
     0 1.2em 1.6em -2em oklch(var(--lch-always-black) / 0.6);
 
-  @media (prefers-color-scheme: dark) {
+  html[data-color-scheme="dark"] & {
     box-shadow:
       0 0 0 1px oklch(var(--lch-always-black) / 0.42),
       0 .2em 1.6em -0.8em oklch(var(--lch-always-black) / 0.6),
@@ -164,6 +164,18 @@
       0 .4em .8em -1.2em oklch(var(--lch-always-black) / 0.8),
       0 .8em 1.2em -1.6em oklch(var(--lch-always-black) / 0.9),
       0 1.2em 1.6em -2em oklch(var(--lch-always-black) / 1);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-color-scheme]) & {
+      box-shadow:
+        0 0 0 1px oklch(var(--lch-always-black) / 0.42),
+        0 .2em 1.6em -0.8em oklch(var(--lch-always-black) / 0.6),
+        0 .4em 2.4em -1em oklch(var(--lch-always-black) / 0.7),
+        0 .4em .8em -1.2em oklch(var(--lch-always-black) / 0.8),
+        0 .8em 1.2em -1.6em oklch(var(--lch-always-black) / 0.9),
+        0 1.2em 1.6em -2em oklch(var(--lch-always-black) / 1);
+    }
   }
 }
 

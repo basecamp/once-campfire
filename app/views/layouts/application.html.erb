@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html>
+<html <%= tag.attributes data: { color_scheme: color_scheme, controller: "color-scheme", action: "turbo:load@document->color-scheme#restore visibilitychange@document->color-scheme#restore" } %>>
   <head>
     <%= page_title_tag %>
 
-    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, interactive-widget=resizes-content">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, interactive-widget=resizes-content, viewport-fit=cover">
     <meta name="view-transition" content="same-origin">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#ffffff" media="<%= theme_color_media("light") %>" data-color-scheme="light">
+    <meta name="theme-color" content="#000000" media="<%= theme_color_media("dark") %>" data-color-scheme="dark">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <%= csp_meta_tag %>
     <%= current_user_meta_tags %>
@@ -20,7 +20,8 @@
     <%= tag.link rel: "icon", href: fresh_account_logo_path, type: "image/png" %>
     <%= tag.link rel: "apple-touch-icon", href: fresh_account_logo_path %>
 
-    <%= stylesheet_link_tag :all, "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag "lexxy-variables", "lexxy", "data-turbo-track": "reload" %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= custom_styles_link_tag %>
 
     <%= javascript_importmap_tags %>
@@ -28,7 +29,8 @@
     <%= yield :head %>
   </head>
 
-  <body class="<%= body_classes %>" data-controller="local-time lightbox">
+  <body class="<%= body_classes %>" data-controller="local-time lightbox safe-area"
+      data-safe-area-side-strip-class="side-strip" data-action="resize@window->safe-area#measure">
     <a href="#main-content" class="skip-navigation btn">Skip to main content</a>
 
     <nav id="nav">
@@ -51,7 +53,7 @@
     <main id="main-content">
       <%= yield %>
 
-      <footer id="footer">
+      <footer id="footer" data-controller="element-height" data-element-height-property-value="--footer-block-size">
         <%= yield :footer %>
       </footer>
     </main>

@@ -27,7 +27,7 @@
 
     <%= user_filter_search_tag if selected_users.count +  unselected_users.count > 20 %>
 
-    <div data-filter-target="list" contents>
+    <div data-filter-target="list" role="presentation" contents>
       <%= render partial: "rooms/closeds/user", collection: selected_users, locals: { room: room, selected: true } %>
 
       <% if selected_users.any? && unselected_users.any? %>

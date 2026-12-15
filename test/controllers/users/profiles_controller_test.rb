@@ -221,6 +221,14 @@ class Users::ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Jason", users(:jason).reload.name
   end
 
+  test "an avatar with more pixels than the limit isn't saved" do
+    put user_profile_url, params: { user: { avatar: fixture_file_upload("oversized.png", "image/png") } }
+
+    assert_redirected_to user_profile_url
+    assert_equal "Avatar is too large or can't be read", flash[:alert]
+    assert_not users(:david).reload.avatar.attached?
+  end
+
   private
     def assert_password_change_refused(alert, params)
       other_device = open_session

@@ -1,0 +1,6 @@
+<div class="hearth <%= "hearth--burning" if burning %>" aria-hidden="true">
+  <% [ [ -78, -30, "slack" ], [ 70, -44, "discord" ], [ -58, 34 ], [ 82, 22 ], [ 4, -62 ] ].each_with_index do |(x, y, source), index| %>
+    <span class="hearth__bubble <%= "hearth__bubble--#{source}" if source %>" style="--x: <%= x %>px; --y: <%= y %>px; --i: <%= index %>"></span>
+  <% end %>
+  <%= image_tag "campfire-icon.png", class: "hearth__fire", width: 64, height: 54, alt: "" %>
+</div>

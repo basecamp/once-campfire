@@ -1,6 +1,11 @@
 require "test_helper"
 
 class UserTest < ActiveSupport::TestCase
+  test "first_name is the first word of the name" do
+    assert_equal "David", User.new(name: "David Heinemeier Hansson").first_name
+    assert_equal "Kevin", User.new(name: "Kevin").first_name
+  end
+
   test "user does not prevent very long passwords" do
     users(:david).update(password: "secret" * 50)
     assert users(:david).valid?

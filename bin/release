@@ -154,3 +154,5 @@ announcing "Uploading source code ZIP..." do
     end
   end
 end
+
+puts "\n\e[1;33mRemember to update the changelog and version in the once.com repo!\e[0m"

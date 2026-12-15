@@ -1,0 +1,63 @@
+<% @page_title = "Custom emoji" %>
+
+<% content_for :nav do %>
+  <div class="flex-item-justify-start">
+    <%= link_back_to edit_account_path %>
+  </div>
+<% end %>
+
+<section class="panel flex flex-column gap" style="view-transition-name: custom-emoji">
+  <div class="custom-emoji__header">
+    <%= translation_button(:custom_emoji) %>
+    <h1 class="margin-none">Custom emoji</h1>
+  </div>
+
+  <% if Current.account.custom_emoji_addable_by?(Current.user) %>
+    <%= form_with model: @custom_emoji, url: account_custom_emojis_path, class: "flex flex-column gap",
+          data: { controller: "file-check", action: "submit->file-check#refuse",
+            file_check_max_size_value: CustomEmoji::MAX_IMAGE_SIZE, file_check_types_value: CustomEmoji::IMAGE_TYPES.to_json } do |form| %>
+      <label class="custom-emoji__preview center" data-controller="upload-preview">
+        <%= image_tag "boost.svg", alt: "", class: "colorize--black", data: { upload_preview_target: "image" } %>
+        <%= form.file_field :image, accept: CustomEmoji::IMAGE_TYPES.join(","), required: true,
+              data: { upload_preview_target: "input", file_check_target: "input", action: "upload-preview#previewImage file-check#check" } %>
+        <span class="for-screen-reader">Choose an image</span>
+      </label>
+
+      <div class="flex align-center gap">
+        <%= translation_button(:custom_emoji_name) %>
+        <label class="flex align-center gap flex-item-grow txt-large input input--actor">
+          <%= form.text_field :name, class: "input", placeholder: "Name the emoji", required: true, autocomplete: "off",
+                pattern: "[a-zA-Z0-9_+:\\-]+", maxlength: CustomEmoji::MAX_NAME_LENGTH + 2, data: { "1p-ignore": true } %>
+          <%= image_tag "boost.svg", aria: { hidden: "true" }, size: 24, class: "colorize--black" %>
+        </label>
+      </div>
+
+      <%= render "accounts/custom_emojis/errors", custom_emoji: @custom_emoji %>
+
+      <%= tag.button class: "btn btn--reversed center txt-large", type: "submit" do %>
+        <%= image_tag "check.svg", aria: { hidden: "true" }, size: 20 %>
+        <span class="for-screen-reader">Add emoji</span>
+      <% end %>
+    <% end %>
+
+    <hr class="separator full-width" style="--border-style: solid">
+  <% end %>
+
+  <% if @custom_emojis.any? %>
+    <ul class="custom-emoji__sheet margin-none unpad">
+      <%= render partial: "accounts/custom_emojis/custom_emoji", collection: @custom_emojis %>
+    </ul>
+  <% else %>
+    <div class="custom-emoji__empty txt-align-center">
+      <%= image_tag "boost.svg", aria: { hidden: "true" }, size: 48, class: "colorize--black translucent" %>
+      <p class="txt-medium margin-none"><strong>No custom emoji yet</strong></p>
+      <p class="txt-subtle margin-none">
+        <% if Current.account.custom_emoji_addable_by?(Current.user) %>
+          Add one above, then type its name between colons, like <code>:party:</code>, to use it in a message.
+        <% else %>
+          Only admins can add them.
+        <% end %>
+      </p>
+    </div>
+  <% end %>
+</section>

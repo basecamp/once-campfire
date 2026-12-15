@@ -1,0 +1,12 @@
+<% @custom_emojis.each do |custom_emoji| %>
+  <lexxy-prompt-item search="<%= custom_emoji.name %>" sgid="<%= custom_emoji.attachable_sgid %>">
+    <template type="menu">
+      <span class="autocomplete__item flex align-center gap unpad">
+        <%= custom_emoji_tag custom_emoji %>
+        <span class="autocompletable__name"><%= custom_emoji.shortcode %></span>
+      </span>
+    </template>
+    <template type="editor"><%= render "custom_emojis/attachment", custom_emoji: custom_emoji %></template>
+    <template type="text"><%= custom_emoji.shortcode %></template>
+  </lexxy-prompt-item>
+<% end %>

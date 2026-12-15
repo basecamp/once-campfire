@@ -15,6 +15,37 @@ class RoomsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "show turns shortcodes in messages and boosts into custom emoji" do
+    message = rooms(:designers).messages.create!(body: "Time to :campfire:", creator: users(:jason), client_message_id: "party-time")
+    message.boosts.create!(content: ":campfire:", booster: users(:david))
+
+    get room_url(rooms(:designers))
+
+    assert_select "##{dom_id(message)} .message__body img.custom-emoji[alt=':campfire:']"
+    assert_select "##{dom_id(message)} .boost img.custom-emoji[alt=':campfire:']"
+  end
+
+  test "show offers the custom emoji prompt only when there are custom emoji" do
+    get room_url(rooms(:designers))
+    assert_select "lexxy-prompt[trigger=':'][src='#{autocompletable_custom_emojis_path}']"
+
+    CustomEmoji.destroy_all
+
+    get room_url(rooms(:designers))
+    assert_select "lexxy-prompt[trigger=':']", count: 0
+  end
+
+  test "show offers voice notes only while they're enabled" do
+    get room_url(users(:david).rooms.last)
+    assert_select "#composer [data-controller='audio-recorder'] button[data-action='audio-recorder#toggle']"
+
+    accounts(:signal).update!(settings: { voice_notes_enabled: false })
+
+    get room_url(users(:david).rooms.last)
+    assert_select "#composer [data-controller='audio-recorder']", count: 0
+    assert_select "#composer button[data-action='audio-recorder#toggle']", count: 0
+  end
+
   test "show carries the message menu once and each message only its button" do
     room = rooms(:watercooler)
     message = room.messages.ordered.last

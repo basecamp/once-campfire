@@ -1,13 +1,50 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta name="supported-color-schemes" content="light dark">
     <style>
-      /* Email styles need to be inline */
+      body { margin: 0; padding: 0; }
+      .mail-text { color: #000000; font-size: 16px; line-height: 1.5; margin: 0 0 12px; }
+      .mail-text + table { margin-top: 20px !important; }
+      .mail-fine-print { color: #6f6e6a; font-size: 13px; line-height: 1.5; margin: 20px 0 0; }
+
+      @media (prefers-color-scheme: dark) {
+        .mail-page { background-color: #000000 !important; }
+        .mail-panel { background-color: #1c1c1c !important; border-color: #3a3a3a !important; }
+        .mail-text, .mail-name { color: #ffffff !important; }
+        .mail-fine-print, .mail-fallback { color: #a3a3a3 !important; }
+        .mail-button { background-color: #ffffff !important; }
+        .mail-button a { color: #000000 !important; }
+      }
     </style>
   </head>
 
-  <body>
-    <%= yield %>
+  <body class="mail-page" style="background-color: #f3f2ef;">
+    <table role="presentation" class="mail-page" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f3f2ef; font-family: -apple-system, BlinkMacSystemFont, Aptos, Roboto, 'Segoe UI', Helvetica, Arial, sans-serif;">
+      <tr>
+        <td align="center" style="padding: 40px 16px;">
+          <table role="presentation" class="mail-panel" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 420px; background-color: #ffffff; border: 1px solid #d9d8d4; border-radius: 24px;">
+            <tr>
+              <td align="center" style="padding: 32px 32px 0;">
+                <%= image_tag fresh_account_logo_url(size: :small), alt: "", width: 64, height: 64, style: "display: block; border-radius: 16px;" %>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" class="mail-name" style="padding: 12px 32px 24px; color: #000000; font-size: 20px; font-weight: 700; line-height: 1.3;">
+                <%= Current.account.name %>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding: 0 32px 32px; text-align: center;">
+                <%= yield %>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>

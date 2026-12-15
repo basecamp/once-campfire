@@ -1,0 +1,85 @@
+@keyframes web-share-spin {
+  to { rotate: 1turn; }
+}
+
+[data-web-share-state-value="downloading"],
+[data-web-share-state-value="ready"],
+[data-web-share-state-value="failed"] {
+  position: relative;
+
+  /* The bubble reads the button's label, which says what's happening */
+  &::before {
+    background-color: var(--color-text);
+    border-radius: 0.5em;
+    color: var(--color-text-reversed);
+    content: attr(aria-label);
+    font-size: 0.8rem;
+    inset-block-start: 50%;
+    inset-inline-end: calc(100% + 0.5em);
+    padding: 0.25em 0.6em;
+    pointer-events: none;
+    position: absolute;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    z-index: 1;
+  }
+
+  /* In the actions menu, the button can be the first in its row, so there's room only below */
+  .message__actions-grid &::before {
+    inset-block-start: calc(100% + 0.5em);
+    inset-inline: 50% auto;
+    transform: translateX(-50%);
+  }
+
+  /* At the lightbox's top left corner, there's no room to the left */
+  &.lightbox__btn--share::before {
+    inset-block-start: calc(100% + 0.5em);
+    inset-inline: 0 auto;
+    transform: none;
+  }
+}
+
+[data-web-share-state-value="downloading"] {
+  > img {
+    visibility: hidden;
+  }
+
+  /* A ring that fills as the file downloads */
+  &::after {
+    --size: 1.25em;
+
+    aspect-ratio: 1;
+    background: conic-gradient(currentColor calc(var(--web-share-progress) * 1turn), color-mix(in srgb, currentColor 20%, transparent) 0);
+    border-radius: 50%;
+    content: "";
+    inline-size: var(--size);
+    inset: 50%;
+    margin: calc(var(--size) / -2);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+    position: absolute;
+  }
+
+  /* Until the download's size is known, a quarter of the ring turns instead */
+  &[data-web-share-progress-value="0"]::after {
+    --web-share-progress: 0.25;
+
+    animation: web-share-spin 1s linear infinite;
+  }
+
+  /* Without the ring turning, the bubble says the download is under way */
+  @media (prefers-reduced-motion: no-preference) {
+    &::before {
+      display: none;
+    }
+  }
+}
+
+[data-web-share-state-value="ready"] {
+  animation: pulsing-outline 2s infinite both;
+  outline: 0 solid var(--color-alert);
+}
+
+[data-web-share-state-value="failed"] {
+  animation: shake 400ms both;
+  outline: 2px solid var(--color-negative);
+}

@@ -1,0 +1,1 @@
+<blockquote><%= simple_format message.plain_text_body.truncate(1000), {}, wrapper_tag: "div" %></blockquote><cite><%= message.creator.name %> <%= link_to "#", room_at_message_path(message.room, message) %></cite>

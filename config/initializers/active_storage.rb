@@ -1,3 +1,4 @@
+require "rails_ext/container_duration_audio_analyzer"
 require "rails_ext/time_limited_video_previewer"
 
 ActiveSupport.on_load(:active_storage_blob) do
@@ -28,5 +29,9 @@ Rails.application.configure do
 
   config.active_storage.previewers = config.active_storage.previewers.map do |previewer|
     previewer == ActiveStorage::Previewer::VideoPreviewer ? TimeLimitedVideoPreviewer : previewer
+  end
+
+  config.active_storage.analyzers = config.active_storage.analyzers.map do |analyzer|
+    analyzer == ActiveStorage::Analyzer::AudioAnalyzer ? ContainerDurationAudioAnalyzer : analyzer
   end
 end

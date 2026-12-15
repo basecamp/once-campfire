@@ -9,8 +9,30 @@
     <turbo-frame id="composer-frame">
       <%= composer_form_tag(room) do |form| %>
         <fieldset data-composer-target="fields" contents>
-          <div class="flex flex-column">
+          <%= tag.div class: "flex flex-column", data: voice_notes_data(Current.account) do %>
             <div class="composer__filelist flex flex--align-center gap flex-wrap" data-composer-target="fileList"></div>
+
+            <template data-composer-target="audioFileTemplate">
+              <div class="composer__audio-file">
+                <div class="audio-player" data-controller="audio-player"><audio controls preload="metadata"></audio></div>
+                <button type="button" class="btn btn--borderless composer__audio-file-remove" data-action="composer#fileUnpicked">
+                  <%= image_tag "trash.svg", size: 18, class: "colorize--black", aria: { hidden: "true" } %>
+                  <span class="for-screen-reader"></span>
+                </button>
+              </div>
+            </template>
+
+            <% if Current.account.settings.voice_notes_enabled? %>
+              <p class="composer__recording-failure txt-small" role="alert">Campfire can't use your microphone. Allow it in your browser's settings for this site.</p>
+
+              <div class="composer__recording">
+                <canvas class="composer__recording-visualizer" data-audio-recorder-target="visualizer" aria-hidden="true"></canvas>
+                <div class="composer__recording-status txt-small">
+                  <span class="composer__recording-label">Recording…</span>
+                  <span class="composer__recording-duration" data-audio-recorder-target="duration">0:00</span>
+                </div>
+              </div>
+            <% end %>
 
             <div class="flex composer__input input input--actor fill-white min-width" style="--input-border-radius: 1.3rem">
               <div class="flex align-end gap full-width">
@@ -21,13 +43,14 @@
                         rows: 1,
                         class: "input lexxy-content",
                         style: "order: -1",
-                        aria: { multiline: "true", label: "Write a message" },
-                        "permitted-attachment-types": "application/vnd.campfire.mention application/vnd.actiontext.opengraph-embed",
+                        aria: { label: "Write a message" },
+                        "permitted-attachment-types": "application/vnd.campfire.mention application/vnd.campfire.custom-emoji application/vnd.actiontext.opengraph-embed",
                         data: {
                           controller: "unfurl",
                           action: "#{rich_text_data_actions} lexxy:change->composer#saveDraft lexxy:insert-link->unfurl#unfurl",
                           composer_target: "text" } do %>
                     <%= mention_prompt_tag room %>
+                    <%= custom_emoji_prompt_tag %>
                   <% end %>
                 </div>
 
@@ -36,6 +59,14 @@
                   <input type="file" data-action="composer#filePicked" multiple />
                   <span class="for-screen-reader">Attach a file</span>
                 </label>
+
+                <% if Current.account.settings.voice_notes_enabled? %>
+                  <button class="btn btn--borderless txt-small flex-item-no-shrink composer__record-btn" type="button" data-audio-recorder-target="button" data-action="audio-recorder#toggle">
+                    <%= image_tag "microphone.svg", size: 22, class: "colorize--black composer__record-icon", aria: { hidden: "true" } %>
+                    <%= image_tag "stop.svg", size: 22, class: "colorize--black composer__stop-icon", aria: { hidden: "true" } %>
+                    <span class="for-screen-reader" data-audio-recorder-target="buttonLabel">Record a voice note</span>
+                  </button>
+                <% end %>
 
                 <button class="btn btn--borderless txt-small flex-item-no-shrink composer__rich-text-btn" type="button" data-action="composer#toggleToolbar">
                   <%= image_tag "text-options.svg", size: 20, class: "colorize--black", aria: { hidden: "true" } %>
@@ -49,7 +80,7 @@
                 <% end %>
               </div>
             </div>
-          </div>
+          <% end %>
         </fieldset>
 
         <div class="typing-indicator gap txt-small align-center flex-inline" data-typing-notifications-target="indicator">

@@ -27,7 +27,7 @@
 
     <%= user_filter_search_tag if users.count > 20 %>
 
-    <div data-filter-target="list" contents>
+    <div data-filter-target="list" role="presentation" contents>
       <%= render partial: "rooms/opens/user", collection: users, locals: { room: room } %>
     </div>
   <% end %>

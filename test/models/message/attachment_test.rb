@@ -89,17 +89,17 @@ class Message::AttachmentTest < ActiveSupport::TestCase
   test "creating a message makes no thumbnail of an image with more pixels than the limit" do
     moon = Vips::Image.new_from_file(file_fixture("moon.jpg").to_s)
 
-    stub_const(Message::Attachment, :THUMBNAIL_MAX_PIXELS, moon.width * moon.height) do
+    stub_const(PixelLimit, :MAX_PIXELS, moon.width * moon.height) do
       assert create_attachment_message("moon.jpg", "image/jpeg").attachment.representation(:thumb).processed?
     end
 
-    stub_const(Message::Attachment, :THUMBNAIL_MAX_PIXELS, moon.width * moon.height - 1) do
+    stub_const(PixelLimit, :MAX_PIXELS, moon.width * moon.height - 1) do
       assert_not create_attachment_message("moon.jpg", "image/jpeg").attachment.representation(:thumb).processed?
     end
   end
 
   test "creating a message makes no preview of a video with more pixels than the limit" do
-    stub_const(Message::Attachment, :THUMBNAIL_MAX_PIXELS, 1) do
+    stub_const(PixelLimit, :MAX_PIXELS, 1) do
       message = create_attachment_message("alpha-centuri.mov", "video/quicktime")
       assert_not message.reload.attachment.preview(format: :webp).image.attached?
     end

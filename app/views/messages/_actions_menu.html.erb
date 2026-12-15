@@ -29,7 +29,7 @@
       <% end %>
 
       <%= tag.button class: "btn message__action-btn center full-width",
-          data: { controller: "web-share", action: "web-share#share", web_share_files_value: rails_blob_path(attachment, only_path: true), web_share_title_value: attachment.filename.to_s }, title: "Share", aria: { label: "Share" } do %>
+          data: { controller: "web-share", action: "web-share#share", web_share_files_value: rails_blob_path(attachment, only_path: true), web_share_filename_value: attachment.filename.to_s, web_share_type_value: attachment.content_type, web_share_title_value: attachment.filename.to_s }, title: "Share", aria: { label: "Share" } do %>
         <%= image_tag "share.svg", class: "colorize--black", size: 20, aria: { hidden: "true" } %>
       <% end %>
     <% else %>

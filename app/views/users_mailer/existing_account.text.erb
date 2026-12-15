@@ -1,0 +1,9 @@
+Hi <%= @user.first_name %>,
+
+Good news: you already have an account on <%= Current.account.name %>, so there's no need to sign up again. Just click the link below to sign in.
+
+<%= new_session_url(email_address: @user.email_address) %>
+
+Can't remember your password? Choose a new one here: <%= new_session_password_reset_url %>
+
+If you didn't try to sign up, you can ignore this email.

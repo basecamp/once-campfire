@@ -26,6 +26,13 @@
     background-color: var(--color-text);
     box-shadow: none !important;
     color: var(--color-text-reversed);
+
+    @media (forced-colors: active) {
+      background-color: CanvasText;
+      color: Canvas;
+      /* Without this, the browser paints a backplate over the person's name */
+      forced-color-adjust: none;
+    }
   }
 
   .avatar:not(img) {
@@ -121,6 +128,12 @@ suggestion-option {
     .autocomplete__btn {
       background: var(--color-text);
       color: var(--color-text-reversed);
+
+      @media (forced-colors: active) {
+        background: CanvasText;
+        color: Canvas;
+        forced-color-adjust: none;
+      }
     }
   }
 }
@@ -128,7 +141,7 @@ suggestion-option {
 .autocomplete__container {
   --input-padding: 0.3em 0;
 
-  @media (min-width: 100ch) {
+  @media (width >= 40em) {
     max-inline-size: calc(var(--sidebar-width) - (var(--btn-size) * 2) - (var(--column-gap) * 2) - (var(--sidebar-inline-space) * 2));
   }
 }

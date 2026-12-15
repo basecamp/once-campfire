@@ -32,7 +32,7 @@ class Sessions::PasswordResetsController < ApplicationController
       ask_for_a_new_link
     end
   rescue ActiveRecord::RecordInvalid
-    # The password changed again before this browser's new session could start, and that change signed it out.
+    # The password changed again, or the user was banned or deactivated, before this browser's new session could start.
     redirect_to new_session_url
   end
 

@@ -1,0 +1,39 @@
+<% @page_title = "Sign up" %>
+
+<% content_for :nav do %>
+  <div class="flex-item-justify-end">
+    <%= link_to new_session_path, class: "btn flex-item-justify-end" do %>
+      <%= image_tag "login-keys.svg", aria: { hidden: "true" } %>
+      <span class="for-screen-reader">Sign in</span>
+    <% end %>
+  </div>
+<% end %>
+
+<section class="txt-align-center">
+  <div class="panel <%= "shake" if flash[:alert] %>">
+    <%= account_logo_tag style: "center margin-block-end txt-xx-large" %>
+
+    <%= form_with url: join_email_verification_url(params[:join_code]), class: "flex flex-column gap" do |form| %>
+      <fieldset class="flex flex-column gap center-block upad">
+        <legend class="txt-large txt-align-center"><strong><%= Current.account.name %></strong></legend>
+
+        <p class="margin-none"><%= flash[:alert] || flash[:notice] || "We'll email you a link to finish signing up." %></p>
+
+        <div class="flex align-center gap">
+          <%= translation_button(:email_address) %>
+          <label class="flex align-center gap input input--actor txt-large">
+            <%= form.email_field :email_address, required: true, class: "input", autofocus: true, autocomplete: "email", placeholder: "Enter your email address" %>
+            <%= image_tag "email.svg", aria: { hidden: "true" }, size: 24, class: "colorize--black" %>
+          </label>
+        </div>
+
+        <%= form.button class: "btn btn--reversed center txt-large", type: "submit" do %>
+          <%= image_tag "arrow-right.svg", aria: { hidden: "true" } %>
+          <span class="for-screen-reader">Email me a link</span>
+        <% end %>
+      </fieldset>
+    <% end %>
+  </div>
+
+  <%= render "accounts/help_contact" %>
+</section>

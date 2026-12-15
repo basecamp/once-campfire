@@ -26,6 +26,8 @@ bin/dev
 
 You'll be able to access the app at http://localhost:3000.
 
+To reach it from other devices on your tailnet, such as your phone, run `bin/dev --tailscale`. It serves the app over HTTPS at `https://<your machine>.<tailnet>.ts.net:43000/` and prints the URL. On Linux, run `sudo tailscale set --operator=$USER` once first.
+
 On first run you'll be guided through creating your admin account, and you can sign in with that account from then on.
 
 Note that Campfire needs Redis (for Action Cable, caching, and background jobs), so if you've restarted your machine or stopped the container, `docker start campfire-redis` will bring it back.

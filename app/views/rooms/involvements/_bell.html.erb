@@ -10,7 +10,7 @@
       </button>
     <% end %>
 
-    <dialog data-notifications-target="notAllowedNotice" class="dialog pad center center-block border-radius border shadow" style="--inline-space: var(--block-space)">
+    <dialog data-notifications-target="notAllowedNotice" aria-labelledby="<%= dom_id(room, :notifications_not_allowed_title) %>" class="dialog pad center center-block border-radius border shadow" style="--inline-space: var(--block-space)">
       <div class="flex flex-column txt-align-center">
         <span class="btn btn--faux center txt-x-large">
           <%= image_tag "notification-bell-alert.svg", size: 48, aria: { hidden: "true" } %>
@@ -18,11 +18,36 @@
         </span>
 
         <section>
-          <h1 class="txt-large margin-none">Notifications aren’t allowed</h1>
+          <h1 id="<%= dom_id(room, :notifications_not_allowed_title) %>" class="txt-large margin-none">Notifications aren’t allowed</h1>
           <div class="txt-align-start margin-block-start">
             <%= render partial: "pwa/browser_settings" %>
             <%= render partial: "pwa/system_settings" %>
             <%= render partial: "pwa/install_instructions" %>
+          </div>
+        </section>
+
+        <form method="dialog" class="flex align-center gap center">
+          <button class="btn dialog__close" autofocus="true">
+            <span class="for-screen-reader">Close</span>
+            <%= image_tag "remove.svg", size: 20, aria: { hidden: "true" } %>
+          </button>
+        </form>
+      </div>
+    </dialog>
+
+    <dialog data-notifications-target="noPushServiceNotice" aria-labelledby="<%= dom_id(room, :no_push_service_title) %>" class="dialog pad center center-block border-radius border shadow" style="--inline-space: var(--block-space)">
+      <div class="flex flex-column txt-align-center">
+        <span class="btn btn--faux center txt-x-large">
+          <%= image_tag "notification-bell-alert.svg", size: 48, aria: { hidden: "true" } %>
+          <span class="for-screen-reader">Notifications alert</span>
+        </span>
+
+        <section>
+          <h1 id="<%= dom_id(room, :no_push_service_title) %>" class="txt-large margin-none">This browser can’t get notifications</h1>
+          <div class="txt-align-start margin-block-start">
+            <p>Notifications are allowed, but your browser couldn’t connect to its push service.</p>
+            <p data-notifications-target="braveHelp" hidden>Open <em>Settings &gt; Privacy and security</em>, turn on <em>Use Google services for push messaging</em>, then restart Brave.</p>
+            <p data-notifications-target="otherBrowserHelp">Some browsers don’t have a push service at all. Use another browser or install the Campfire app on your phone to get notifications.</p>
           </div>
         </section>
 

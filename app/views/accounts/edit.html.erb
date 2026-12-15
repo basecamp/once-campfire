@@ -5,8 +5,18 @@
     <%= link_back_to_last_room_visited %>
   </div>
 
-  <% if Current.user.administrator? %>
-    <div class="flex align-center gap flex-item-justify-end">
+  <div class="flex align-center gap flex-item-justify-end">
+    <%= link_to account_custom_emojis_path, class: "btn", style: "view-transition-name: custom-emoji" do %>
+      <%= image_tag "boost.svg", aria: { hidden: "true" }, size: 20 %>
+      <span class="for-screen-reader">Custom emoji</span>
+    <% end %>
+
+    <% if Current.user.administrator? %>
+      <%= link_to new_account_import_path, class: "btn", style: "view-transition-name: import" do %>
+        <%= image_tag "messages-add.svg", aria: { hidden: "true" }, size: 20 %>
+        <span class="for-screen-reader">Import from Slack or Discord</span>
+      <% end %>
+
       <%= link_to account_bots_path, class: "btn", style: "view-transition-name: chat-bots" do %>
         <%= image_tag "bot.svg", aria: { hidden: "true" }, size: 20 %>
         <span class="for-screen-reader">Set up chat bots</span>
@@ -16,8 +26,8 @@
         <%= image_tag "art.svg", size: 20, aria: { hidden: "true" } %>
         <span class="for-screen-reader">Custom styles</span>
       <% end %>
-    </div>
-  <% end %>
+    <% end %>
+  </div>
 <% end %>
 
 <section class="panel txt-align-center flex flex-column gap" style="view-transition-name: account-settings">
@@ -65,28 +75,17 @@
       </div>
     <% end %>
 
-    <div class="margin-block-start pad-block pad-inline-double fill-shade border-radius">
-      <%= form_with model: @account, method: :put, data: { controller: "form" }, class: "flex align-center gap center" do |form| %>
-        <div class="flex-item-grow flex align-center gap txt-align-start">
-          <%= image_tag "crown.svg", class: "colorize--black", aria: { hidden: "true" }, size: 18 %> Must be admin to create new rooms
-        </div>
-        <%= form.fields_for :settings, @account.settings do |settings_form| %>
-          <%= settings_form.hidden_field :restrict_room_creation_to_administrators,
-              value: !Current.account.settings.restrict_room_creation_to_administrators? %>
-        <% end %>
+    <%= render "accounts/setting", account: @account, setting: :restrict_room_creation_to_administrators,
+          label: "Must be admin to create new rooms", icon: "crown.svg" %>
+    <%= render "accounts/setting", account: @account, setting: :voice_notes_enabled,
+          label: "Voice notes", icon: "microphone.svg" %>
+    <%= render "accounts/setting", account: @account, setting: :restrict_custom_emoji_to_administrators,
+          label: "Must be admin to add custom emoji", icon: "boost.svg" %>
 
-        <label class="switch">
-          <%= tag.input type: "checkbox", class: "switch__input",
-                checked: Current.account.settings.restrict_room_creation_to_administrators?,
-                data: { action: "change->form#submit" } %>
-          <span class="switch__btn round"></span>
-          <span class="for-screen-reader">
-            Must be admin to create new rooms
-          </span>
-        </label>
-
-      <% end %>
-    </div>
+    <% if ApplicationMailer.perform_deliveries %>
+      <%= render "accounts/setting", account: @account, setting: :verify_email_addresses,
+            label: "New people must verify their email address", icon: "email.svg" %>
+    <% end %>
   <% else %>
     <%= account_logo_tag style: "txt-xx-large center" %>
     <h1 class="flex-item-grow txt-x-large"><%= @account.name %></h1>
@@ -98,7 +97,7 @@
     <hr class="margin-block separator full-width" style="--border-style: solid">
 
     <menu class="flex flex-column gap margin-none pad">
-      <turbo-frame id="account_users">
+      <turbo-frame id="account_users" role="presentation">
         <%= render partial: "accounts/users/user", collection: @administrators, as: :user %>
 
         <% if @administrators.any? && @page.records.any? %>

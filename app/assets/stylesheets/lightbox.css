@@ -8,7 +8,11 @@
   max-height: unset;
   max-width: unset;
   overflow: hidden;
-  padding: var(--block-space) var(--inline-space);
+  padding:
+    calc(var(--block-space) + env(safe-area-inset-top))
+    calc(var(--inline-space) + env(safe-area-inset-right))
+    calc(var(--block-space) + env(safe-area-inset-bottom))
+    calc(var(--inline-space) + env(safe-area-inset-left));
 
   &[open] {
     display: grid;
@@ -41,6 +45,6 @@
 
 .lightbox__image {
   grid-area: 1/1;
-  max-inline-size: calc(100dvw - (var(--inline-space) * 2));
-  max-block-size: calc(100dvh - (var(--block-space) * 2));
+  max-inline-size: calc(100dvw - (var(--inline-space) * 2) - env(safe-area-inset-left) - env(safe-area-inset-right));
+  max-block-size: calc(100dvh - (var(--block-space) * 2) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 }

@@ -14,6 +14,13 @@
   33% { outline-width: 4px; }
 }
 
+@keyframes recording-pulse {
+  0%   { box-shadow: 0 0 0 0 var(--color-negative), 0 0 0 0 var(--color-negative); }
+  40%  { box-shadow: 0 0 0 0.6em transparent, 0 0 0 0 var(--color-negative); }
+  90%  { box-shadow: 0 0 0 0.6em transparent, 0 0 0 0.6em transparent; }
+  100% { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; }
+}
+
 @keyframes scale-fade-out {
   0%   { transform: scale(1); opacity: 1; }
   100% { transform: scale(0); opacity: 0; }

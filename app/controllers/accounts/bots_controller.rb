@@ -13,6 +13,8 @@ class Accounts::BotsController < ApplicationController
   def create
     User.create_bot! bot_params
     redirect_to account_bots_url
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_to new_account_bot_url, alert: error.record.errors.full_messages.to_sentence
   end
 
   def edit
@@ -21,6 +23,8 @@ class Accounts::BotsController < ApplicationController
   def update
     @bot.update_bot! bot_params
     redirect_to account_bots_url
+  rescue ActiveRecord::RecordInvalid => error
+    redirect_to edit_account_bot_url(@bot), alert: error.record.errors.full_messages.to_sentence
   end
 
   def destroy

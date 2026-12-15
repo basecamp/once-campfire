@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { formatTime } from "helpers/time_helpers"
 
 export default class extends Controller {
   static targets = [ "audio", "toggleLabel", "name", "time", "download", "downloadLabel", "position" ]
@@ -91,17 +92,5 @@ export default class extends Controller {
     }
 
     this.positionTarget.style.setProperty("--progress", `${progress * 100}%`)
-  }
-}
-
-function formatTime(seconds) {
-  const hours = Math.floor(seconds / 3600)
-  const minutes = Math.floor(seconds % 3600 / 60)
-  const secs = String(Math.floor(seconds % 60)).padStart(2, "0")
-
-  if (hours > 0) {
-    return `${hours}:${String(minutes).padStart(2, "0")}:${secs}`
-  } else {
-    return `${minutes}:${secs}`
   }
 }

@@ -34,10 +34,14 @@ pidfile ENV.fetch("PIDFILE") { "tmp/pids/server.pid" }
 #
 # Count the CPUs this container may use: its CPU quota when it has one (ONCE's
 # CPU limit, `docker run --cpus`), otherwise every CPU it can see.
-worker_count = (Concurrent.available_processor_count * 0.666).ceil
-workers ENV.fetch("WEB_CONCURRENCY") { worker_count }
+web_concurrency =
+  case ENV["WEB_CONCURRENCY"]
+  when nil, "" then (Concurrent.available_processor_count * 0.666).ceil
+  when "auto"  then Concurrent.available_processor_count.to_i # As Puma reads it
+  else Integer(ENV["WEB_CONCURRENCY"])
+  end
 
-ENV["JOB_CONCURRENCY"] ||= worker_count.to_s
+job_concurrency = Integer(ENV.fetch("JOB_CONCURRENCY") { (Concurrent.available_processor_count * 0.5).ceil })
 
 # Use the `preload_app!` method when specifying a `workers` number.
 # This directive tells Puma to first boot the application and load code
@@ -52,6 +56,14 @@ plugin :tmp_restart
 # Reset all membership connections
 Membership.disconnect_all
 
+# One process runs without a cluster: a master beside a single worker would only hold another copy of the app.
+# Puma would otherwise take its worker count from WEB_CONCURRENCY itself, hence the explicit 0.
+if web_concurrency > 1
+  workers web_concurrency
+else
+  workers 0
+end
+
 # Initializer starts a contender in this process. Stop before fork so workers
 # do not inherit the flock; each worker starts its own contender. Single-process
 # mode never forks, so the initializer's contender keeps running.
@@ -61,6 +73,15 @@ before_worker_boot { SqliteWalCheckpoint.start }
 # Compact the master's heap and free its empty pages once before forking, so
 # workers start smaller and keep more of their memory shared with the master.
 before_fork { Process.warmup }
+
+if Rails.configuration.active_job.queue_adapter == :resque
+  # Started while Puma reads this file, so the job process inherits none of the sockets and pipes Puma opens later
+  background_jobs = BackgroundJobs.new(concurrency: job_concurrency)
+  background_jobs.start
+
+  before_restart { background_jobs.stop }
+  after_stopped { background_jobs.stop }
+end
 
 Signal.trap :SIGPROF do
   Thread.list.each do |t|

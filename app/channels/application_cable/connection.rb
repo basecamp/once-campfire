@@ -11,10 +11,11 @@ module ApplicationCable
       @session_checked_at = Time.now
     end
 
-    # Signing out or changing the password ends sessions and then disconnects their connections, but a connection can
-    # miss that: one that found its session just before isn't listening yet. So on the server's heartbeat, which
-    # reaches every open connection, each one looks its session up again now and then, and closes once it's gone. A
-    # rejected connection has no session, and stays registered until its socket closes.
+    # Signing out, changing the password, a ban or a deactivation ends sessions and then disconnects their connections,
+    # but a connection can miss that: one that found its session just before isn't listening yet. So on the server's
+    # heartbeat, which reaches every open connection, each one looks its session up again now and then, and closes once
+    # it's gone or its user is no longer active. A rejected connection has no session, and stays registered until its
+    # socket closes.
     def beat
       super
       check_session if @session_checked_at&.before?(SESSION_CHECK_INTERVAL.ago)
@@ -35,7 +36,7 @@ module ApplicationCable
       end
 
       def close_unless_session_remains
-        unless Session.exists?(@verified_session.id)
+        unless Session.joins(:user).merge(User.active).exists?(@verified_session.id)
           close reason: ActionCable::INTERNAL[:disconnect_reasons][:unauthorized]
         end
       end

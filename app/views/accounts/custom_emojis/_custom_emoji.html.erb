@@ -1,0 +1,12 @@
+<li class="custom-emoji__sticker">
+  <%= custom_emoji_tag custom_emoji, class: "custom-emoji custom-emoji--sticker" %>
+  <span class="custom-emoji__name overflow-ellipsis"><%= custom_emoji.shortcode %></span>
+
+  <% if Current.user.can_administer?(custom_emoji) %>
+    <%= button_to account_custom_emoji_path(custom_emoji), method: :delete, class: "btn btn--negative custom-emoji__remove",
+          form: { data: { turbo_confirm: "Remove #{custom_emoji.shortcode}?" } } do %>
+      <%= image_tag "minus.svg", aria: { hidden: "true" }, size: 14 %>
+      <span class="for-screen-reader">Remove <%= custom_emoji.shortcode %></span>
+    <% end %>
+  <% end %>
+</li>

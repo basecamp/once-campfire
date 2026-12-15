@@ -23,6 +23,12 @@ Rails.application.routes.draw do
       resource :join_code, only: :create
       resource :logo, only: %i[ show destroy ]
       resource :custom_styles, only: %i[ show edit update ]
+      resources :custom_emojis, only: %i[ index create destroy ]
+      resources :imports, only: %i[ new create show ] do
+        scope module: "imports" do
+          resource :retry, only: :create
+        end
+      end
     end
   end
 
@@ -36,6 +42,8 @@ Rails.application.routes.draw do
 
   get "join/:join_code", to: "users#new", as: :join
   post "join/:join_code", to: "users#create"
+  get "join/:join_code/email_verification", to: "users/email_verifications#new", as: :join_email_verification
+  post "join/:join_code/email_verification", to: "users/email_verifications#create"
 
   resources :qr_code, only: :show
 
@@ -57,6 +65,7 @@ Rails.application.routes.draw do
   end
 
   namespace :autocompletable do
+    resources :custom_emojis, only: :index
     resources :users, only: :index
   end
 

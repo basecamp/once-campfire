@@ -88,4 +88,15 @@
     outline: 2px solid var(--color-link);
     outline-offset: -2px;
   }
+
+  @media (forced-colors: active) {
+    background: linear-gradient(to right, CanvasText var(--progress), Canvas var(--progress));
+    border: 1px solid CanvasText;
+    /* Without this, the browser drops the gradient */
+    forced-color-adjust: none;
+
+    &:focus-visible {
+      outline-color: Highlight;
+    }
+  }
 }

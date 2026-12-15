@@ -8,10 +8,12 @@ class Message < ApplicationRecord
 
   has_rich_text :body
 
+  attribute :imported, :boolean, default: false
+
   before_create -> { self.client_message_id ||= Random.uuid } # Bots don't care
   # Run after Action Text and Active Storage autosave, while creation is still atomic.
   after_save :record_creation, if: :previously_new_record?
-  after_create_commit -> { room.push_later(self) }
+  after_create_commit -> { room.push_later(self) }, unless: :imported?
 
   scope :ordered, -> { order(:created_at) }
   scope :with_creator, -> { preload(creator: :avatar_attachment) }
@@ -51,6 +53,6 @@ class Message < ApplicationRecord
   private
     def record_creation
       create_in_index
-      room.unread_memberships(self)
+      room.unread_memberships(self) unless imported?
     end
 end
