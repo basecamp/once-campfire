@@ -162,7 +162,7 @@ class Users::ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "david@37signals.com", users(:david).email_address
 
     follow_redirect!
-    assert_includes response.body, "Check <strong>david@example.com</strong> for a link"
+    assert_includes response.body, "Check <strong>david@example.com</strong> for a link to confirm it"
   end
 
   test "changing the email address while email addresses are verified still needs the current password" do

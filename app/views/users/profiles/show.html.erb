@@ -70,9 +70,10 @@
       </div>
 
       <% if flash[:unverified_email_address] %>
-        <p class="txt-small txt-align-center margin-none">
-          Check <strong><%= flash[:unverified_email_address] %></strong> for a link to confirm your new email address.
-        </p>
+        <div class="flex align-center gap">
+          <%= translation_button(:unconfirmed_email_address) %>
+          <p class="margin-none txt-subtle">Check <strong><%= flash[:unverified_email_address] %></strong> for a link to confirm it.</p>
+        </div>
       <% end %>
 
       <div class="flex align-center gap">

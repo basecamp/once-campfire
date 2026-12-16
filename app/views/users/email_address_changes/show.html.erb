@@ -8,12 +8,15 @@
       <fieldset class="flex flex-column gap center-block upad">
         <legend class="txt-large txt-align-center"><strong><%= Current.account.name %></strong></legend>
 
-        <p class="margin-none">Sign in with <strong><%= @email_address_change.email_address %></strong> from now on?</p>
+        <div class="flex align-center gap">
+          <%= translation_button(:new_email_address) %>
+          <label class="flex align-center gap input input--actor txt-large">
+            <%= form.email_field :email_address, value: @email_address_change.email_address, class: "input", readonly: true, aria: { label: "Your new email address" } %>
+            <%= image_tag "email.svg", aria: { hidden: "true" }, size: 24, class: "colorize--black" %>
+          </label>
+        </div>
 
-        <%= form.button class: "btn btn--reversed center txt-large", type: "submit" do %>
-          <%= image_tag "check.svg", aria: { hidden: "true" } %>
-          <span class="for-screen-reader">Change my email address</span>
-        <% end %>
+        <%= form.button "Confirm new email address", class: "btn btn--reversed center", type: "submit" %>
       </fieldset>
     <% end %>
   </div>
