@@ -57,6 +57,10 @@ Email is optional. With it, people can reset their own passwords. See the [email
 
 Campfire is configured with environment variables. The [configuration reference](docs/configuration.md) lists all of them.
 
+### Troubleshooting
+
+The [runbook](docs/runbook.md) has fixes for problems that can show up on a running Campfire.
+
 ## Other implementations
 
 Campfire also has implementations in Django, Laravel, Express, Elixir, Go, Rust and C:
