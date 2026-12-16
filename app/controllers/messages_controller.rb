@@ -27,6 +27,7 @@ class MessagesController < ApplicationController
   def create
     set_room
     @message = @room.messages.create_with_attachment!(message_params)
+    @message.association(:boosts).target = []
 
     # Both deliveries contain the same token-free, viewer-independent markup.
     @message_html = render_to_string partial: "messages/message", formats: :html, locals: { message: @message }
