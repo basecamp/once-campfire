@@ -23,8 +23,17 @@ file serving, and SSL. You can use our pre-built image at
 
 1 CPU core and 512MB of RAM are enough to run Campfire and serve a modest number of people using it simultaneously.
 
-Campfire scales with the number of CPU cores it's given. The more cores it has the more people it can serve simultaneously,
+Campfire scales with the number of CPU cores it's given. The more cores it has, the more people it can serve simultaneously,
 but with each extra core it will use more memory.
+
+| CPU cores | Recommended RAM | Simultaneous people |
+|---:|---:|---:|
+| 1 | 512 MB – 1 GB | Up to 1,000 |
+| 2 | 2 GB | Up to 3,000 |
+| 4 | 4 GB | Up to 6,000 |
+| 8 | 4 – 8 GB | 8,000+ |
+
+These are rough guidelines for active chat rooms; heavy file uploads, image previews, or very high message volume will need extra headroom.
 
 ### Deploying with ONCE
 
@@ -56,7 +65,7 @@ If you'd rather run the Docker image yourself, you can read more about that in t
 Campfire is configured with environment variables. The [configuration reference](docs/configuration.md) lists all of them.
 
 Campfire doesn't require any external dependencies, but some features may require additional configuration:
-- Everything that uses email requires an SMTP credentials to be configured
+- Everything that uses email requires SMTP credentials to be configured
 
 ### Troubleshooting
 
