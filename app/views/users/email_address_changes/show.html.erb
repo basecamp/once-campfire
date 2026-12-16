@@ -1,16 +1,17 @@
 <% @page_title = "Change your email address" %>
 
 <section class="txt-align-center">
-  <div class="panel flex flex-column gap">
+  <div class="panel flex flex-column gap position-relative">
+    <div class="panel__button">
+      <%= translation_button(:email_address_change) %>
+    </div>
+
     <%= account_logo_tag style: "center txt-xx-large" %>
 
-    <div class="flex align-start gap">
-      <%= translation_button(:email_address_change) %>
-      <p class="margin-none txt-large">
-        Do you want to change your email address from <strong><%= Current.user.email_address %></strong>
-        to <strong><%= @email_address_change.email_address %></strong>?
-      </p>
-    </div>
+    <p class="margin-none txt-large">
+      Do you want to change your email address from <strong><%= Current.user.email_address %></strong>
+      to <strong><%= @email_address_change.email_address %></strong>?
+    </p>
 
     <div class="flex align-center gap center">
       <%= link_to user_profile_path, class: "btn txt-large" do %>
