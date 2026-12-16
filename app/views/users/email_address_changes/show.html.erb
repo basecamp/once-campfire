@@ -1,0 +1,28 @@
+<% @page_title = "Change your email address" %>
+
+<section class="txt-align-center">
+  <div class="panel flex flex-column gap position-relative">
+    <div class="panel__button">
+      <%= translation_button(:email_address_change) %>
+    </div>
+
+    <%= account_logo_tag style: "center txt-xx-large" %>
+
+    <p class="margin-none txt-large">
+      Do you want to change your email address from <strong><%= Current.user.email_address %></strong>
+      to <strong><%= @email_address_change.email_address %></strong>?
+    </p>
+
+    <div class="flex align-center gap center">
+      <%= link_to user_profile_path, class: "btn txt-large" do %>
+        <%= image_tag "remove.svg", aria: { hidden: "true" } %>
+        <span class="for-screen-reader">No, keep <%= Current.user.email_address %></span>
+      <% end %>
+
+      <%= button_to user_email_address_change_path(params[:token]), method: :patch, class: "btn btn--reversed txt-large" do %>
+        <%= image_tag "check.svg", aria: { hidden: "true" } %>
+        <span class="for-screen-reader">Yes, change to <%= @email_address_change.email_address %></span>
+      <% end %>
+    </div>
+  </div>
+</section>
