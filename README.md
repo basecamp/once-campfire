@@ -33,8 +33,6 @@ but with each extra core it will use more memory.
 | 4 | Up to 6,000 | ~1.1 – 1.7 GB |
 | 8 | 8,000+ | ~1.8 – 2.8 GB |
 
-Measured with active chat rooms and WebSocket fan-out; memory is Campfire's own RSS (Puma, background jobs, and Valkey).
-
 ### Deploying with ONCE
 
 The easiest way to self-host Campfire is with [ONCE](https://github.com/basecamp/once).
