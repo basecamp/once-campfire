@@ -152,8 +152,8 @@ class Users::ProfilesControllerTest < ActionDispatch::IntegrationTest
   test "changing the email address while email addresses are verified emails a link to the new one instead" do
     accounts(:signal).update!(settings: { verify_email_addresses: true })
 
-    assert_enqueued_email_with UsersMailer, :email_address_change, args: [ users(:david), "david@example.com" ] do
-      assert_enqueued_email_with UsersMailer, :email_address_change_notice, args: [ users(:david), "david@example.com" ] do
+    assert_enqueued_email_with UsersMailer, :email_address_change, args: [ users(:david), "david@37signals.com", "david@example.com" ] do
+      assert_enqueued_email_with UsersMailer, :email_address_change_notice, args: [ users(:david), "david@37signals.com", "david@example.com" ] do
         put user_profile_url, params: { user: { name: "Dave", email_address: "david@example.com", password_challenge: "secret123456" } }
       end
     end
@@ -196,7 +196,7 @@ class Users::ProfilesControllerTest < ActionDispatch::IntegrationTest
   test "changing the password along with the email address while email addresses are verified" do
     accounts(:signal).update!(settings: { verify_email_addresses: true })
 
-    assert_enqueued_email_with UsersMailer, :email_address_change, args: [ users(:david), "david@example.com" ] do
+    assert_enqueued_email_with UsersMailer, :email_address_change, args: [ users(:david), "david@37signals.com", "david@example.com" ] do
       put user_profile_url, params: { user: { email_address: "david@example.com", password: "a new secret123456", password_challenge: "secret123456" } }
     end
 
