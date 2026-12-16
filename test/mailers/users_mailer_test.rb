@@ -30,6 +30,16 @@ class UsersMailerTest < ActionMailer::TestCase
     assert_includes email.text_part.body.to_s, "This link will work for 1 day."
   end
 
+  test "email address change notice" do
+    email = UsersMailer.email_address_change_notice(users(:david), "david@example.com")
+
+    assert_equal [ "david@37signals.com" ], email.to
+    assert_equal "Someone asked to change your email address on #{accounts(:signal).name}", email.subject
+    assert_includes email.text_part.body.to_s, "to david@example.com."
+    assert_includes email.html_part.body.to_s, %(href="http://www.example.com/users/me/profile")
+    assert_includes email.text_part.body.to_s, "http://www.example.com/users/me/profile"
+  end
+
   test "existing account" do
     email = UsersMailer.existing_account(users(:david))
 

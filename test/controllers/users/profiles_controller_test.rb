@@ -153,7 +153,9 @@ class Users::ProfilesControllerTest < ActionDispatch::IntegrationTest
     accounts(:signal).update!(settings: { verify_email_addresses: true })
 
     assert_enqueued_email_with UsersMailer, :email_address_change, args: [ users(:david), "david@example.com" ] do
-      put user_profile_url, params: { user: { name: "Dave", email_address: "david@example.com", password_challenge: "secret123456" } }
+      assert_enqueued_email_with UsersMailer, :email_address_change_notice, args: [ users(:david), "david@example.com" ] do
+        put user_profile_url, params: { user: { name: "Dave", email_address: "david@example.com", password_challenge: "secret123456" } }
+      end
     end
 
     assert_redirected_to user_profile_url

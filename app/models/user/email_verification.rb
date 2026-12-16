@@ -45,6 +45,7 @@ module User::EmailVerification
         save!
 
         UsersMailer.email_address_change(self, new_email_address).deliver_later
+        UsersMailer.email_address_change_notice(self, new_email_address).deliver_later
         @unverified_email_address = new_email_address
       end
     end

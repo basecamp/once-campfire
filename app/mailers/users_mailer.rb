@@ -12,6 +12,13 @@ class UsersMailer < ApplicationMailer
     mail to: email_address, subject: "Confirm your new email address for #{Current.account.name}"
   end
 
+  def email_address_change_notice(user, email_address)
+    @user = user
+    @email_address = email_address
+
+    mail to: user.email_address, subject: "Someone asked to change your email address on #{Current.account.name}"
+  end
+
   def existing_account(user)
     @user = user
 
