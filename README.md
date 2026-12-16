@@ -19,6 +19,13 @@ single-machine deployment. This includes the web app, background jobs, caching,
 file serving, and SSL. You can use our pre-built image at
 `ghcr.io/basecamp/once-campfire:latest`, or build your own from this repo.
 
+### Requirements
+
+1 CPU core and 512MB of RAM are enough to run Campfire and serve a modest number of people using it simultaneously.
+
+Campfire scales with the number of CPU cores it's given. The more cores it has the more people it can serve simultaneously,
+but with each extra core it will use more memory.
+
 ### Deploying with ONCE
 
 The easiest way to self-host Campfire is with [ONCE](https://github.com/basecamp/once).
