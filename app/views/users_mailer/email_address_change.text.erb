@@ -4,4 +4,6 @@ You asked to change your email address on <%= Current.account.name %> to this on
 
 <%= @email_address_change_url %>
 
-This link will work for <%= distance_of_time_in_words(User::EmailAddressChange::EXPIRES_IN) %>. If you didn't ask to change your email address, don't click it.
+This link will work for <%= distance_of_time_in_words(User::EmailAddressChange::EXPIRES_IN) %>. If you didn't ask to change your email address, don't click the link above. Someone else may know your password, so change it here. That also signs you out everywhere else.
+
+<%= user_profile_url %>

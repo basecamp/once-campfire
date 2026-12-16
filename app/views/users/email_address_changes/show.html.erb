@@ -13,7 +13,7 @@
     </div>
 
     <div class="flex align-center gap center">
-      <%= link_to user_profile_path, class: "btn btn--negative txt-large" do %>
+      <%= link_to user_profile_path, class: "btn txt-large" do %>
         <%= image_tag "remove.svg", aria: { hidden: "true" } %>
         <span class="for-screen-reader">No, keep <%= Current.user.email_address %></span>
       <% end %>
