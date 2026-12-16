@@ -26,14 +26,14 @@ file serving, and SSL. You can use our pre-built image at
 Campfire scales with the number of CPU cores it's given. The more cores it has, the more people it can serve simultaneously,
 but with each extra core it will use more memory.
 
-| CPU cores | Recommended RAM | Simultaneous people |
+| CPU cores | Simultaneous people | Campfire memory (idle – active) |
 |---:|---:|---:|
-| 1 | 512 MB – 1 GB | Up to 1,000 |
-| 2 | 2 GB | Up to 3,000 |
-| 4 | 4 GB | Up to 6,000 |
-| 8 | 4 – 8 GB | 8,000+ |
+| 1 | Up to 2,000 | ~320 – 540 MB |
+| 2 | Up to 4,000 | ~580 – 960 MB |
+| 4 | Up to 6,000 | ~1.1 – 1.7 GB |
+| 8 | 8,000+ | ~1.8 – 2.8 GB |
 
-These are rough guidelines for active chat rooms; heavy file uploads, image previews, or very high message volume will need extra headroom.
+Measured with active chat rooms and WebSocket fan-out; memory is Campfire's own RSS (Puma, background jobs, and Valkey).
 
 ### Deploying with ONCE
 
