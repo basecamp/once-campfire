@@ -13,7 +13,7 @@ gem "redis", "~> 6.1"
 
 # Deployment
 gem "puma", "~> 8.0"
-gem "coax", "~> 0.2.1"
+gem "coax", "~> 0.2.2"
 
 # Jobs
 gem "resque", "~> 3.2.0"
