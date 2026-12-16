@@ -1,0 +1,22 @@
+<% content_for :mail_width, 560 %>
+
+<p class="mail-heading" style="text-align: left;">
+  <%= pluralize(@digest.messages_count, "new message") %> in <%= pluralize(@digest.entries.size, "conversation") %>
+</p>
+<p class="mail-text" style="color: #6f6e6a; text-align: left; margin-bottom: 20px;">
+  Hi <%= @user.first_name %>, here's what's waiting for you in your rooms.
+</p>
+
+<% @digest.entries.each do |entry| %>
+  <%= render "notifications_mailer/room", room: entry.room, user: @user, messages: entry.previews, more_count: entry.more_count,
+        summary: (pluralize(entry.messages_count, "new message") unless entry.direct?) %>
+<% end %>
+
+<div style="padding-top: 16px;">
+  <%= render "mailers/button", label: "Catch up", url: root_url %>
+</div>
+
+<p class="mail-fine-print">
+  This digest covers rooms you haven't read yet, and comes each morning.
+  <%= link_to "Stop sending me the daily digest", @unsubscribe_url, style: "color: inherit;" %>.
+</p>

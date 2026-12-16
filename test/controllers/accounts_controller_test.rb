@@ -52,6 +52,19 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     ActionMailer::Base.perform_deliveries = true
   end
 
+  test "edit offers email notifications and digests only while email is on" do
+    get edit_account_url
+    assert_select setting_switch(:email_notifications)
+    assert_select setting_switch(:email_digests)
+
+    ActionMailer::Base.perform_deliveries = false
+    get edit_account_url
+    assert_select setting_switch(:email_notifications), count: 0
+    assert_select setting_switch(:email_digests), count: 0
+  ensure
+    ActionMailer::Base.perform_deliveries = true
+  end
+
   test "edit groups administrators separately from members with a divider" do
     get edit_account_url
 

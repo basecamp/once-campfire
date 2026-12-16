@@ -1,0 +1,23 @@
+<% @page_title = "Email preferences" %>
+
+<section class="txt-align-center">
+  <div class="panel flex flex-column gap">
+    <%= account_logo_tag style: "center margin-block-end txt-xx-large" %>
+
+    <% if @user.settings.public_send("#{@setting}?") %>
+      <p class="txt-large margin-none">
+        Stop sending <strong><%= @user.email_address %></strong>
+        <%= email_setting_description(@setting) %>?
+      </p>
+
+      <%= button_to "Unsubscribe", unsubscribe_path(params[:token], from: params[:from]), class: "btn btn--reversed center txt-large" %>
+    <% else %>
+      <p class="txt-large margin-none">
+        You're unsubscribed. We won't send <strong><%= @user.email_address %></strong>
+        <%= email_setting_description(@setting) %> anymore.
+      </p>
+
+      <p class="txt-small margin-none">Changed your mind? You can turn them back on from your profile.</p>
+    <% end %>
+  </div>
+</section>

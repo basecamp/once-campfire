@@ -5,6 +5,7 @@ class Message < ApplicationRecord
   belongs_to :creator, class_name: "User", default: -> { Current.user }
 
   has_many :boosts, dependent: :destroy
+  has_many :notifications, dependent: :delete_all
 
   has_rich_text :body
 
@@ -14,6 +15,7 @@ class Message < ApplicationRecord
   # Run after Action Text and Active Storage autosave, while creation is still atomic.
   after_save :record_creation, if: :previously_new_record?
   after_create_commit -> { room.push_later(self) }, unless: :imported?
+  after_create_commit -> { Notification.create_for_later(self) }, unless: :imported?
 
   scope :ordered, -> { order(:created_at) }
   scope :with_creator, -> { preload(creator: :avatar_attachment) }

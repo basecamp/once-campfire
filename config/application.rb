@@ -12,7 +12,7 @@ module Campfire
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
-    config.autoload_lib(ignore: %w[assets tasks rails_ext])
+    config.autoload_lib(ignore: %w[assets puma tasks rails_ext])
 
     # Fallback to English if translation key is missing
     config.i18n.fallbacks = true

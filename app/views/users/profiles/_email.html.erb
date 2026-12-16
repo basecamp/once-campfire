@@ -1,0 +1,18 @@
+<% if user.email_address.present? && (Current.account.sends_email_notifications? || Current.account.sends_email_digests?) %>
+  <fieldset class="flex flex-column gap-half">
+    <legend>
+      <%= image_tag "email.svg", aria: { hidden: "true" }, size: 36, class: "colorize--black" %>
+      <span class="for-screen-reader">Email</span>
+    </legend>
+
+    <% if Current.account.sends_email_notifications? %>
+      <%= render "users/profiles/email_setting", user: user, setting: :email_notifications,
+            label: "Email me about messages I missed", icon: "notification-bell-alert.svg" %>
+    <% end %>
+
+    <% if Current.account.sends_email_digests? %>
+      <%= render "users/profiles/email_setting", user: user, setting: :email_digests,
+            label: "Email me a daily digest", icon: "notification-bell-everything.svg" %>
+    <% end %>
+  </fieldset>
+<% end %>

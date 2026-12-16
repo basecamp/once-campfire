@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_05_120000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_09_120000) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "custom_styles"
@@ -137,6 +137,16 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_05_120000) do
     t.index ["room_id"], name: "index_messages_on_room_id"
   end
 
+  create_table "notifications", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "room_id", null: false
+    t.integer "message_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["message_id"], name: "index_notifications_on_message_id"
+    t.index ["user_id", "created_at"], name: "index_notifications_on_user_id_and_created_at"
+    t.index ["user_id", "room_id"], name: "index_notifications_on_user_id_and_room_id"
+  end
+
   create_table "push_subscriptions", force: :cascade do |t|
     t.string "auth_key"
     t.datetime "created_at", null: false
@@ -188,6 +198,8 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_05_120000) do
     t.integer "role", default: 0, null: false
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
+    t.json "settings"
+    t.datetime "digested_at"
     t.index ["bot_token"], name: "index_users_on_bot_token", unique: true
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
   end
@@ -208,6 +220,9 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_05_120000) do
   add_foreign_key "imports", "users", column: "creator_id"
   add_foreign_key "messages", "rooms"
   add_foreign_key "messages", "users", column: "creator_id"
+  add_foreign_key "notifications", "messages"
+  add_foreign_key "notifications", "rooms"
+  add_foreign_key "notifications", "users"
   add_foreign_key "push_subscriptions", "users"
   add_foreign_key "searches", "users"
   add_foreign_key "sessions", "users"
@@ -217,4 +232,3 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_05_120000) do
   # Note that virtual tables may not work with other database engines. Be careful if changing database.
   create_virtual_table "message_search_index", "fts5", ["body", "tokenize=porter"]
 end
-

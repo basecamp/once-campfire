@@ -1,0 +1,11 @@
+<%= message.subject %>
+
+<% @messages_by_room.each do |room, messages| %>
+<%= room_display_name(room, for_user: @user) %>
+<% messages.each do |message| %>
+  <%= message.creator.name %>: <%= message.plain_text_body.truncate(280, omission: "…") %>
+<% end %>
+  <%= room_url(room) %>
+
+<% end %>
+To stop these emails, visit <%= @unsubscribe_url %>
