@@ -1,0 +1,28 @@
+#!/usr/bin/env ruby
+require File.expand_path("../../config/environment", File.dirname(__FILE__))
+
+# Older versions of Campfire signed the IDs of mentions and attachments in message bodies with Marshal. Campfire now
+# only reads JSON, so those messages show "Failed to load message content" until their IDs are signed again. Their IDs
+# wrap the payload in "message", where today's use "data", and end in an empty "?expires_in".
+verifier = GlobalID::Verifier.new(Rails.application.key_generator.generate_key("signed_global_ids"), serializer: :json_allow_marshal)
+
+ActionText::RichText.where(record_type: "Message").where("body LIKE ?", "%sgid=%").find_each do |rich_text|
+  html = rich_text.body_before_type_cast
+
+  resigned = html.gsub(/sgid="([^"]+)"/) do
+    sgid = $1
+
+    if Base64.decode64(sgid.split("--").first).include?('"message"') && (gid = verifier.verified(sgid, purpose: "attachable"))
+      uri = URI::GID.parse(gid)
+      %(sgid="#{SignedGlobalID.new(URI::GID.build(app: uri.app, model_name: uri.model_name, model_id: uri.model_id), for: "attachable", expires_in: nil)}")
+    else
+      %(sgid="#{sgid}")
+    end
+  end
+
+  if resigned != html
+    puts "Signing the attachments of Message #{rich_text.record_id} again"
+    rich_text.update_column :body, resigned
+    Message.find(rich_text.record_id).touch
+  end
+end
