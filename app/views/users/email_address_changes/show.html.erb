@@ -1,23 +1,27 @@
-<% @page_title = "Confirm your new email address" %>
+<% @page_title = "Change your email address" %>
 
 <section class="txt-align-center">
-  <div class="panel">
-    <%= account_logo_tag style: "center margin-block-end txt-xx-large" %>
+  <div class="panel flex flex-column gap">
+    <%= account_logo_tag style: "center txt-xx-large" %>
 
-    <%= form_with url: user_email_address_change_url(params[:token]), method: :patch, class: "flex flex-column gap" do |form| %>
-      <fieldset class="flex flex-column gap center-block upad">
-        <legend class="txt-large txt-align-center"><strong><%= Current.account.name %></strong></legend>
+    <div class="flex align-start gap">
+      <%= translation_button(:email_address_change) %>
+      <p class="margin-none txt-large">
+        Do you want to change your email address from <strong><%= Current.user.email_address %></strong>
+        to <strong><%= @email_address_change.email_address %></strong>?
+      </p>
+    </div>
 
-        <div class="flex align-center gap">
-          <%= translation_button(:new_email_address) %>
-          <label class="flex align-center gap input input--actor txt-large">
-            <%= form.email_field :email_address, value: @email_address_change.email_address, class: "input", readonly: true, aria: { label: "Your new email address" } %>
-            <%= image_tag "email.svg", aria: { hidden: "true" }, size: 24, class: "colorize--black" %>
-          </label>
-        </div>
+    <div class="flex align-center gap center">
+      <%= link_to user_profile_path, class: "btn btn--negative txt-large" do %>
+        <%= image_tag "remove.svg", aria: { hidden: "true" } %>
+        <span class="for-screen-reader">No, keep <%= Current.user.email_address %></span>
+      <% end %>
 
-        <%= form.button "Confirm new email address", class: "btn btn--reversed center", type: "submit" %>
-      </fieldset>
-    <% end %>
+      <%= button_to user_email_address_change_path(params[:token]), method: :patch, class: "btn btn--reversed txt-large" do %>
+        <%= image_tag "check.svg", aria: { hidden: "true" } %>
+        <span class="for-screen-reader">Yes, change to <%= @email_address_change.email_address %></span>
+      <% end %>
+    </div>
   </div>
 </section>

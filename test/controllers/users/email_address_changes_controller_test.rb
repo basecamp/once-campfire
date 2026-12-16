@@ -10,7 +10,9 @@ class Users::EmailAddressChangesControllerTest < ActionDispatch::IntegrationTest
     get user_email_address_change_url(@token)
 
     assert_response :success
-    assert_includes response.body, "david@example.com"
+    assert_select "p", text: /from david@37signals.com\s+to david@example.com\?/
+    assert_select "form[action='#{user_email_address_change_path(@token)}'] input[name=_method][value=patch]"
+    assert_select "a[href='#{user_profile_path}']"
   end
 
   test "update changes the email address, once" do
