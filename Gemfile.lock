@@ -162,13 +162,13 @@ GEM
       regexp_parser (>= 1.5, < 3.0)
       xpath (~> 3.2)
     chunky_png (1.4.0)
-    coax (0.2.3-aarch64-linux-gnu)
+    coax (0.2.5-aarch64-linux-gnu)
       actioncable (>= 7.0)
-    coax (0.2.3-arm64-darwin)
+    coax (0.2.5-arm64-darwin)
       actioncable (>= 7.0)
-    coax (0.2.3-x86_64-darwin)
+    coax (0.2.5-x86_64-darwin)
       actioncable (>= 7.0)
-    coax (0.2.3-x86_64-linux-gnu)
+    coax (0.2.5-x86_64-linux-gnu)
       actioncable (>= 7.0)
     concurrent-ruby (1.3.8)
     connection_pool (3.0.3)
@@ -452,7 +452,7 @@ DEPENDENCIES
   brakeman
   bundler-audit
   capybara
-  coax (~> 0.2.3)
+  coax (~> 0.2.5)
   debug
   faker
   geared_pagination
