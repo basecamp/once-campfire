@@ -9,6 +9,7 @@ expect, including:
 - Search
 - Notifications (via Web Push)
 - @mentions
+- Custom emoji
 - API, with support for bot integrations
 
 ## Running your own Campfire instance
@@ -43,19 +44,12 @@ once deploy ghcr.io/basecamp/once-campfire --host chat.example.com
 
 If you'd rather run the Docker image yourself, you can read more about that in the [self-hosting guide](docs/self-hosting.md).
 
-### Email
-
-Email is optional. With it, people can reset their own passwords. See the [email guide](docs/email.md) to set it up.
-
-> [!TIP]
-> When you start Campfire for the first time, you'll be guided through a wizard to create an admin account.
-> The email address that you enter for the admin account will be visible on the sign-in page, it's there so
-> that people have someone to contact if they need help with their account. If that bothers you, put in any
-> email address you want and create yourself a new admin account.
-
 ### Configuration
 
 Campfire is configured with environment variables. The [configuration reference](docs/configuration.md) lists all of them.
+
+Campfire doesn't require any external dependencies, but some features may require additional configuration:
+- Everything that uses email requires an SMTP credentials to be configured
 
 ### Troubleshooting
 
@@ -92,7 +86,3 @@ Please see our [development guide](docs/development.md) for how to get Campfire 
 ## Security
 
 See [SECURITY.md](SECURITY.md) for how to report a vulnerability and a description of our trust model.
-
-Browser writes use Rails’ `Sec-Fetch-Site` header-only protection and `Origin` check.
-HTTPS requires browser metadata; plain HTTP retains the missing-header fallback.
-Forms contain no CSRF tokens. Existing cookies, bot APIs and signed uploads remain compatible.
