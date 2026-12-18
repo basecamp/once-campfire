@@ -56,8 +56,9 @@ class Import::Writer
       messages
     end
 
+    # Not through @room.messages, which would keep every message written to the room in memory until the room is done
     def create(**attributes)
-      @room.messages.create!(**attributes, updated_at: attributes[:created_at], imported: true)
+      Message.create!(**attributes, room: @room, updated_at: attributes[:created_at], imported: true)
     end
 
     def attach(name, io, **attributes)

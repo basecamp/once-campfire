@@ -37,9 +37,16 @@ class Import::Archive
     raise Import::Unreadable, "#{path} isn't valid JSON"
   end
 
-  # A zip's sizes can lie, so reading stops just past the limit whatever the zip says
+  # A zip's sizes can lie, so reading stops just past the limit whatever the zip says. It reads a megabyte at a time,
+  # because IO#read with the limit as its length takes that much memory up front, even for a small file.
   def read(path)
-    content = open_entry(path) { it.read(MAX_FILE_SIZE + 1) }.to_s
+    content = open_entry(path) do |io|
+      buffer = +""
+      while buffer.bytesize <= MAX_FILE_SIZE && (chunk = io.read(1.megabyte))
+        buffer << chunk
+      end
+      buffer
+    end
 
     if size(path) > MAX_FILE_SIZE || content.bytesize > MAX_FILE_SIZE
       raise Import::TooLarge, "#{path} is larger than #{MAX_FILE_SIZE} bytes"
