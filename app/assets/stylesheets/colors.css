@@ -81,6 +81,19 @@
     }
   }
 
+  /* Forced colors paint the page in the system's colors whichever scheme is picked, so the icons follow the system too */
+  @media (forced-colors: active) {
+    &[data-color-scheme] {
+      --colorize-black: invert(0%);
+      --colorize-white: invert(100%);
+
+      @media (prefers-color-scheme: dark) {
+        --colorize-black: invert(100%);
+        --colorize-white: invert(0%);
+      }
+    }
+  }
+
   /* For people who ask their system for more contrast, push the border, switch and subtle text greys further from
      the background, and give focus rings the link blue so a focused field stands out more than one at rest */
   @media (prefers-contrast: more) {
