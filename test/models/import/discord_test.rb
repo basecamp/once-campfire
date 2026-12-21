@@ -76,7 +76,7 @@ class Import::DiscordTest < ActiveSupport::TestCase
     zip = Zip::OutputStream.write_buffer do |stream|
       stream.put_next_entry "general.json"
       stream.write fixture_content("general.json")
-        .sub(%("content": "Build passed"), %("content": "", "embeds": [ { "title": "Build 42", "description": "All green", "fields": [ { "name": "Branch", "value": "main" } ] } ]))
+        .sub(%("content": "Build passed"), %("content": "", "embeds": [ { "title": "Build 42", "timestamp": "2024-03-01T09:00:00+00:00", "author": { "name": "CI" }, "description": "All green", "fields": [ { "name": "Branch", "value": "main" } ] } ]))
         .sub(%("url": "general.json_Files/notes-1A2B.txt")) { %("url": "general.json_Files\\\\notes-1A2B.txt") }
         .gsub(%("avatarUrl": "https://cdn.discordapp.com/avatars/1/a.png")) { %("avatarUrl": "general.json_Files\\\\avatar-1.jpg") }
       stream.put_next_entry "general.json_Files/notes-1A2B.txt"
@@ -113,6 +113,15 @@ class Import::DiscordTest < ActiveSupport::TestCase
     end
 
     assert_equal "notes.txt couldn't be copied over", Rooms::Closed.find_by!(name: "general").messages.ordered.third.plain_text_body
+  end
+
+  test "messages exported newest first are imported oldest first" do
+    import_discord("general.json") do |content|
+      JSON.parse(content).then { it.merge("messages" => it["messages"].reverse) }.to_json
+    end
+
+    general = Rooms::Closed.find_by!(name: "general")
+    assert_equal general.messages.order(:created_at).ids, general.messages.order(:id).ids
   end
 
   test "a channel named messages is still a channel" do

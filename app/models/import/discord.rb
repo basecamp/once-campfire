@@ -4,8 +4,6 @@
 # An export doesn't say who could see a channel, so each one becomes a closed room for the people who wrote in it
 # and whoever imported it. Public threads fold back into the room of the channel they started in.
 class Import::Discord
-  # DiscordChatExporter names the kinds it knows, and writes the rest, such as slash command replies, as numbers
-  SYSTEM_TYPES = %w[ RecipientAdd RecipientRemove Call ChannelNameChange ChannelIconChange ChannelPinnedMessage GuildMemberJoin ThreadCreated ]
   THREAD_TYPES = %w[ GuildPublicThread GuildPrivateThread GuildNewsThread ]
   PUBLIC_THREAD_TYPES = %w[ GuildPublicThread GuildNewsThread ]
 
@@ -67,7 +65,7 @@ class Import::Discord
       writer = Import::Writer.new(room, import: @import)
       thread_starter = thread_starter_of(channel)
 
-      messages_in(path).map do |message|
+      Import::Discord::Messages.new(@archive, path).map do |message|
         author = people.author_of(message, path: path)
 
         writer.write(
@@ -88,10 +86,6 @@ class Import::Discord
       if channel["type"].in?(THREAD_TYPES)
         "discord/message/#{channel["id"]}"
       end
-    end
-
-    def messages_in(path)
-      @archive.json(path)["messages"].reject { it["type"].in?(SYSTEM_TYPES) }.sort_by { Time.iso8601(it["timestamp"]) }
     end
 
     def reply_to(message)

@@ -41,6 +41,16 @@ class Import::ArchiveTest < ActiveSupport::TestCase
 
       Import::Archive.open(file.path) do |archive|
         assert_raises(Import::TooLarge) { archive.read("users.json") }
+        assert_raises(Import::TooLarge) { archive.json("users.json") }
+      end
+
+      # The same one, claiming to unpack to nothing
+      size = Import::Archive::MAX_FILE_SIZE + 1.megabyte
+      File.binwrite file.path, bomb.string.b.gsub([ size ].pack("V"), [ 0 ].pack("V"))
+
+      Import::Archive.open(file.path) do |archive|
+        assert_equal 0, archive.size("users.json")
+        assert_raises(Import::TooLarge) { archive.json("users.json") }
       end
     end
   end
@@ -61,8 +71,20 @@ class Import::ArchiveTest < ActiveSupport::TestCase
   end
 
   test "invalid JSON is unreadable" do
-    with_zip("users.json" => "{") do |archive|
-      assert_raises(Import::Unreadable) { archive.json("users.json") }
+    # Cut short, or with something else after it: right there, or in the next piece
+    [ "{", "[] []", "[]#{" " * 1.megabyte}[]", "[]#{" " * 1.megabyte}null" ].each do |content|
+      with_zip("users.json" => content) do |archive|
+        assert_raises(Import::Unreadable) { archive.json("users.json") }
+      end
+    end
+  end
+
+  test "JSON larger than the pieces it's read in, with a block that replaces its values" do
+    # One byte and then letters of two, so the end of a piece falls inside a letter
+    names = [ "x" + "ë" * 600_000, *Array.new(1_000) { "Zoë #{it}" } ]
+
+    with_zip("users.json" => names.map { { name: it } }.to_json) do |archive|
+      assert_equal names, archive.json("users.json") { it.is_a?(Hash) ? it["name"] : it }
     end
   end
 
