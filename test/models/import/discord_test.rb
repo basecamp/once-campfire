@@ -107,6 +107,27 @@ class Import::DiscordTest < ActiveSupport::TestCase
     assert_not general.messages.any? { it.body.body.to_html.include?("A preview") }
   end
 
+  test "forwarded messages are quoted once, with their files" do
+    import_discord("discord_export.zip")
+
+    import_discord("general.json") do |content|
+      export = JSON.parse(content)
+      file = { url: "general.json_Files/plan.txt", fileName: "plan.txt" }
+
+      export["messages"] = [ { content: "Morning **team**", attachments: [] }, { content: "", embeds: [ { title: "The plan" } ], attachments: [ file ] } ].map.with_index do |forwarded, index|
+        { id: "60#{index}", type: "Default", timestamp: "2024-03-01T09:0#{index + 4}:00+00:00", content: "", author: export["messages"].last["author"],
+          reference: { type: "Forward", messageId: "301" }, forwardedMessage: { embeds: [], stickers: [], **forwarded } }
+      end
+
+      export.to_json
+    end
+
+    forward, embed, file = Rooms::Closed.find_by!(name: "general").messages.where(creator: User.find_by!(name: "CI")).ordered.last(3)
+    assert_equal "<blockquote><p>Morning <strong>team</strong></p></blockquote>", forward.body.body.to_html
+    assert_equal "<blockquote><p>The plan</p></blockquote>", embed.body.body.to_html
+    assert_equal "plan.txt couldn't be copied over", file.plain_text_body
+  end
+
   test "a bundled file over the attachment limit isn't read" do
     with_max_attachment_size 3.bytes do
       import_discord("discord_export.zip")

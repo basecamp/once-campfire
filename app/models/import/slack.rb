@@ -68,9 +68,9 @@ class Import::Slack
             key: "slack/message/#{channel}/#{message["ts"]}",
             creator: people.author_of(message),
             created_at: Time.at(message["ts"].to_r),
-            html: html_of(message),
+            html: [ html_of(message), *shares_of(message).map { share_html(it) } ].join,
             reply_to: reply_to(channel, message),
-            files: files_of(message),
+            files: [ message, *shares_of(message) ].flat_map { files_of(it) },
             reactions: reactions_of(message))
         end
       end
@@ -98,6 +98,21 @@ class Import::Slack
     # Integrations such as CI and alerting bots post attachments. Link previews have a from_url and are left out.
     def attachment_text(attachment)
       [ attachment["pretext"], attachment["title"], attachment["text"].presence || attachment["fallback"] ].compact_blank.join("\n")
+    end
+
+    # Messages someone passed on from another channel. A link to a message has a preview of it too, which isn't a share.
+    # The rare share without a from_url is already read as an attachment.
+    def shares_of(message)
+      message.fetch("attachments", []).select { it["is_share"] && it["from_url"] }
+    end
+
+    def share_html(share)
+      if (text = attachment_text(share)).present?
+        author = share.values_at("author_name", "author_subname").compact_blank.first
+
+        "<blockquote>#{Import::Slack::Text.new(text, people: people, channels: channel_names).to_html}</blockquote>" \
+          "#{ApplicationController.helpers.tag.cite(author) if author}"
+      end
     end
 
     def reply_to(channel, message)
