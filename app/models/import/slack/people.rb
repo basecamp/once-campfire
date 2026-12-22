@@ -24,7 +24,7 @@ class Import::Slack::People
     elsif name = message["username"] || message.dig("bot_profile", "name")
       bot_named(name)
     elsif message["bot_id"]
-      bot_named("Slack app #{message["bot_id"]}")
+      app(message["bot_id"])
     else
       @import.creator
     end
@@ -64,6 +64,11 @@ class Import::Slack::People
 
     def name_from(profile, member)
       [ profile["real_name"], profile["display_name"], member["real_name"], member["name"], profile["name"] ].compact_blank.first
+    end
+
+    # Found by its id the next time, as an administrator is likely to give it a better name
+    def app(id)
+      @users["app/#{id}"] ||= Import::Origin.find_or_create("slack/app/#{id}") { bot_named("Slack app #{id}") }
     end
 
     def bot_named(name)
