@@ -23,6 +23,8 @@ class Import::Slack::People
       self[message["user"], profile: message["user_profile"]]
     elsif name = message["username"] || message.dig("bot_profile", "name")
       bot_named(name)
+    elsif message["bot_id"]
+      bot_named("Slack app #{message["bot_id"]}")
     else
       @import.creator
     end
@@ -30,7 +32,9 @@ class Import::Slack::People
 
   private
     def user_for(id, profile)
-      if member = @members[id]
+      if id == "USLACKBOT"
+        bot_named("Slackbot")
+      elsif member = @members[id]
         member_user(member)
       else
         stranger(id, profile)

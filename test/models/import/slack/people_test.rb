@@ -15,6 +15,12 @@ class Import::Slack::PeopleTest < ActiveSupport::TestCase
     assert_equal users(:jason), people["U01"]
   end
 
+  test "Slackbot is a bot, also when it's listed as a person" do
+    people = people_for("id" => "USLACKBOT", "name" => "slackbot", "is_bot" => false, "profile" => { "real_name" => "Slackbot" })
+
+    assert people["USLACKBOT"].bot?
+  end
+
   private
     def people_for(member)
       Import::Slack::People.new([ member ], import: imports(:discord))
