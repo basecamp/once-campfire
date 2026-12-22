@@ -75,24 +75,34 @@ module MessagesHelper
     ""
   end
 
+  # A page asks for the keys of its messages, and each message that isn't cached asks for its own again
   def message_fragment_cache_key(message)
-    return message unless controller.perform_caching &&
-      %i[room creator rich_text_body boosts attachment_attachment].all? { |name| message.association(name).loaded? }
-
-    room = message.room
-    body = message.body.body
-    return message if room.direct? || message.attachment? || !body || body.to_html.include?("<action-text-attachment") ||
-      message.boosts.any? { |boost| !boost.association(:booster).loaded? }
-
-    # Collection caching preloads these rows before deriving keys. Read their
-    # actual content: foreign SQL writers need not touch Rails timestamps.
-    dependencies = [ message.attributes, room.attributes.slice("id", "type", "name"), message.creator.attributes,
-      body.to_html, message.boosts.sort_by(&:created_at).map { |boost| [ boost.attributes, boost.booster.attributes ] },
-      CustomEmoji.version ]
-    FragmentCache::ContentKey.new(Digest::SHA256.hexdigest(ActiveSupport::JSON.encode(dependencies)))
+    @message_fragment_cache_keys ||= {}.compare_by_identity
+    @message_fragment_cache_keys[message] ||= build_message_fragment_cache_key(message)
   end
 
   private
+    def build_message_fragment_cache_key(message)
+      return message unless controller.perform_caching &&
+        %i[room creator rich_text_body boosts attachment_attachment].all? { |name| message.association(name).loaded? }
+
+      room = message.room
+      body = message.body.body
+      return message if room.direct? || message.attachment? || !body || body.to_html.include?("<action-text-attachment") ||
+        message.boosts.any? { |boost| !boost.association(:booster).loaded? }
+
+      # Collection caching preloads these rows before deriving keys. Read their
+      # actual content: foreign SQL writers need not touch Rails timestamps.
+      dependencies = [ message.attributes, room.attributes.slice("id", "type", "name"), message.creator.attributes,
+        body.to_html, message.boosts.sort_by(&:created_at).map { |boost| [ boost.attributes, boost.booster.attributes ] },
+        custom_emoji_version ]
+      FragmentCache::ContentKey.new(Digest::SHA256.hexdigest(ActiveSupport::JSON.encode(dependencies)))
+    end
+
+    def custom_emoji_version
+      @custom_emoji_version ||= CustomEmoji.version
+    end
+
     def text_message_presentation(body)
       render = -> { with_custom_emoji auto_link_text(h(ContentFilters::TextMessagePresentationFilters.apply(body))) }
 
@@ -100,7 +110,7 @@ module MessagesHelper
       # Plain text HTML depends only on its content, even after a foreign edit.
       html = body.to_html
       if controller.perform_caching && !html.include?("<action-text-attachment") && html.bytesize <= ResponseCache::MAX_ENTRY_BYTES
-        FragmentCache.store.fetch([ "text-presentation-v2", I18n.locale, Digest::SHA256.hexdigest(html), CustomEmoji.version ]) { render.call }
+        FragmentCache.store.fetch([ "text-presentation-v2", I18n.locale, Digest::SHA256.hexdigest(html), custom_emoji_version ]) { render.call }
       else
         render.call
       end
