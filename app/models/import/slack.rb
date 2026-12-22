@@ -112,12 +112,19 @@ class Import::Slack
       uploads_of(uploaded) + links_to(kept_outside, message)
     end
 
-    # Files on Google Drive and the like, which Slack only has the address of. The text can have it already, with other
-    # parameters.
+    # Files on Google Drive and the like, which Slack only has the address of. The text can link to them already.
     def links_to(files, message)
-      files.reject { it["url_private"].present? && message["text"].to_s.include?(it["url_private"][/[^?#]+/]) }.map do |file|
+      linked = message["text"].to_s.scan(Import::Slack::Text::TOKEN).map { |(link)| target_of(link.split("|").first) }
+
+      files.reject { it["url_private"].present? && target_of(it["url_private"]).in?(linked) }.map do |file|
         Import::Writer::Upload.new(name: file["title"] || file["name"] || "A file", url: file["url_private"].to_s[/\Ahttps?:.*/i])
       end
+    end
+
+    # The same file can be linked to with other options for sharing or showing it. Any other parameter can be its id.
+    def target_of(url)
+      address, query = CGI.unescapeHTML(url.to_s).sub(/#.*/, "").split("?", 2)
+      [ address, query.to_s.split("&").reject { it.split("=").first.in?(%w[ usp gid ]) } ]
     end
 
     def uploads_of(files)
