@@ -91,10 +91,38 @@ class Import::SlackTest < ActiveSupport::TestCase
     assert_not_includes file.body.body.to_html, "xoxe-123"
   end
 
+  test "what apps write in fields and blocks is kept" do
+    section = ->(text) { { type: "section", text: { type: "mrkdwn", text: text } } }
+    context = { type: "context", elements: [ { type: "image", image_url: "https://example.com/a.png", alt_text: "Status" }, { type: "mrkdwn", text: "To do" } ] }
+    actions = { type: "actions", elements: [ { type: "button", text: { type: "plain_text", text: "View task" } } ] }
+
+    bodies = import_app_messages(
+      { text: "", attachments: [ { title: "Error in checkout", text: "Timed out", fallback: "Error in checkout", footer: "acme/shop",
+        fields: [ { title: "Environment ", value: "production" }, { title: "", value: "2 events" } ], blocks: nil } ] },
+      { text: "", attachments: [ { title: "Pull request opened", fallback: "Opened <https://example.com/2>" } ] },
+      { text: "Status changed", attachments: [ { fallback: "[no preview available]", fields: nil, blocks: [ section.("*<https://example.com/1|Fix it>*"), context, actions ] } ] },
+      { text: "Only a summary", blocks: [ { type: "header", text: { type: "plain_text", text: "Deployed" } }, { type: "divider" },
+        { type: "image", image_url: "https://example.com/a.png", alt_text: "", title: { type: "plain_text", text: "Load" } }, { type: "section", fields: [ { type: "mrkdwn", text: "*Version* 42" } ] } ] })
+
+    assert_equal [ "<p>Error in checkout<br>Timed out<br><strong>Environment</strong><br>production<br>2 events</p><p>acme/shop</p>",
+      %(<p>Pull request opened<br>Opened <a href="https://example.com/2">https://example.com/2</a></p>),
+      %(<p>Status changed</p><p><strong><a href="https://example.com/1">Fix it</a></strong><br>To do</p>),
+      "<p>Deployed<br>Load<br><strong>Version</strong> 42</p>" ], bodies
+  end
+
+  test "a message with blocks that can't be read keeps its text" do
+    rich_text = { type: "rich_text", elements: [ { type: "rich_text_section", elements: [ { type: "text", text: "All of it" } ] } ] }
+
+    assert_equal [ "<p>All of it</p>", "<p>Join the call</p>", "<p>No preview</p>" ], import_app_messages(
+      { text: "All of it", blocks: [ rich_text ] },
+      { text: "Join the call", blocks: [ { type: "header", text: { type: "plain_text", text: "Call" } }, { type: "call" } ] },
+      { text: "", attachments: [ { fallback: "No preview", blocks: [ rich_text ] } ] })
+  end
+
   test "link previews aren't added to the message" do
     import_slack_export do |path, content|
       if path == "general/2024-03-01.json"
-        content.sub(%("text": "On it _now_"), %("text": "On it _now_", "attachments": [ { "from_url": "https://example.com/plan", "title": "The plan", "text": "A preview" } ]))
+        content.sub(%("text": "On it _now_"), %("text": "On it _now_", "attachments": [ { "from_url": "https://example.com/plan", "title": "The plan", "text": "A preview" }, { "is_app_unfurl": true, "text": "A preview" } ]))
       else
         content
       end
@@ -110,6 +138,18 @@ class Import::SlackTest < ActiveSupport::TestCase
       end
 
       Import.last
+    end
+
+    def import_app_messages(*messages)
+      import_slack_export do |path, content|
+        if path == "design/2024-03-02.json"
+          messages.map.with_index { |message, index| { type: "message", subtype: "bot_message", username: "CI", ts: "170936650#{index}.000100", **message } }.to_json
+        else
+          content
+        end
+      end
+
+      Rooms::Open.find_by!(name: "design").messages.ordered.map { it.body.body.to_html }
     end
 
     def export_zip

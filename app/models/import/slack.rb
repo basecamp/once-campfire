@@ -2,6 +2,7 @@
 class Import::Slack
   KEPT_SUBTYPES = [ nil, "bot_message", "file_share", "me_message", "thread_broadcast" ]
   CONVERSATION_LISTS = %w[ channels.json groups.json mpims.json dms.json ]
+  APP_BLOCKS = %w[ section header context image divider actions ]
 
   def initialize(archive, import:)
     @archive, @import = archive, import
@@ -90,14 +91,31 @@ class Import::Slack
         .sort_by { it["ts"].to_r }
     end
 
+    # Apps lay their messages out in blocks, and add a text for notifications. What people write is a rich_text block, and
+    # the text says the same, so the text is kept for that and any other block not read here.
+    def blocks_text(message)
+      blocks = Array(message["blocks"])
+
+      if blocks.all? { it["type"].in?(APP_BLOCKS) }
+        blocks.reject { it["type"] == "actions" }
+          .flat_map { [ it["title"], it["text"], *it["fields"], *it["elements"] ] }
+          .compact.pluck("text").compact_blank.join("\n")
+      end
+    end
+
     def html_of(message)
-      texts = [ message["text"] ] + message.fetch("attachments", []).reject { it["from_url"] }.map { attachment_text(it) }
+      attachments = message.fetch("attachments", []).reject { it["from_url"] || it["is_app_unfurl"] }
+      texts = [ blocks_text(message).presence || message["text"], *attachments.flat_map { [ attachment_text(it), it["footer"] ] } ]
       texts.compact_blank.map { Import::Slack::Text.new(it, people: people, channels: channel_names).to_html }.join
     end
 
-    # Integrations such as CI and alerting bots post attachments. Link previews have a from_url and are left out.
+    # Integrations such as CI and alerting bots post attachments. Link previews are left out: they have a from_url, or
+    # is_app_unfurl when an app makes them.
     def attachment_text(attachment)
-      [ attachment["pretext"], attachment["title"], attachment["text"].presence || attachment["fallback"] ].compact_blank.join("\n")
+      fields = Array(attachment["fields"]).flat_map { [ ("*#{it["title"].strip}*" if it["title"].present?), it["value"] ] }
+      details = [ attachment["text"], *fields, blocks_text(attachment) ].compact_blank.presence || [ attachment["fallback"] ]
+
+      [ attachment["pretext"], attachment["title"], *details ].compact_blank.join("\n")
     end
 
     def reply_to(channel, message)
