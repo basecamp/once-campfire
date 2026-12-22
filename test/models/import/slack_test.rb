@@ -110,6 +110,15 @@ class Import::SlackTest < ActiveSupport::TestCase
       "<p>Deployed<br>Load<br><strong>Version</strong> 42</p>" ], bodies
   end
 
+  test "plain text from apps isn't styled" do
+    header = { type: "header", text: { type: "plain_text", text: "&gt; *Not bold* :white_check_mark: ~a~ `b` <@U01>" } }
+    section = { type: "section", text: { type: "mrkdwn", text: "&gt; *Bold*" } }
+
+    assert_equal [ "<p>&gt; *Not bold* ✅ ~a~ `b` &lt;@U01&gt;</p><blockquote><strong>Bold</strong></blockquote>", "<p><strong>_id_</strong><br><em>1</em></p>" ], import_app_messages(
+      { text: "Summary", blocks: [ header, section ] },
+      { text: "", attachments: [ { fields: [ { title: "_id_", value: "_1_" } ] } ] })
+  end
+
   test "a message with blocks that can't be read keeps its text" do
     rich_text = { type: "rich_text", elements: [ { type: "rich_text_section", elements: [ { type: "text", text: "All of it" } ] } ] }
 

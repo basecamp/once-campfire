@@ -99,7 +99,15 @@ class Import::Slack
       if blocks.all? { it["type"].in?(APP_BLOCKS) }
         blocks.reject { it["type"] == "actions" }
           .flat_map { [ it["title"], it["text"], *it["fields"], *it["elements"] ] }
-          .compact.pluck("text").compact_blank.join("\n")
+          .compact.map { block_text(it) }.compact_blank.join("\n")
+      end
+    end
+
+    def block_text(object)
+      if object["type"] == "plain_text"
+        Import::Slack::Text.literal(object["text"])
+      else
+        object["text"]
       end
     end
 
@@ -112,10 +120,16 @@ class Import::Slack
     # Integrations such as CI and alerting bots post attachments. Link previews are left out: they have a from_url, or
     # is_app_unfurl when an app makes them.
     def attachment_text(attachment)
-      fields = Array(attachment["fields"]).flat_map { [ ("*#{it["title"].strip}*" if it["title"].present?), it["value"] ] }
+      fields = Array(attachment["fields"]).flat_map { [ field_title(it), it["value"] ] }
       details = [ attachment["text"], *fields, blocks_text(attachment) ].compact_blank.presence || [ attachment["fallback"] ]
 
       [ attachment["pretext"], attachment["title"], *details ].compact_blank.join("\n")
+    end
+
+    def field_title(field)
+      if field["title"].present?
+        "*#{Import::Slack::Text.literal(field["title"].strip)}*"
+      end
     end
 
     def reply_to(channel, message)
