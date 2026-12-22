@@ -15,6 +15,17 @@ class Import::ArchiveTest < ActiveSupport::TestCase
     end
   end
 
+  test "names with accents are read however the zip wrote them" do
+    name = "opinião/①.json"
+
+    { "Slack" => name, "Windows" => "opinião".encode("CP850").b + "/①.json".b, "macOS" => name.unicode_normalize(:nfd) }.each do |writer, written|
+      with_zip(written => "[]", "users.json" => "[]") do |archive|
+        assert_equal [ name, "users.json" ], archive.json_paths, writer
+        assert_equal [], archive.json(name), writer
+      end
+    end
+  end
+
   test "a single JSON file" do
     Tempfile.create([ "export", ".json" ]) do |file|
       file.write(%({ "channel": {} }))

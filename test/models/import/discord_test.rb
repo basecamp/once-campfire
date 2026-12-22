@@ -95,6 +95,21 @@ class Import::DiscordTest < ActiveSupport::TestCase
     assert User.find_by!(name: "Mira Lund").avatar.attached?
   end
 
+  test "files bundled beside a channel with accents in its name are found" do
+    zip = Zip::OutputStream.write_buffer do |stream|
+      stream.put_next_entry "général.json"
+      stream.write fixture_content("general.json").sub("general.json_Files/", "général.json_Files/".unicode_normalize(:nfd).b)
+      stream.put_next_entry "général.json_Files/notes-1A2B.txt"
+      stream.write "Ship it"
+    end
+
+    perform_enqueued_jobs only: ImportJob do
+      Import.create!(creator: users(:david), export: { io: StringIO.new(zip.string), filename: "discord.zip" })
+    end
+
+    assert_equal "Ship it", Rooms::Closed.find_by!(name: "general").messages.ordered.third.attachment.download
+  end
+
   test "slash command replies are kept, link previews on people's messages aren't" do
     import_discord("general.json") do |content|
       content

@@ -77,7 +77,7 @@ class Import::Slack
     end
 
     def days_in(folder)
-      days_by_folder.fetch(folder, [])
+      days_by_folder.fetch(folder.unicode_normalize, [])
     end
 
     def days_by_folder
