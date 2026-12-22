@@ -80,6 +80,40 @@ class Import::SlackTest < ActiveSupport::TestCase
     assert_equal 7, Rooms::Open.find_by!(name: "general").messages.count
   end
 
+  { "closed" => Rooms::Closed, "direct" => Rooms::Direct }.each do |kind, type|
+    test "Slack's general channel doesn't go in a first room that's #{kind}" do
+      Room.original.becomes!(type).save!
+
+      import_slack_export
+
+      assert Room.original.messages.none?
+      assert_equal 7, Rooms::Open.find_by!(name: "general").messages.count
+    end
+  end
+
+  test "Slack's general channel gets a room of its own when there are no rooms yet" do
+    Room.destroy_all
+
+    import_slack_export
+
+    assert_equal 7, Rooms::Open.find_by!(name: "general").messages.count
+  end
+
+  test "Slack's general channel doesn't go in the room of another channel" do
+    Room.destroy_all
+
+    import_slack_export do |path, content|
+      case path
+      when "channels.json" then JSON.parse(content).reverse.to_json
+      when "design/2024-03-02.json" then "[]"
+      else content
+      end
+    end
+
+    assert Rooms::Open.find_by!(name: "design").messages.none?
+    assert_equal 7, Rooms::Open.find_by!(name: "general").messages.count
+  end
+
   test "a file that can't be downloaded is named, without Slack's link and its token" do
     stub_request(:get, "https://files.slack.com/files-pri/T01-F01/download/notes.txt?t=xoxe-123").to_return(status: 404)
 
