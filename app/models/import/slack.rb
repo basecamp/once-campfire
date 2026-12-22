@@ -107,7 +107,21 @@ class Import::Slack
     end
 
     def files_of(message)
-      message.fetch("files", []).reject { it["mode"].in?(%w[ tombstone hidden_by_limit external ]) }.map do |file|
+      kept_outside, uploaded = message.fetch("files", []).partition { it["mode"] == "external" }
+
+      uploads_of(uploaded) + links_to(kept_outside, message)
+    end
+
+    # Files on Google Drive and the like, which Slack only has the address of. The text can have it already, with other
+    # parameters.
+    def links_to(files, message)
+      files.reject { it["url_private"].present? && message["text"].to_s.include?(it["url_private"][/[^?#]+/]) }.map do |file|
+        Import::Writer::Upload.new(name: file["title"] || file["name"] || "A file", url: file["url_private"].to_s[/\Ahttps?:.*/i])
+      end
+    end
+
+    def uploads_of(files)
+      files.reject { it["mode"].in?(%w[ tombstone hidden_by_limit ]) }.map do |file|
         name = file["name"] || file["title"] || "A file"
         url = file["url_private_download"] || file["url_private"]
 

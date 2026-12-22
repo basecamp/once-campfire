@@ -1,6 +1,9 @@
 # Writes each message once, back-dated and without the notifications a new message sends
 class Import::Writer
-  Upload = Data.define(:name, :fetch)
+  Upload = Data.define(:name, :fetch, :url) do
+    # The url is of a file kept elsewhere, to link to
+    def initialize(name:, fetch: -> { }, url: nil) = super
+  end
 
   def initialize(room, import:)
     @room, @import = room, import
@@ -32,7 +35,7 @@ class Import::Writer
   private
     def download(files)
       files.map do |file|
-        [ file.name, file.fetch.call ].tap { @import.progressed }
+        [ file, file.fetch.call ].tap { @import.progressed }
       end
     end
 
@@ -49,8 +52,8 @@ class Import::Writer
         messages << create(creator: creator, created_at: created_at, body: body)
       end
 
-      attachments.each.with_index(1) do |(name, io), offset|
-        messages << attach(name, io, creator: creator, created_at: created_at + Rational(offset, 1000))
+      attachments.each.with_index(1) do |(file, io), offset|
+        messages << attach(file, io, creator: creator, created_at: created_at + Rational(offset, 1000))
       end
 
       messages
@@ -60,11 +63,13 @@ class Import::Writer
       @room.messages.create!(**attributes, updated_at: attributes[:created_at], imported: true)
     end
 
-    def attach(name, io, **attributes)
+    def attach(file, io, **attributes)
       if io && Message.attachment_size_allowed?(io.size)
-        create(**attributes, attachment: { io: io, filename: name })
+        create(**attributes, attachment: { io: io, filename: file.name })
+      elsif file.url
+        create(**attributes, body: render("accounts/imports/outside_file", name: file.name, url: file.url))
       else
-        create(**attributes, body: render("accounts/imports/missing_file", name: name))
+        create(**attributes, body: render("accounts/imports/missing_file", name: file.name))
       end
     end
 

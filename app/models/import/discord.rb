@@ -125,8 +125,20 @@ class Import::Discord
     end
 
     def files_of(message, path)
-      message.fetch("attachments", []).map do |attachment|
+      attachments = message.fetch("attachments", []).map do |attachment|
         Import::Writer::Upload.new(name: attachment["fileName"], fetch: -> { file_for(path, attachment["url"], name: attachment["fileName"]) })
+      end
+
+      attachments + stickers_of(message, path)
+    end
+
+    # Some are animations in JSON, which can't be shown
+    def stickers_of(message, path)
+      message.fetch("stickers", []).map do |sticker|
+        extension = File.extname(sticker["sourceUrl"]).then { it unless it == ".json" }
+        name = "#{sticker["name"]}#{extension}"
+
+        Import::Writer::Upload.new(name: name, fetch: -> { file_for(path, sticker["sourceUrl"], name: name) if extension })
       end
     end
 

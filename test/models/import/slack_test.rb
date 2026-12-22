@@ -70,6 +70,27 @@ class Import::SlackTest < ActiveSupport::TestCase
     assert Membership.where(room: Room.where(name: %w[ design leadership ]).or(Room.where(id: Room.original))).where.not(unread_at: nil).none?
   end
 
+  test "files kept outside Slack are linked to, unless the message does already" do
+    budget = { mode: "external", external_type: "gdrive", title: "Budget", url_private: "https://docs.google.com/document/d/1/edit?a=1&b=2" }
+    upload = { name: "notes.txt", url_private_download: "https://files.slack.com/files-pri/T01-F01/download/notes.txt?t=xoxe-123" }
+
+    import_slack_export do |path, content|
+      if path == "design/2024-03-02.json"
+        [ { text: "", files: [ budget ] }, { text: "See <https://docs.google.com/document/d/1/edit?usp=sharing>", files: [ upload, budget ] },
+          { text: "", files: [ { **budget, url_private: "javascript:alert(1)" }, { **budget, title: "Plan", url_private: nil } ] } ]
+          .map.with_index { |message, index| { type: "message", user: "U02", ts: "170936650#{index}.000100", **message } }.to_json
+      else
+        content
+      end
+    end
+
+    link, text, file, *missing = Rooms::Open.find_by!(name: "design").messages.ordered.to_a
+    assert_equal %(<p><a href="https://docs.google.com/document/d/1/edit?a=1&amp;b=2">Budget</a></p>), link.body.body.to_html.strip
+    assert_equal "See https://docs.google.com/document/d/1/edit?usp=sharing", text.plain_text_body
+    assert_equal "notes.txt", file.attachment.filename.to_s
+    assert_equal [ "Budget couldn't be copied over", "Plan couldn't be copied over" ], missing.map(&:plain_text_body)
+  end
+
   test "the first room takes in Slack's general channel only while it's empty" do
     original = Room.original
     original.messages.create!(creator: users(:david), body: "First!")
