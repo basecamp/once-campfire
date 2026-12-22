@@ -27,7 +27,7 @@ module User::Bannable
 
   def remove_banned_content
     # Up to the last one there is now: the ban may be lifted, and more messages posted, before this is done
-    messages.find_each(finish: messages.maximum(:id)) do |message|
+    messages.find_each(finish: messages.maximum(:id).to_i) do |message|
       message.destroy
       message.broadcast_remove
     end
