@@ -64,8 +64,10 @@ module Message::PlayableVideo
     end
 
     def run_ffmpeg(input, output, options)
+      threads = [ "-threads", Rails.configuration.x.ffmpeg_threads.to_s ]
+
       Tempfile.create("ffmpeg-errors") do |errors|
-        pid = Process.spawn(ffmpeg, "-y", "-v", "error", "-i", input, *options, output, in: IO::NULL, out: IO::NULL, err: errors)
+        pid = Process.spawn(ffmpeg, "-y", "-v", "error", *threads, "-i", input, *options, *threads, output, in: IO::NULL, out: IO::NULL, err: errors)
         Process.setpriority Process::PRIO_PROCESS, pid, 10
 
         begin
