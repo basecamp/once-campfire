@@ -101,13 +101,13 @@ class Import::Slack
     end
 
     # Messages someone passed on from another channel. A link to a message has a preview of it too, which isn't a share.
-    # The rare share without a from_url is already read as an attachment.
     def shares_of(message)
-      message.fetch("attachments", []).select { it["is_share"] && it["from_url"] }
+      message.fetch("attachments", []).select { it["is_share"] }
     end
 
+    # The text of the rare share without a from_url is already read as an attachment
     def share_html(share)
-      if (text = attachment_text(share)).present?
+      if share["from_url"] && (text = attachment_text(share)).present?
         author = share.values_at("author_name", "author_subname").compact_blank.first
 
         "<blockquote>#{Import::Slack::Text.new(text, people: people, channels: channel_names).to_html}</blockquote>" \

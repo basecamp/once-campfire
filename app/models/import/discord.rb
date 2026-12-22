@@ -113,9 +113,10 @@ class Import::Discord
       end
     end
 
-    # Bots and webhooks post embeds. On anyone else's message, an embed is the preview of a link it contains.
+    # Bots and webhooks post embeds. On anyone else's message, an embed is the preview of a link it contains. A forwarded
+    # message doesn't say who wrote it, but without a link there's nothing to preview.
     def embed_texts(message)
-      if message["content"].blank? || message.dig("author", "isBot")
+      if message["content"].blank? || message.dig("author", "isBot") || (message["author"].nil? && !message["content"].match?(%r{https?://}))
         message.fetch("embeds", []).map { embed_text(it) }
       else
         []

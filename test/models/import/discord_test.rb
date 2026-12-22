@@ -107,25 +107,21 @@ class Import::DiscordTest < ActiveSupport::TestCase
     assert_not general.messages.any? { it.body.body.to_html.include?("A preview") }
   end
 
-  test "forwarded messages are quoted once, with their files" do
-    import_discord("discord_export.zip")
+  test "forwarded messages are quoted once, with their embeds and files" do
+    embed = { title: "Checkout", description: "2 tests **failed**" }
 
-    import_discord("general.json") do |content|
-      export = JSON.parse(content)
-      file = { url: "general.json_Files/plan.txt", fileName: "plan.txt" }
+    import_forwards(
+      { content: "Morning **team**" },
+      { content: "", embeds: [ embed ] },
+      { content: "Build failed", embeds: [ embed ] },
+      { content: "See https://example.com/plan", embeds: [ { title: "A preview" } ] },
+      { content: "", attachments: [ { url: "general.json_Files/notes-1A2B.txt", fileName: "plan.txt" } ] })
 
-      export["messages"] = [ { content: "Morning **team**", attachments: [] }, { content: "", embeds: [ { title: "The plan" } ], attachments: [ file ] } ].map.with_index do |forwarded, index|
-        { id: "60#{index}", type: "Default", timestamp: "2024-03-01T09:0#{index + 4}:00+00:00", content: "", author: export["messages"].last["author"],
-          reference: { type: "Forward", messageId: "301" }, forwardedMessage: { embeds: [], stickers: [], **forwarded } }
-      end
-
-      export.to_json
-    end
-
-    forward, embed, file = Rooms::Closed.find_by!(name: "general").messages.where(creator: User.find_by!(name: "CI")).ordered.last(3)
-    assert_equal "<blockquote><p>Morning <strong>team</strong></p></blockquote>", forward.body.body.to_html
-    assert_equal "<blockquote><p>The plan</p></blockquote>", embed.body.body.to_html
-    assert_equal "plan.txt couldn't be copied over", file.plain_text_body
+    *quotes, file = Rooms::Closed.find_by!(name: "general").messages.where(creator: User.find_by!(name: "CI")).ordered.last(5)
+    assert_equal [ "<p>Morning <strong>team</strong></p>", "<p>Checkout<br>2 tests <strong>failed</strong></p>",
+      "<p>Build failed</p><p>Checkout<br>2 tests <strong>failed</strong></p>", "<p>See https://example.com/plan</p>" ],
+      quotes.map { it.body.body.to_html[%r{\A<blockquote>(.*)</blockquote>\z}, 1] }
+    assert_equal [ "plan.txt", "Ship it" ], [ file.attachment.filename.to_s, file.attachment.download ]
   end
 
   test "a bundled file over the attachment limit isn't read" do
@@ -161,6 +157,21 @@ class Import::DiscordTest < ActiveSupport::TestCase
       end
 
       Import.last
+    end
+
+    def import_forwards(*forwards)
+      import_discord("discord_export.zip") do |content|
+        zip = Zip::File.open_buffer(content)
+        export = JSON.parse(zip.read("general.json"))
+
+        export["messages"] += forwards.map.with_index do |forward, index|
+          { id: "60#{index}", type: "Default", timestamp: "2024-03-01T09:1#{index}:00+00:00", content: "", author: export["messages"].last["author"],
+            reference: { type: "Forward", messageId: "301" }, forwardedMessage: { attachments: [], embeds: [], stickers: [], **forward } }
+        end
+
+        zip.get_output_stream("general.json") { it.write export.to_json }
+        zip.write_buffer.string
+      end
     end
 
     def fixture_content(name)
