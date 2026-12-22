@@ -6,7 +6,8 @@
 #
 default: &default
   adapter: sqlite3
-  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 10 } %>
+  # At least 2, as a single background job process also transcodes videos on a thread of its own
+  pool: <%= [ ENV.fetch("RAILS_MAX_THREADS", 10).to_i, 2 ].max %>
   timeout: 5000
   default_transaction_mode: immediate
   # Checkpoint on a background connection instead (SqliteWalCheckpoint).
