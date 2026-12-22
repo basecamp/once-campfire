@@ -3,16 +3,35 @@
 module DiskServiceOpenInPlace
   def open(key, **)
     return super unless block_given?
-    raise ActiveStorage::FileNotFoundError unless exist?(key)
 
-    File.open(path_for(key), "rb") { |file| yield file }
+    file = open_stored(key)
+    yield file
+  ensure
+    file&.close
   end
 
-  # Whoever has the file open keeps it as it was: one uploaded again under the same key is a new file
-  def upload(key, ...)
-    FileUtils.rm_f path_for(key)
+  # A file is put in place once it's whole and checked, so nobody opens half of one. When it's uploaded again under the
+  # same key, whoever is reading the old one keeps it as it was.
+  def upload(key, io, **)
+    incoming = "#{key}.#{SecureRandom.hex(4)}"
+    super(incoming, io, **)
+    File.rename path_for(incoming), path_for(key)
+  ensure
+    FileUtils.rm_f path_for(incoming) if incoming
+  end
+
+  # With the uploads of it that are still on their way
+  def delete(key)
+    delete_prefixed "#{key}."
     super
   end
+
+  private
+    def open_stored(key)
+      File.open(path_for(key), "rb")
+    rescue Errno::ENOENT
+      raise ActiveStorage::FileNotFoundError
+    end
 end
 
 ActiveSupport.on_load(:active_storage_blob) do
