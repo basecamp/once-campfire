@@ -7,6 +7,9 @@ module MessagesHelper
   # Text auto_link could turn into a link: a URL has a scheme or www., an email address an @
   LINKABLE_TEXT = /:|@|www\./i
 
+  # Anything to sanitize, link or draw as an emoji in serialized HTML, where a "<" that isn't escaped starts a tag
+  FORMATTED_OR_LINKABLE = %r{<(?!/?p>|br>)|#{LINKABLE_TEXT}}
+
   def message_area_tag(room, &)
     tag.div id: "message-area", class: "message-area", contents: true, data: {
       controller: "messages presence drop-target",
@@ -104,11 +107,21 @@ module MessagesHelper
     end
 
     def text_message_presentation(body)
+      html = body.to_html
+
+      if html.match?(FORMATTED_OR_LINKABLE)
+        formatted_text_presentation(body, html)
+      else
+        # The same as sanitizing it gives, down to the newline that ends Action Text's partial
+        render(layout: "layouts/action_text/contents/content") { "#{html}\n".html_safe }
+      end
+    end
+
+    def formatted_text_presentation(body, html)
       render = -> { with_custom_emoji auto_link_text(h(ContentFilters::TextMessagePresentationFilters.apply(body))) }
 
       # Embedded attachments render database-backed metadata and signed URLs.
       # Plain text HTML depends only on its content, even after a foreign edit.
-      html = body.to_html
       if controller.perform_caching && !html.include?("<action-text-attachment") && html.bytesize <= ResponseCache::MAX_ENTRY_BYTES
         FragmentCache.store.fetch([ "text-presentation-v2", I18n.locale, Digest::SHA256.hexdigest(html), custom_emoji_version ]) { render.call }
       else

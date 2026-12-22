@@ -13,6 +13,28 @@ class MessagesHelperTest < ActionView::TestCase
     FragmentCache.store.clear
   end
 
+  test "message_presentation gives unformatted text just as sanitizing it would" do
+    body = "<p>It's 5 &lt; 6 &amp;&nbsp;so on<br>and on</p><p></p>"
+    sanitized = auto_link_text(ContentFilters::TextMessagePresentationFilters.apply(ActionText::Content.new(body)).to_s)
+    ContentFilters::TextMessagePresentationFilters.expects(:apply).never
+
+    assert_equal sanitized, view.message_presentation(Message.new(room: rooms(:pets), body: body))
+  end
+
+  test "message_presentation sanitizes tags wherever they are around text" do
+    [ '<p onclick="alert(1)">x</p>', '<p>x<br onclick="alert(1)">y</p>', "<p>x<script>alert(1)</script></p>",
+      "<img src=x onerror=alert(1)>\n<p>x</p>", "<p>x</p>\n<img src=x onerror=alert(1)>" ].each do |body|
+      assert_no_match /alert/, view.message_presentation(Message.new(room: rooms(:pets), body: body))
+    end
+  end
+
+  test "message_presentation links URLs and email addresses in unformatted text" do
+    [ "https://example.com", "www.example.com", "me@example.com" ].each do |linkable|
+      presentation = view.message_presentation(Message.new(room: rooms(:pets), body: "<p>See #{linkable}</p>"))
+      assert_equal linkable, Nokogiri::HTML5.fragment(presentation).at_css("a")&.text
+    end
+  end
+
   test "message_presentation neutralizes unsafe URI schemes in links" do
     message = Message.create! room: rooms(:pets), body: '<div><a href="javascript:alert(1)">x</a></div>', client_message_id: "0015", creator: users(:jason)
 
