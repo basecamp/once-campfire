@@ -1,6 +1,7 @@
 class Import::Archive
   MAX_FILE_SIZE = 512.megabytes
   HEAD_SIZE = 64.kilobytes
+  PIECE_SIZE = 1.megabyte
 
   def self.open(path)
     archive = new(path)
@@ -31,8 +32,28 @@ class Import::Archive
     end
   end
 
-  def json(path)
-    JSON.parse(read(path))
+  # Read a piece at a time, as a file can run to hundreds of megabytes, and takes several times that once parsed. The
+  # block gets each value as soon as it's read, an object's keys too, and can return something smaller to keep.
+  def json(path, &block)
+    parser = JSON::ResumableParser.new(on_load: block)
+    documents, bytes = [], 0
+
+    open_entry(path) do |io|
+      while piece = io.read(PIECE_SIZE)
+        if size(path) > MAX_FILE_SIZE || (bytes += piece.bytesize) > MAX_FILE_SIZE
+          raise Import::TooLarge, "#{path} is larger than #{MAX_FILE_SIZE} bytes"
+        end
+
+        parser << piece
+        documents << parser.value if parser.parse
+      end
+    end
+
+    if documents.size == 1 && parser.empty?
+      documents.first
+    else
+      raise Import::Unreadable, "#{path} isn't a single, complete JSON"
+    end
   rescue JSON::ParserError
     raise Import::Unreadable, "#{path} isn't valid JSON"
   end
