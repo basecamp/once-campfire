@@ -9,5 +9,6 @@ zizmor = "latest"
 
 [bootstrap.packages]
 ffmpeg = "latest"
+libheif = { names = { apt = "libheif1", pacman = "libheif" } }
 sqlite = { names = { apt = "libsqlite3-0" } }
 vips = { names = { apt = "libvips-tools", pacman = "libvips" } }

@@ -13,6 +13,7 @@ gem "redis", "~> 6.1"
 
 # Deployment
 gem "puma", "~> 8.0"
+gem "coax", "~> 0.2.5"
 
 # Jobs
 gem "resque", "~> 3.2.0"
@@ -31,6 +32,7 @@ gem "lexxy", "~> 1.0.4"
 
 # Media handling
 gem "image_processing", ">= 1.2"
+gem "ruby-vips", require: false
 
 # Telemetry
 gem "sentry-ruby"

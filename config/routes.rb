@@ -60,6 +60,7 @@ Rails.application.routes.draw do
         resource :sidebar, only: :show
         resource :profile
         resource :time_zone, only: :update
+        resources :email_address_changes, only: %i[ show update ], param: :token
         resources :push_subscriptions do
           scope module: "push_subscriptions" do
             resources :test_notifications, only: :create

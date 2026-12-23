@@ -15,7 +15,8 @@ module Message::Attachment
 
   module ClassMethods
     def create_with_attachment!(attributes)
-      create!(attributes).tap(&:process_attachment)
+      has_attachment = attributes[:attachment].present? || attributes["attachment"].present?
+      create!(attributes).tap { |message| message.process_attachment if has_attachment }
     end
 
     def attachment_size_allowed?(byte_size)

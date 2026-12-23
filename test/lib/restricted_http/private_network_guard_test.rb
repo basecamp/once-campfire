@@ -147,6 +147,23 @@ class RestrictedHTTP::PrivateNetworkGuardTest < ActiveSupport::TestCase
     end
   end
 
+  test "private_ip? returns true for a network the deployment denies" do
+    with_outbound_policy Surfguard::Policy.default.deny("93.184.215.0/24") do
+      assert_private_ip "93.184.215.14"
+      assert_private_ip "::ffff:0:93.184.215.14"
+      assert_not RestrictedHTTP::PrivateNetworkGuard.private_ip?("93.184.216.34")
+    end
+  end
+
+  test "resolve raises Violation for a host on a network the deployment denies" do
+    with_outbound_policy Surfguard::Policy.default.deny("93.184.215.0/24") do
+      stub_dns_resolution("93.184.215.14")
+      assert_raises RestrictedHTTP::Violation do
+        RestrictedHTTP::PrivateNetworkGuard.resolve("ours.example.com")
+      end
+    end
+  end
+
   private
     def assert_private_ip(address)
       assert RestrictedHTTP::PrivateNetworkGuard.private_ip?(address),

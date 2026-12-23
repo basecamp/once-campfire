@@ -11,21 +11,30 @@ class Users::ProfilesController < ApplicationController
   end
 
   def update
-    if @user.update user_params
+    if update_user
       start_new_session_for @user if @user.saved_change_to_password_digest?
 
+      flash[:unverified_email_address] = @user.unverified_email_address
       redirect_to user_profile_url, notice: update_notice
     else
       redirect_to user_profile_url, alert: update_alert
     end
   rescue ActiveRecord::RecordInvalid
-    # The password changed again before this browser's new session could start, and that change signed it out.
+    # The password changed again, or the user was banned or deactivated, before this browser's new session could start.
     redirect_to new_session_url
   end
 
   private
     def set_user
       @user = Current.user
+    end
+
+    def update_user
+      if Current.account.verifies_email_addresses?
+        @user.update_verifying_email_address(user_params)
+      else
+        @user.update(user_params)
+      end
     end
 
     # Always with the challenge, so the model checks it whenever the save would change the password or the email
@@ -47,7 +56,13 @@ class Users::ProfilesController < ApplicationController
     end
 
     def update_notice
-      params[:user][:avatar] ? "It may take up to 30 minutes to change everywhere." : "✓"
+      if @user.unverified_email_address
+        "Check #{@user.unverified_email_address} for a link to confirm your new email address."
+      elsif params[:user][:avatar]
+        "It may take up to 30 minutes to change everywhere."
+      else
+        "✓"
+      end
     end
 
     def update_alert

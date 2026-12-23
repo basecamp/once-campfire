@@ -1,0 +1,7 @@
+Hi <%= @user.first_name %>,
+
+Someone asked to change your email address on <%= Current.account.name %> to <%= @email_address %>. It won't change until they click the link we sent there.
+
+If that was you, there's nothing else to do. If it wasn't, someone else knows your password. Change it to sign them out and stop the change.
+
+<%= user_profile_url %>
