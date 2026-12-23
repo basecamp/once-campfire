@@ -47,4 +47,19 @@ class UnsubscribesControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     assert users(:kevin).reload.settings.email_notifications?
   end
+
+  test "one-click unsubscribe POST works over HTTPS without browser headers, while cross-site POST without it is rejected" do
+    ActionController::Base.allow_forgery_protection = true
+
+    assert_raises ActionController::InvalidCrossOriginRequest do
+      post unsubscribe_url(@token, from: :digests), headers: { "HTTPS" => "on", "Sec-Fetch-Site" => "cross-site", "Origin" => "https://evil.example" }
+    end
+    assert users(:kevin).reload.email_digest_enabled?
+
+    post unsubscribe_url(@token, from: :digests), params: { "List-Unsubscribe" => "One-Click" }, headers: { "HTTPS" => "on" }
+    assert_redirected_to unsubscribe_url(@token, from: :digests, protocol: "https")
+    assert_equal "never", users(:kevin).reload.email_digest_frequency
+  ensure
+    ActionController::Base.allow_forgery_protection = false
+  end
 end
