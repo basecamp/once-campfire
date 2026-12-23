@@ -27,6 +27,11 @@ Rails.application.configure do
     "-vf 'select=eq(n\\,0)+eq(key\\,1)+gt(scene\\,0.015)+gte(t\\,5),loop=loop=-1:size=2,trim=start_frame=1'" \
     " -frames:v 1 -f image2"
 
+  # Even in a container limited to a few CPUs, ffmpeg starts threads for every CPU of the machine, and many of them keep
+  # frames in memory. Without a limit the number stays up to ffmpeg, which is what 0 means.
+  config.x.ffmpeg_threads = Concurrent.cpu_quota ? Concurrent.available_processor_count.ceil : 0
+  config.active_storage.video_preview_input_arguments = "-threads #{config.x.ffmpeg_threads}"
+
   config.active_storage.previewers = config.active_storage.previewers.map do |previewer|
     previewer == ActiveStorage::Previewer::VideoPreviewer ? TimeLimitedVideoPreviewer : previewer
   end

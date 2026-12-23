@@ -30,6 +30,17 @@ class Message::PlayableVideoTest < ActiveSupport::TestCase
     assert_equal message.attachment.blob.open { video_checksum it.path }, message.playable_video.open { video_checksum it.path }
   end
 
+  test "a video is transcoded with as many threads as ffmpeg is given" do
+    threads, Rails.configuration.x.ffmpeg_threads = Rails.configuration.x.ffmpeg_threads, 3
+    message = post_video("clip-hevc.mov", "video/quicktime")
+    message.transcode_video
+
+    # x264 leaves its settings in the video
+    assert_match(/ threads=3 /, message.reload.playable_video.download)
+  ensure
+    Rails.configuration.x.ffmpeg_threads = threads
+  end
+
   test "an H.264 MP4 plays as it is" do
     message = post_video("clip.mp4", "video/mp4")
     perform_enqueued_jobs only: Message::TranscodeVideoJob
