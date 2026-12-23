@@ -74,9 +74,9 @@ class Import::Discord
           key: "discord/message/#{message["id"]}",
           creator: author,
           created_at: Time.iso8601(message["timestamp"]),
-          html: html_of(message, path),
+          html: [ html_of(message, path), forwarded_html(message, path) ].join,
           reply_to: reply_to(message) || thread_starter,
-          files: files_of(message, path),
+          files: [ message, message["forwardedMessage"] ].compact.flat_map { files_of(it, path) },
           reactions: reactions_of(message, path))
 
         author
@@ -95,7 +95,7 @@ class Import::Discord
     end
 
     def reply_to(message)
-      if id = message.dig("reference", "messageId")
+      if !message["forwardedMessage"] && (id = message.dig("reference", "messageId"))
         "discord/message/#{id}"
       end
     end
@@ -106,9 +106,17 @@ class Import::Discord
       end.join
     end
 
-    # Bots and webhooks post embeds. On anyone else's message, an embed is the preview of a link it contains.
+    # DiscordChatExporter doesn't say who wrote it, and refers to the original as if this answered it
+    def forwarded_html(message, path)
+      if message["forwardedMessage"] && (html = html_of(message["forwardedMessage"], path)).present?
+        "<blockquote>#{html}</blockquote>"
+      end
+    end
+
+    # Bots and webhooks post embeds. On anyone else's message, an embed is the preview of a link it contains. A forwarded
+    # message doesn't say who wrote it, but without a link there's nothing to preview.
     def embed_texts(message)
-      if message["content"].blank? || message.dig("author", "isBot")
+      if message["content"].blank? || message.dig("author", "isBot") || (message["author"].nil? && !message["content"].match?(%r{https?://}))
         message.fetch("embeds", []).map { embed_text(it) }
       else
         []

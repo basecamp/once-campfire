@@ -137,6 +137,31 @@ class Import::SlackTest < ActiveSupport::TestCase
     assert_not_includes Room.original.messages.ordered.second.body.body.to_html, "A preview"
   end
 
+  test "messages shared from another channel are quoted, with or without a comment" do
+    share = { from_url: "https://acme.slack.com/archives/C01/p1709280000000100", is_msg_unfurl: true, is_share: true, author_name: "Otto <b>", text: "Simple beats *clever*", footer: "Posted in #general" }
+    file = { name: "notes.txt", url_private_download: "https://files.slack.com/files-pri/T01-F01/download/notes.txt?t=xoxe-123" }
+
+    import_slack_export do |path, content|
+      if path == "design/2024-03-02.json"
+        [ { text: "", attachments: [ share ] }, { text: "See this", attachments: [ share.except(:author_name).merge(author_subname: "Otto <b>"), share.except(:is_share) ] },
+          { text: "", attachments: [ { **share.except(:author_name), title: "The plan", text: "", files: [ file ] } ] },
+          { text: "", attachments: [ share.except(:from_url, :footer).merge(files: [ file ]) ] } ]
+          .map.with_index { |message, index| { type: "message", user: "U02", ts: "170936650#{index}.000100", **message } }.to_json
+      else
+        content
+      end
+    end
+
+    without_comment, with_comment, shared_link, shared_file, without_link, file_without_link = Rooms::Open.find_by!(name: "design").messages.ordered.to_a
+    quote = "<blockquote><p>Simple beats <strong>clever</strong></p></blockquote><cite>Otto &lt;b&gt;</cite>"
+
+    assert_equal quote, without_comment.body.body.to_html
+    assert_equal "<p>See this</p>#{quote}", with_comment.body.body.to_html
+    assert_equal "<blockquote><p>The plan</p></blockquote>", shared_link.body.body.to_html
+    assert_equal [ "Ship it", "Ship it" ], [ shared_file, file_without_link ].map { it.attachment.download }
+    assert_equal "<p>Simple beats <strong>clever</strong></p>", without_link.body.body.to_html
+  end
+
   private
     def import_slack_export(&edit)
       perform_enqueued_jobs only: ImportJob do
