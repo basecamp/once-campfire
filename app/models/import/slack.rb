@@ -46,8 +46,8 @@ class Import::Slack
 
       case list
       when "channels.json"
-        if conversation["is_general"] && Room.original.messages.none?
-          Room.original
+        if conversation["is_general"] && (room = unused_first_room)
+          room
         else
           Rooms::Open.create!(attributes)
         end
@@ -55,6 +55,15 @@ class Import::Slack
         Rooms::Closed.create_for(attributes, users: members.select(&:active?))
       else
         Rooms::Direct.find_or_create_for(members)
+      end
+    end
+
+    # Every account starts with an open room. Once that's gone, the oldest room can be a private one, or another channel's.
+    def unused_first_room
+      room = Room.original
+
+      if room&.open? && room.messages.none? && Import::Origin.where(record: room).none?
+        room
       end
     end
 
