@@ -156,7 +156,7 @@ class Import::Discord
       if url.match?(/\Ahttps?:/i)
         Import::Download.new(url, name: name).file
       else
-        local_path = File.join(File.dirname(path), URI::RFC2396_PARSER.unescape(url).tr("\\", "/")).delete_prefix("./")
+        local_path = File.join(File.dirname(path), URI::RFC2396_PARSER.unescape(url).tr("\\", "/")).delete_prefix("./").unicode_normalize
 
         if @archive.exist?(local_path) && Message.attachment_size_allowed?(@archive.size(local_path))
           StringIO.new(@archive.read(local_path))

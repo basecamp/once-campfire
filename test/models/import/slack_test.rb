@@ -77,6 +77,25 @@ class Import::SlackTest < ActiveSupport::TestCase
     end
   end
 
+  test "a channel with accents in its name keeps its messages" do
+    zip = Zip::OutputStream.write_buffer do |stream|
+      stream.put_next_entry "users.json"
+      stream.write "[]"
+      stream.put_next_entry "channels.json"
+      stream.write %([ { "id": "C01", "name": "général" }, { "id": "C02", "name": "#{"créa".unicode_normalize(:nfd)}" } ])
+      stream.put_next_entry "général/2024-03-01.json"
+      stream.write %([ { "type": "message", "user": "U01", "text": "Bonjour", "ts": "1709280000.000100" } ])
+      stream.put_next_entry "créa/2024-03-01.json"
+      stream.write %([ { "type": "message", "user": "U01", "text": "Salut", "ts": "1709280060.000100" } ])
+    end
+
+    perform_enqueued_jobs only: ImportJob do
+      Import.create!(creator: users(:david), export: { io: StringIO.new(zip.string), filename: "slack.zip" })
+    end
+
+    assert_equal %w[ Bonjour Salut ], Rooms::Open.last(2).map { it.messages.sole.plain_text_body }
+  end
+
   test "imported messages don't notify or mark rooms unread" do
     assert_no_enqueued_jobs only: Room::PushMessageJob do
       import_slack_export

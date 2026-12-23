@@ -66,7 +66,7 @@ class Import::Archive
   private
     def entries
       @entries ||= if zip?
-        without_common_folder(zip.entries.select(&:file?).reject { hidden?(it.name) }.index_by(&:name))
+        without_common_folder(zip.entries.select(&:file?).index_by { name_of(it) }.reject { |name, _| hidden?(name) })
       else
         { "export.json" => @path }
       end
@@ -80,6 +80,19 @@ class Import::Archive
       @zip ||= Zip::File.open(@path)
     rescue Zip::Error
       raise Import::Unreadable, "the zip is damaged"
+    end
+
+    # rubyzip gives names as bytes. They're UTF-8, except from Windows' own zip, which uses an older code page, and can
+    # wrap a folder named in one around files named in the other. macOS can split accents from their letters, so names
+    # are compared composed.
+    def name_of(entry)
+      entry.name.split("/").map do |part|
+        if part.force_encoding("UTF-8").valid_encoding?
+          part.unicode_normalize
+        else
+          part.encode("UTF-8", "CP850")
+        end
+      end.join("/")
     end
 
     # Archive Utility adds __MACOSX/ and ._ files, and Finder adds .DS_Store
