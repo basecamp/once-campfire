@@ -14,6 +14,35 @@ class Message::AttachmentTest < ActiveSupport::TestCase
     assert message.reload.attachment.preview(format: :webp).image.attached?
   end
 
+  test "an image is resized as it's read, instead of decoded whole first" do
+    photo = file_fixture("black_hole.jpg").to_s
+    blob = ActiveStorage::Blob.create_and_upload!(io: File.open(photo), filename: "black_hole.jpg")
+
+    assert_same_pixels Vips::Image.thumbnail(photo, 480, height: 480, size: :down).write_to_buffer(".png"),
+      blob.variant(resize_to_limit: [ 480, 480 ], format: :png).processed.download
+  end
+
+  test "the thumbnail of a photo taken with the phone upright is upright" do
+    photo = Vips::Image.new_from_file(file_fixture("black_hole.jpg").to_s)
+    sideways = photo.mutate { it.set_type! GObject::GINT_TYPE, "orientation", 6 }.write_to_buffer(".jpg")
+
+    message = rooms(:hq).messages.create_with_attachment! creator: users(:david), client_message_id: "message",
+      attachment: { io: StringIO.new(sideways), filename: "upright.jpg" }
+    thumbnail = Vips::Image.new_from_buffer(message.attachment.representation(:thumb).processed.download, "")
+
+    assert_equal [ 450, 800 ], [ thumbnail.width, thumbnail.height ]
+  end
+
+  test "the thumbnail of a TIFF is made from the image itself, not from a smaller copy inside" do
+    scan = Vips::Image.new_from_file(file_fixture("black_hole.jpg").to_s).write_to_buffer(".tif", tile: true, pyramid: true)
+
+    message = rooms(:hq).messages.create_with_attachment! creator: users(:david), client_message_id: "message",
+      attachment: { io: StringIO.new(scan), filename: "scan.tif" }
+
+    assert_same_pixels Vips::Image.new_from_buffer(scan, "").thumbnail_image(1200, height: 800, size: :down).write_to_buffer(".png"),
+      message.attachment.representation(:thumb).processed.download
+  end
+
   test "creating a blank message with attachment will use filename as plain text body" do
     message = create_attachment_message("moon.jpg", "image/jpeg")
     assert_equal message.plain_text_body, "moon.jpg"
@@ -106,6 +135,13 @@ class Message::AttachmentTest < ActiveSupport::TestCase
   end
 
   private
+    def assert_same_pixels(expected, actual)
+      expected, actual = [ expected, actual ].map { Vips::Image.new_from_buffer(it, "") }
+
+      assert_equal [ expected.width, expected.height ], [ actual.width, actual.height ]
+      assert_equal 0, (expected - actual).abs.max
+    end
+
     def with_ffmpeg_sleeping(duration)
       Tempfile.create("ffmpeg") do |ffmpeg|
         ffmpeg.write "#!/bin/sh\n[ \"$1\" = \"-version\" ] && exit 0\nexec sleep #{duration.to_i}\n"
