@@ -132,7 +132,7 @@ module User::EmailNotifiable
       transaction do
         lock!
 
-        if ready_for_email_notifications?
+        if ready_for_email_notifications? && email_notifications_due?
           messages = take_missed_messages
           update!(email_notified_at: Time.current) if messages.any?
           messages
@@ -152,6 +152,10 @@ module User::EmailNotifiable
 
     def ready_for_email_notifications?
       email_notified_at.nil? || email_notified_at.before?(EmailNotification::INTERVAL.ago)
+    end
+
+    def email_notifications_due?
+      email_notifications.where(created_at: ..EmailNotification::DELAY.ago).exists?
     end
 
     def claim_digest

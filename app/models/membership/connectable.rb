@@ -27,8 +27,10 @@ module Membership::Connectable
   # write lock from the start (default_transaction_mode: immediate), so they take turns instead of losing a change.
   # Reading the room also takes back the emails its messages were waiting to send
   def present
-    with_lock { self.class.connect(self, connected? ? connections + 1 : 1) }
-    EmailNotification.where(user_id: user_id, room_id: room_id).delete_all
+    with_lock do
+      self.class.connect(self, connected? ? connections + 1 : 1)
+      EmailNotification.where(user_id: user_id, room_id: room_id).delete_all
+    end
   end
 
   def connected

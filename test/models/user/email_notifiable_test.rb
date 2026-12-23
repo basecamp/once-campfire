@@ -5,7 +5,7 @@ class User::EmailNotifiableTest < ActiveSupport::TestCase
 
   test "deliver email notifications emails the missed messages once" do
     user = users(:jason)
-    user.email_notifications.create!(room: rooms(:designers), message: messages(:third))
+    user.email_notifications.create!(room: rooms(:designers), message: messages(:third), created_at: 16.minutes.ago)
     user.email_notifications.create!(room: rooms(:watercooler), message: messages(:fourth))
 
     assert_emails 1 do
@@ -20,13 +20,21 @@ class User::EmailNotifiableTest < ActiveSupport::TestCase
     assert_no_emails { user.deliver_email_notifications }
   end
 
+  test "deliver email notifications waits until the oldest pending notification is due" do
+    user = users(:jason)
+    user.email_notifications.create!(room: rooms(:designers), message: messages(:third), created_at: 5.minutes.ago)
+
+    assert_no_emails { user.deliver_email_notifications }
+    assert user.email_notifications.exists?
+  end
+
   test "deliver email notifications sends at most one email an interval" do
     user = users(:jason)
-    user.email_notifications.create!(room: rooms(:designers), message: messages(:third))
+    user.email_notifications.create!(room: rooms(:designers), message: messages(:third), created_at: 16.minutes.ago)
     assert_emails(1) { user.deliver_email_notifications }
 
     travel 1.hour
-    user.email_notifications.create!(room: rooms(:watercooler), message: messages(:fourth))
+    user.email_notifications.create!(room: rooms(:watercooler), message: messages(:fourth), created_at: 16.minutes.ago)
     assert_no_emails { user.deliver_email_notifications }
     assert user.email_notifications.exists?
 
@@ -37,13 +45,13 @@ class User::EmailNotifiableTest < ActiveSupport::TestCase
 
   test "deliver email notifications leaves out rooms the person has left and sends nothing when they turned emails off" do
     user = users(:jason)
-    user.email_notifications.create!(room: rooms(:designers), message: messages(:third))
+    user.email_notifications.create!(room: rooms(:designers), message: messages(:third), created_at: 16.minutes.ago)
     memberships(:jason_designers).update!(involvement: :invisible)
 
     assert_no_emails { user.deliver_email_notifications }
     assert_not user.email_notifications.exists?
 
-    user.email_notifications.create!(room: rooms(:watercooler), message: messages(:fourth))
+    user.email_notifications.create!(room: rooms(:watercooler), message: messages(:fourth), created_at: 16.minutes.ago)
     user.update!(settings: { email_notifications: false })
 
     assert_no_emails { user.deliver_email_notifications }

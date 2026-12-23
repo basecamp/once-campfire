@@ -30,10 +30,12 @@ class Users::ProfilesController < ApplicationController
     end
 
     def update_user
-      if Current.account.verifies_email_addresses?
-        @user.update_verifying_email_address(user_params)
-      else
-        @user.update(user_params)
+      @user.with_lock do
+        if Current.account.verifies_email_addresses?
+          @user.update_verifying_email_address(user_params)
+        else
+          @user.update(user_params)
+        end
       end
     end
 

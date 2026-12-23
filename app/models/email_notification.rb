@@ -16,8 +16,10 @@ class EmailNotification < ApplicationRecord
 
     def create_for(message)
       if Current.account.sends_email_notifications?
-        recipients = recipients_of(message)
-        insert_all recipients.map { { user_id: it.id, room_id: message.room_id, message_id: message.id, created_at: Time.current } } if recipients.any?
+        transaction do
+          recipients = recipients_of(message)
+          insert_all recipients.map { { user_id: it.id, room_id: message.room_id, message_id: message.id, created_at: Time.current } } if recipients.any?
+        end
       end
     end
 
