@@ -108,6 +108,11 @@
   filter: invert(1);
   position: relative;
   z-index: 1;
+
+  @media (forced-colors: active) {
+    /* An image keeps its own colors, so the button draws the square in system colors instead */
+    visibility: hidden;
+  }
 }
 
 .composer--recording .composer__record-btn {
@@ -120,6 +125,22 @@
     content: "";
     inset: 0.2em;
     position: absolute;
+  }
+
+  @media (forced-colors: active) {
+    &::before {
+      background-color: Canvas;
+      border-radius: 0.16em;
+      content: "";
+      /* The square of stop.svg in the button's 1.3em icon */
+      inset: calc(50% - 0.38em);
+      position: absolute;
+      z-index: 1;
+    }
+
+    &::after {
+      background-color: CanvasText;
+    }
   }
 }
 
