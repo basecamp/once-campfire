@@ -4,7 +4,7 @@
   <div class="panel flex flex-column gap">
     <%= account_logo_tag style: "center margin-block-end txt-xx-large" %>
 
-    <% if @user.settings.public_send("#{@setting}?") %>
+    <% if @user.subscribed_to_email?(@setting) %>
       <p class="txt-large margin-none">
         Stop sending <strong><%= @user.email_address %></strong>
         <%= email_setting_description(@setting) %>?

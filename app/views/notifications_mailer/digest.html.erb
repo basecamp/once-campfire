@@ -1,7 +1,7 @@
 <% content_for :mail_width, 560 %>
 
 <p class="mail-heading" style="text-align: left;">
-  <%= pluralize(@digest.messages_count, "new message") %> in <%= pluralize(@digest.entries.size, "conversation") %>
+  <%= pluralize(@digest.messages_count, "new message") %> in <%= pluralize(@digest.rooms_count, "conversation") %>
 </p>
 <p class="mail-text" style="color: #6f6e6a; text-align: left; margin-bottom: 20px;">
   Hi <%= @user.first_name %>, here's what's waiting for you in your rooms.
@@ -12,11 +12,17 @@
         summary: (pluralize(entry.messages_count, "new message") unless entry.direct?) %>
 <% end %>
 
+<% if @digest.more_rooms_count.positive? %>
+  <p class="mail-room mail-muted" style="color: #6f6e6a; font-size: 14px; text-align: left; border-top: 1px solid #e6e5e1; padding-top: 16px; margin: 0;">
+    And <%= pluralize(@digest.more_rooms_count, "more unread conversation") %>.
+  </p>
+<% end %>
+
 <div style="padding-top: 16px;">
   <%= render "mailers/button", label: "Catch up", url: root_url %>
 </div>
 
 <p class="mail-fine-print">
-  This digest covers rooms you haven't read yet, and comes each morning.
-  <%= link_to "Stop sending me the daily digest", @unsubscribe_url, style: "color: inherit;" %>.
+  This digest covers rooms you haven't read yet, and comes <%= @digest.weekly? ? "each Monday morning" : "each morning" %>.
+  <%= link_to "Stop sending me the #{@digest.weekly? ? "weekly" : "daily"} digest", @unsubscribe_url, style: "color: inherit;" %>.
 </p>

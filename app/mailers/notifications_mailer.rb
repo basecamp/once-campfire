@@ -1,4 +1,6 @@
 class NotificationsMailer < ApplicationMailer
+  EXCERPT_LENGTH = 200
+
   helper RoomsHelper, Users::AvatarsHelper
 
   after_action :set_unsubscribe_headers
@@ -19,6 +21,10 @@ class NotificationsMailer < ApplicationMailer
   end
 
   private
+    helper_method def message_excerpt(message)
+      message.plain_text_body.squish.truncate(EXCERPT_LENGTH, omission: "…")
+    end
+
     # Mail apps show their own unsubscribe button for these, and press it with a one-click POST
     def set_unsubscribe_headers
       headers["List-Unsubscribe"] = "<#{@unsubscribe_url}>"

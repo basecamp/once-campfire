@@ -5,7 +5,7 @@ require "puma/plugin"
 Puma::Plugin.create do
   def start(launcher)
     in_background { every(5.minutes) { Notification.deliver_all_later } }
-    in_background { every(1.hour) { EmailDigest.deliver_all_later } }
+    in_background { every(15.minutes) { EmailDigest.deliver_all_later } }
   end
 
   private

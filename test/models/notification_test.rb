@@ -25,6 +25,24 @@ class NotificationTest < ActiveSupport::TestCase
     assert_equal [ rooms(:designers) ], message.notifications.map(&:room).uniq
   end
 
+  test "not recorded for people who read it before the job ran" do
+    message = rooms(:designers).messages.create! body: "Hey #{mention_attachment_for(:kevin)}", client_message_id: "earth", creator: users(:david)
+    memberships(:jason_designers).read
+
+    Notification.create_for(message)
+    assert_equal users(:jz, :kevin).sort, message.notifications.map(&:user).sort
+  end
+
+  test "deliver all skips people emailed within the interval" do
+    users(:jason).notifications.create!(room: rooms(:designers), message: messages(:third), created_at: 16.minutes.ago)
+    users(:jason).update!(notified_at: 1.hour.ago)
+
+    assert_no_enqueued_jobs(only: Notification::DeliverJob) { Notification.deliver_all }
+
+    users(:jason).update!(notified_at: 3.hours.ago)
+    assert_enqueued_jobs(1, only: Notification::DeliverJob) { Notification.deliver_all }
+  end
+
   test "not recorded for people in the room, who turned them off, or without an email address" do
     memberships(:jason_designers).present
     users(:jz).update!(settings: { email_notifications: false })
@@ -50,6 +68,7 @@ class NotificationTest < ActiveSupport::TestCase
   end
 
   test "opening the room takes back its notifications" do
+    memberships(:jason_designers, :jason_watercooler).each { it.update!(unread_at: 1.hour.ago) }
     Notification.create_for(messages(:third))
     Notification.create_for(messages(:fourth))
 

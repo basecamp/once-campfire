@@ -2,8 +2,8 @@
 
 <% @messages_by_room.each do |room, messages| %>
 <%= room_display_name(room, for_user: @user) %>
-<% messages.each do |message| %>
-  <%= message.creator.name %>: <%= message.plain_text_body.truncate(280, omission: "…") %>
+<% messages.last(EmailDigest::Entry::PREVIEW_SIZE).each do |message| %>
+  <%= message.creator.name %>: <%= message_excerpt(message) %>
 <% end %>
   <%= room_url(room) %>
 

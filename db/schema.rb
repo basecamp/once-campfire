@@ -199,9 +199,12 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_09_120000) do
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
     t.json "settings"
+    t.datetime "notified_at"
     t.datetime "digested_at"
+    t.datetime "next_digest_at"
     t.index ["bot_token"], name: "index_users_on_bot_token", unique: true
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
+    t.index ["next_digest_at"], name: "index_users_on_next_digest_at"
   end
 
   create_table "webhooks", force: :cascade do |t|

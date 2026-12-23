@@ -32,4 +32,38 @@ class NotificationsMailerTest < ActionMailer::TestCase
     assert_includes email.text_part.body.to_s, "Designers (4 new messages)"
     assert_includes email["List-Unsubscribe"].value, "from=digests"
   end
+
+  test "digest reflects weekly cadence and notes omitted rooms when capped" do
+    user = users(:kevin)
+    user.update!(settings: { email_digests: "weekly" })
+
+    12.times do |i|
+      room = Rooms::Open.create!(name: "Room #{i}", creator: users(:david))
+      room.memberships.grant_to([ users(:david), user ])
+      room.messages.create!(body: "Hello #{i}", client_message_id: "mail-cap-#{i}", creator: users(:david), created_at: 10.minutes.ago)
+      room.memberships.find_by!(user: user).update!(unread_at: 1.hour.ago)
+    end
+
+    email = NotificationsMailer.digest(EmailDigest.new(user, since: 1.week.ago))
+    assert_includes email.html_part.body.to_s, "12 new messages in 12 conversations"
+    assert_includes email.html_part.body.to_s, "And 2 more unread conversations."
+    assert_includes email.html_part.body.to_s, "each Monday morning"
+    assert_includes email.text_part.body.to_s, "And 2 more unread conversations:"
+  end
+
+  test "caps long multi-line messages to a short single-line excerpt" do
+    odyssey = Array.new(50) { |i| "Sing to me of the man, Muse, the man of twists and turns #{i}" }.join("\n\n")
+    message = rooms(:designers).messages.create!(body: odyssey, client_message_id: "odyssey", creator: users(:david))
+    memberships(:kevin_designers).update!(unread_at: 1.hour.ago)
+
+    digest_email = NotificationsMailer.digest(EmailDigest.new(users(:kevin), since: 1.day.ago))
+    missed_email = NotificationsMailer.missed_messages(users(:kevin), [ message ])
+
+    [ digest_email, missed_email ].each do |email|
+      assert_includes email.html_part.body.to_s, "Sing to me of the man, Muse"
+      assert_not_includes email.html_part.body.to_s, "twists and turns 10"
+      assert_includes email.text_part.body.to_s, "…"
+      assert_not_includes email.text_part.body.to_s, "twists and turns 10"
+    end
+  end
 end

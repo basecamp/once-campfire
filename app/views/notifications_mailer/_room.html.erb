@@ -18,7 +18,7 @@
 
       <% if more_count.positive? %>
         <p style="margin: 6px 0 0 58px; font-size: 14px; text-align: left;">
-          <%= link_to "Read #{pluralize(more_count, "earlier message")}", room_at_message_url(room, messages.first),
+          <%= link_to "Read #{pluralize(more_count, "more message")}", room_at_message_url(room, messages.first),
                 class: "mail-muted", style: "color: #6f6e6a;" %>
         </p>
       <% end %>

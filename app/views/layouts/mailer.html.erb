@@ -1,3 +1,4 @@
+<% content_for :mail_width, 420 unless content_for?(:mail_width) %>
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -35,7 +36,7 @@
     <table role="presentation" class="mail-page" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f3f2ef; font-family: -apple-system, BlinkMacSystemFont, Aptos, Roboto, 'Segoe UI', Helvetica, Arial, sans-serif;">
       <tr>
         <td align="center" style="padding: 40px 16px;">
-          <table role="presentation" class="mail-panel" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: <%= content_for?(:mail_width) ? yield(:mail_width) : 420 %>px; background-color: #ffffff; border: 1px solid #d9d8d4; border-radius: 24px;">
+          <table role="presentation" class="mail-panel" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: <%= yield :mail_width %>px; background-color: #ffffff; border: 1px solid #d9d8d4; border-radius: 24px;">
             <tr>
               <td align="center" style="padding: 32px 32px 0;">
                 <%= image_tag fresh_account_logo_url(size: :small), alt: "", width: 64, height: 64, style: "display: block; border-radius: 16px;" %>

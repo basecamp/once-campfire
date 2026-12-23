@@ -1,7 +1,9 @@
-# A message someone would have been pushed about, waiting to go out by email. Each person's wait for a lone email
-# starts with their oldest one, so a burst of messages arrives together. Opening the room clears its notifications.
+# A message someone would have been pushed about, waiting to go out by email. Each person's wait starts with their
+# oldest one, so a burst of messages arrives together, and emails go out at most once an interval. Opening the room
+# clears its notifications.
 class Notification < ApplicationRecord
   DELAY = 15.minutes
+  INTERVAL = 2.hours
 
   belongs_to :user
   belongs_to :room
@@ -20,7 +22,7 @@ class Notification < ApplicationRecord
     end
 
     def deliver_all
-      User.where(id: due.select(:user_id)).find_each(&:deliver_notifications_later)
+      User.where(id: due.select(:user_id)).notifiable.find_each(&:deliver_notifications_later)
     end
 
     def deliver_all_later
@@ -28,9 +30,10 @@ class Notification < ApplicationRecord
     end
 
     private
-      # The same people a push goes to: members away from the room, involved in everything or mentioned
+      # The same people a push goes to, members away from the room and involved in everything or mentioned, unless
+      # they read it before this ran
       def recipients_of(message)
-        memberships = message.room.memberships.visible.disconnected.where.not(user_id: message.creator_id)
+        memberships = message.room.memberships.visible.disconnected.unread.where.not(user_id: message.creator_id)
         involved = memberships.involved_in_everything.or(memberships.involved_in_mentions.where(user_id: message.mentionees.select(:id)))
 
         User.emailable.where(id: involved.select(:user_id)).select(&:email_notifications?)

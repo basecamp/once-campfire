@@ -14,7 +14,7 @@
         </div>
       <% end %>
       <div class="mail-message" style="color: #3d3c39; font-size: 15px; line-height: 1.45; padding-top: 2px; word-break: break-word;">
-        <%= message.plain_text_body.truncate(280, omission: "…") %>
+        <%= message_excerpt(message) %>
       </div>
     </td>
   </tr>

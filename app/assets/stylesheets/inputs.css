@@ -42,6 +42,15 @@
   --input-background: transparent;
 }
 
+.input--select {
+  --input-background: var(--color-bg);
+  --input-padding: 0.35em 0.6em;
+
+  cursor: pointer;
+  flex-shrink: 0;
+  inline-size: auto;
+}
+
 .input--invisible {
   background-color: transparent;
   block-size: 5px;

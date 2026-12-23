@@ -11,8 +11,22 @@
     <% end %>
 
     <% if Current.account.sends_email_digests? %>
-      <%= render "users/profiles/email_setting", user: user, setting: :email_digests,
-            label: "Email me a daily digest", icon: "notification-bell-everything.svg" %>
+      <div class="pad-block pad-inline-double fill-shade border-radius">
+        <%= profile_form_with user, class: "flex align-center gap center" do |form| %>
+          <%= form.fields_for :settings, user.settings do |settings_form| %>
+            <label class="flex-item-grow flex align-center gap txt-align-start" for="user_settings_email_digests">
+              <%= image_tag "notification-bell-everything.svg", class: "colorize--black", aria: { hidden: "true" }, size: 18 %>
+              Email me a digest
+            </label>
+
+            <%= settings_form.select :email_digests,
+                  [ [ "Never", "never" ], [ "Daily", "daily" ], [ "Weekly", "weekly" ] ],
+                  { selected: user.email_digest_frequency },
+                  class: "input input--select",
+                  data: { action: "change->form#submit" } %>
+          <% end %>
+        <% end %>
+      </div>
     <% end %>
   </fieldset>
 <% end %>

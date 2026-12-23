@@ -16,7 +16,7 @@ class Users::TimeZonesControllerTest < ActionDispatch::IntegrationTest
     put user_time_zone_url, params: { time_zone: "Mars/Olympus_Mons" }
 
     assert_response :unprocessable_entity
-    assert_nil users(:kevin).reload.settings.time_zone
+    assert_equal "UTC", users(:kevin).reload.settings.time_zone
   end
 
   test "pages tell the browser which time zone is saved" do

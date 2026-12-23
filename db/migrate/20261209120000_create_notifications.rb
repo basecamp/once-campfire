@@ -12,6 +12,12 @@ class CreateNotifications < ActiveRecord::Migration[8.2]
     add_index :notifications, %i[ user_id created_at ]
 
     add_column :users, :settings, :json
+    add_column :users, :notified_at, :datetime
     add_column :users, :digested_at, :datetime
+    add_column :users, :next_digest_at, :datetime
+    add_index :users, :next_digest_at
+
+    # Everyone's first digest comes the morning after the upgrade, not right away
+    up_only { execute "UPDATE users SET digested_at = CURRENT_TIMESTAMP" }
   end
 end

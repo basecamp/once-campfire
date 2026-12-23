@@ -1,5 +1,6 @@
 class UnsubscribesController < ApplicationController
   SETTINGS = { "notifications" => :email_notifications, "digests" => :email_digests }
+  UNSUBSCRIBE_VALUES = { email_notifications: false, email_digests: "never" }
 
   allow_unauthenticated_access
   # Mail apps unsubscribe with a one-click POST (RFC 8058), which can't carry a CSRF token
@@ -11,7 +12,7 @@ class UnsubscribesController < ApplicationController
   end
 
   def create
-    @user.update!(settings: { @setting => false })
+    @user.update_settings(@setting => UNSUBSCRIBE_VALUES[@setting])
     redirect_to unsubscribe_url(params[:token], from: params[:from])
   end
 
