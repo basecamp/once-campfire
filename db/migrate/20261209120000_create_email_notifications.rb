@@ -1,6 +1,6 @@
-class CreateNotifications < ActiveRecord::Migration[8.2]
+class CreateEmailNotifications < ActiveRecord::Migration[8.2]
   def change
-    create_table :notifications do |t|
+    create_table :email_notifications do |t|
       t.references :user, null: false, foreign_key: true, index: false
       t.references :room, null: false, foreign_key: true, index: false
       t.references :message, null: false, foreign_key: true
@@ -8,11 +8,11 @@ class CreateNotifications < ActiveRecord::Migration[8.2]
       t.datetime :created_at, null: false
     end
 
-    add_index :notifications, %i[ user_id room_id ]
-    add_index :notifications, %i[ user_id created_at ]
+    add_index :email_notifications, %i[ user_id room_id ]
+    add_index :email_notifications, %i[ user_id created_at ]
 
     add_column :users, :settings, :json
-    add_column :users, :notified_at, :datetime
+    add_column :users, :email_notified_at, :datetime
     add_column :users, :digested_at, :datetime
     add_column :users, :next_digest_at, :datetime
     add_index :users, :next_digest_at

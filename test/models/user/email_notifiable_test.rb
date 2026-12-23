@@ -1,53 +1,53 @@
 require "test_helper"
 
-class User::NotifiableTest < ActiveSupport::TestCase
+class User::EmailNotifiableTest < ActiveSupport::TestCase
   include ActionMailer::TestHelper
 
-  test "deliver notifications emails the missed messages once" do
+  test "deliver email notifications emails the missed messages once" do
     user = users(:jason)
-    user.notifications.create!(room: rooms(:designers), message: messages(:third))
-    user.notifications.create!(room: rooms(:watercooler), message: messages(:fourth))
+    user.email_notifications.create!(room: rooms(:designers), message: messages(:third))
+    user.email_notifications.create!(room: rooms(:watercooler), message: messages(:fourth))
 
     assert_emails 1 do
-      user.deliver_notifications
+      user.deliver_email_notifications
     end
-    assert_not user.notifications.exists?
+    assert_not user.email_notifications.exists?
 
     email = ActionMailer::Base.deliveries.last
     assert_equal [ "jason@37signals.com" ], email.to
     assert_equal "2 new messages in 2 conversations", email.subject
 
-    assert_no_emails { user.deliver_notifications }
+    assert_no_emails { user.deliver_email_notifications }
   end
 
-  test "deliver notifications sends at most one email an interval" do
+  test "deliver email notifications sends at most one email an interval" do
     user = users(:jason)
-    user.notifications.create!(room: rooms(:designers), message: messages(:third))
-    assert_emails(1) { user.deliver_notifications }
+    user.email_notifications.create!(room: rooms(:designers), message: messages(:third))
+    assert_emails(1) { user.deliver_email_notifications }
 
     travel 1.hour
-    user.notifications.create!(room: rooms(:watercooler), message: messages(:fourth))
-    assert_no_emails { user.deliver_notifications }
-    assert user.notifications.exists?
+    user.email_notifications.create!(room: rooms(:watercooler), message: messages(:fourth))
+    assert_no_emails { user.deliver_email_notifications }
+    assert user.email_notifications.exists?
 
     travel 1.hour + 1.minute
-    assert_emails(1) { user.deliver_notifications }
+    assert_emails(1) { user.deliver_email_notifications }
     assert_equal "1 new message in All Talk", ActionMailer::Base.deliveries.last.subject
   end
 
-  test "deliver notifications leaves out rooms the person has left and sends nothing when they turned emails off" do
+  test "deliver email notifications leaves out rooms the person has left and sends nothing when they turned emails off" do
     user = users(:jason)
-    user.notifications.create!(room: rooms(:designers), message: messages(:third))
+    user.email_notifications.create!(room: rooms(:designers), message: messages(:third))
     memberships(:jason_designers).update!(involvement: :invisible)
 
-    assert_no_emails { user.deliver_notifications }
-    assert_not user.notifications.exists?
+    assert_no_emails { user.deliver_email_notifications }
+    assert_not user.email_notifications.exists?
 
-    user.notifications.create!(room: rooms(:watercooler), message: messages(:fourth))
+    user.email_notifications.create!(room: rooms(:watercooler), message: messages(:fourth))
     user.update!(settings: { email_notifications: false })
 
-    assert_no_emails { user.deliver_notifications }
-    assert_not user.notifications.exists?
+    assert_no_emails { user.deliver_email_notifications }
+    assert_not user.email_notifications.exists?
   end
 
   test "deliver digest sends what's unread once a day" do

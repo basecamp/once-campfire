@@ -17,7 +17,7 @@
 </div>
 
 <p class="mail-fine-print">
-  You get these when someone messages or mentions you and you don't read it within <%= Notification::DELAY.inspect %>,
-  at most once every <%= Notification::INTERVAL.inspect %>.
+  You get these when someone messages or mentions you and you don't read it within <%= EmailNotification::DELAY.inspect %>,
+  at most once every <%= EmailNotification::INTERVAL.inspect %>.
   <%= link_to "Stop emailing me about missed messages", @unsubscribe_url, style: "color: inherit;" %>.
 </p>

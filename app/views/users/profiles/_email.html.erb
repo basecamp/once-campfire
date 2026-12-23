@@ -6,8 +6,25 @@
     </legend>
 
     <% if Current.account.sends_email_notifications? %>
-      <%= render "users/profiles/email_setting", user: user, setting: :email_notifications,
-            label: "Email me about messages I missed", icon: "notification-bell-alert.svg" %>
+      <div class="pad-block pad-inline-double fill-shade border-radius">
+        <%= profile_form_with user, class: "flex align-center gap center" do |form| %>
+          <div class="flex-item-grow flex align-center gap txt-align-start">
+            <%= image_tag "notification-bell-alert.svg", class: "colorize--black", aria: { hidden: "true" }, size: 18 %>
+            Email me about messages I missed
+          </div>
+          <%= form.fields_for :settings, user.settings do |settings_form| %>
+            <%= settings_form.hidden_field :email_notifications, value: !user.settings.email_notifications? %>
+          <% end %>
+
+          <label class="switch">
+            <%= tag.input type: "checkbox", class: "switch__input",
+                  checked: user.settings.email_notifications?,
+                  data: { action: "change->form#submit" } %>
+            <span class="switch__btn round"></span>
+            <span class="for-screen-reader">Email me about messages I missed</span>
+          </label>
+        <% end %>
+      </div>
     <% end %>
 
     <% if Current.account.sends_email_digests? %>

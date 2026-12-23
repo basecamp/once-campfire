@@ -28,7 +28,7 @@ module Membership::Connectable
   # Reading the room also takes back the emails its messages were waiting to send
   def present
     with_lock { self.class.connect(self, connected? ? connections + 1 : 1) }
-    Notification.where(user_id: user_id, room_id: room_id).delete_all
+    EmailNotification.where(user_id: user_id, room_id: room_id).delete_all
   end
 
   def connected

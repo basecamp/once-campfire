@@ -88,6 +88,16 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_09_120000) do
     t.index ["name"], name: "index_custom_emojis_on_name", unique: true
   end
 
+  create_table "email_notifications", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "room_id", null: false
+    t.integer "message_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["message_id"], name: "index_email_notifications_on_message_id"
+    t.index ["user_id", "created_at"], name: "index_email_notifications_on_user_id_and_created_at"
+    t.index ["user_id", "room_id"], name: "index_email_notifications_on_user_id_and_room_id"
+  end
+
   create_table "import_origins", force: :cascade do |t|
     t.string "key", null: false
     t.string "record_type", null: false
@@ -135,16 +145,6 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_09_120000) do
     t.index ["room_id", "created_at"], name: "index_messages_on_room_id_and_created_at"
     t.index ["room_id", "updated_at"], name: "index_messages_on_room_id_and_updated_at"
     t.index ["room_id"], name: "index_messages_on_room_id"
-  end
-
-  create_table "notifications", force: :cascade do |t|
-    t.integer "user_id", null: false
-    t.integer "room_id", null: false
-    t.integer "message_id", null: false
-    t.datetime "created_at", null: false
-    t.index ["message_id"], name: "index_notifications_on_message_id"
-    t.index ["user_id", "created_at"], name: "index_notifications_on_user_id_and_created_at"
-    t.index ["user_id", "room_id"], name: "index_notifications_on_user_id_and_room_id"
   end
 
   create_table "push_subscriptions", force: :cascade do |t|
@@ -199,7 +199,7 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_09_120000) do
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
     t.json "settings"
-    t.datetime "notified_at"
+    t.datetime "email_notified_at"
     t.datetime "digested_at"
     t.datetime "next_digest_at"
     t.index ["bot_token"], name: "index_users_on_bot_token", unique: true
@@ -220,12 +220,12 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_09_120000) do
   add_foreign_key "bans", "users"
   add_foreign_key "boosts", "messages"
   add_foreign_key "custom_emojis", "users", column: "creator_id"
+  add_foreign_key "email_notifications", "messages"
+  add_foreign_key "email_notifications", "rooms"
+  add_foreign_key "email_notifications", "users"
   add_foreign_key "imports", "users", column: "creator_id"
   add_foreign_key "messages", "rooms"
   add_foreign_key "messages", "users", column: "creator_id"
-  add_foreign_key "notifications", "messages"
-  add_foreign_key "notifications", "rooms"
-  add_foreign_key "notifications", "users"
   add_foreign_key "push_subscriptions", "users"
   add_foreign_key "searches", "users"
   add_foreign_key "sessions", "users"

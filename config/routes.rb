@@ -11,8 +11,8 @@ Rails.application.routes.draw do
   end
 
   # Mail apps unsubscribe by POSTing to the very address in the email's header (RFC 8058)
-  get  "unsubscribes/:token", to: "unsubscribes#show", as: :unsubscribe
-  post "unsubscribes/:token", to: "unsubscribes#create"
+  get  "email_unsubscribes/:token", to: "email_unsubscribes#show", as: :email_unsubscribe
+  post "email_unsubscribes/:token", to: "email_unsubscribes#create"
 
   resource :account do
     scope module: "accounts" do

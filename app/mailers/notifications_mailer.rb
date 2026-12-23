@@ -8,14 +8,14 @@ class NotificationsMailer < ApplicationMailer
   def missed_messages(user, messages)
     @user = user
     @messages_by_room = messages.group_by(&:room)
-    @unsubscribe_url = unsubscribe_url(user.generate_token_for(:email_unsubscribe), from: :notifications)
+    @unsubscribe_url = email_unsubscribe_url(user.generate_token_for(:email_unsubscribe), from: :missed_messages)
 
     mail to: user.email_address, subject: missed_messages_subject(messages)
   end
 
   def digest(digest)
     @user, @digest = digest.user, digest
-    @unsubscribe_url = unsubscribe_url(@user.generate_token_for(:email_unsubscribe), from: :digests)
+    @unsubscribe_url = email_unsubscribe_url(@user.generate_token_for(:email_unsubscribe), from: :digests)
 
     mail to: @user.email_address, subject: "#{pluralize(digest.messages_count, "new message")} in #{Current.account.name}"
   end

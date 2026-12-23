@@ -1,8 +1,8 @@
-module User::Notifiable
+module User::EmailNotifiable
   extend ActiveSupport::Concern
 
   included do
-    has_many :notifications, dependent: :delete_all
+    has_many :email_notifications, dependent: :delete_all
 
     has_json :settings, email_notifications: true, email_digests: EmailDigest::DEFAULT_FREQUENCY, time_zone: :string
 
@@ -13,7 +13,7 @@ module User::Notifiable
     before_save :schedule_next_digest, if: :digest_schedule_changed?
 
     scope :emailable, -> { active.without_bots.where.not(email_address: nil) }
-    scope :notifiable, -> { where(notified_at: nil).or(where(notified_at: ..Notification::INTERVAL.ago)) }
+    scope :ready_for_email_notifications, -> { where(email_notified_at: nil).or(where(email_notified_at: ..EmailNotification::INTERVAL.ago)) }
     scope :digest_due, -> { where(next_digest_at: ..Time.current) }
   end
 
@@ -46,12 +46,12 @@ module User::Notifiable
     with_lock { update!(settings: changes) }
   end
 
-  def deliver_notifications_later
-    Notification::DeliverJob.perform_later(self)
+  def deliver_email_notifications_later
+    EmailNotification::DeliverJob.perform_later(self)
   end
 
-  def deliver_notifications
-    messages = claim_notifications
+  def deliver_email_notifications
+    messages = claim_email_notifications
 
     if messages.any? && email_notifications?
       NotificationsMailer.missed_messages(self, messages).deliver_now
@@ -128,13 +128,13 @@ module User::Notifiable
     end
 
     # Locked, so a sweep running in another container, or opening a room meanwhile, can't change what's claimed
-    def claim_notifications
+    def claim_email_notifications
       transaction do
         lock!
 
-        if notifiable?
+        if ready_for_email_notifications?
           messages = take_missed_messages
-          update!(notified_at: Time.current) if messages.any?
+          update!(email_notified_at: Time.current) if messages.any?
           messages
         else
           []
@@ -143,15 +143,15 @@ module User::Notifiable
     end
 
     def take_missed_messages
-      claimed = notifications.lock.includes(message: [ :room, :creator, :rich_text_body ]).order(:created_at).to_a
-      notifications.where(id: claimed).delete_all
+      claimed = email_notifications.lock.includes(message: [ :room, :creator, :rich_text_body ]).order(:created_at).to_a
+      email_notifications.where(id: claimed).delete_all
 
       room_ids = memberships.visible.pluck(:room_id)
       claimed.map(&:message).select { it.room_id.in?(room_ids) }
     end
 
-    def notifiable?
-      notified_at.nil? || notified_at.before?(Notification::INTERVAL.ago)
+    def ready_for_email_notifications?
+      email_notified_at.nil? || email_notified_at.before?(EmailNotification::INTERVAL.ago)
     end
 
     def claim_digest

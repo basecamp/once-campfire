@@ -19,7 +19,7 @@ class Room < ApplicationRecord
 
   has_many :users, through: :memberships
   has_many :messages, dependent: :destroy
-  has_many :notifications, dependent: :delete_all
+  has_many :email_notifications, dependent: :delete_all
 
   belongs_to :creator, class_name: "User", default: -> { Current.user }
 

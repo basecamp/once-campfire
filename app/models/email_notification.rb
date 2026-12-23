@@ -1,7 +1,7 @@
 # A message someone would have been pushed about, waiting to go out by email. Each person's wait starts with their
 # oldest one, so a burst of messages arrives together, and emails go out at most once an interval. Opening the room
 # clears its notifications.
-class Notification < ApplicationRecord
+class EmailNotification < ApplicationRecord
   DELAY = 15.minutes
   INTERVAL = 2.hours
 
@@ -11,7 +11,7 @@ class Notification < ApplicationRecord
 
   class << self
     def create_for_later(message)
-      Notification::CreateJob.perform_later(message) if Current.account.sends_email_notifications?
+      EmailNotification::CreateJob.perform_later(message) if Current.account.sends_email_notifications?
     end
 
     def create_for(message)
@@ -22,11 +22,11 @@ class Notification < ApplicationRecord
     end
 
     def deliver_all
-      User.where(id: due.select(:user_id)).notifiable.find_each(&:deliver_notifications_later)
+      User.where(id: due.select(:user_id)).ready_for_email_notifications.find_each(&:deliver_email_notifications_later)
     end
 
     def deliver_all_later
-      Notification::DeliverAllJob.perform_later
+      EmailNotification::DeliverAllJob.perform_later
     end
 
     private

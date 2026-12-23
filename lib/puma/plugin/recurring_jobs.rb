@@ -4,7 +4,7 @@ require "puma/plugin"
 # another copy of the app. Each container's web server enqueues them, which is fine: each sweep claims what it sends.
 Puma::Plugin.create do
   def start(launcher)
-    in_background { every(5.minutes) { Notification.deliver_all_later } }
+    in_background { every(5.minutes) { EmailNotification.deliver_all_later } }
     in_background { every(15.minutes) { EmailDigest.deliver_all_later } }
   end
 

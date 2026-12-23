@@ -10,7 +10,7 @@ class NotificationsMailerTest < ActionMailer::TestCase
     assert_includes email.html_part.body.to_s, %(href="http://www.example.com/rooms/#{rooms(:david_and_jason).id}")
     assert_includes email.text_part.body.to_s, "Jason: Lunch?"
 
-    token = email["List-Unsubscribe"].value[%r{/unsubscribes/([^?]+)\?from=notifications}, 1]
+    token = email["List-Unsubscribe"].value[%r{/email_unsubscribes/([^?]+)\?from=missed_messages}, 1]
     assert_equal users(:david), User.find_by_token_for(:email_unsubscribe, token)
   end
 
