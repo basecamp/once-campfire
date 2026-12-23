@@ -2,7 +2,6 @@
 # loading a copy of its own. Puma stops when that process exits, and stops it first when Puma itself stops. Should Puma
 # go away without stopping it, the process stops on its own.
 class BackgroundJobs
-  QUEUES = %w[ default transcoding ]
   POLL_INTERVAL = 0.1
 
   def initialize(concurrency:)
@@ -37,14 +36,32 @@ class BackgroundJobs
       end
     end
 
-    # One worker for every queue: a pool's master would only add a process. A video being transcoded holds up the
-    # other jobs until it's done.
+    # One process for every queue: a pool's master would only add another. Videos are transcoded on a thread of its own,
+    # which mostly waits for ffmpeg, so that a long one doesn't hold up the other jobs. Should either stop, on an error
+    # too, so does the other, once it's done with the job in hand.
     def run_worker
       after_fork
 
-      worker = Resque::Worker.new(*QUEUES)
+      worker = Resque::Worker.new("default")
       worker.graceful_term = true
-      worker.work POLL_INTERVAL
+      transcoding = Thread.new { transcode_videos_until_shutdown_of(worker) }
+
+      begin
+        worker.work POLL_INTERVAL
+      ensure
+        worker.shutdown
+        transcoding.join
+      end
+    end
+
+    def transcode_videos_until_shutdown_of(worker)
+      videos = Resque::Worker.new("transcoding")
+
+      until worker.shutdown?
+        videos.work_one_job || sleep(POLL_INTERVAL)
+      end
+    ensure
+      worker.shutdown
     end
 
     def run_pool
