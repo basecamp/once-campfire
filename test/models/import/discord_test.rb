@@ -72,6 +72,20 @@ class Import::DiscordTest < ActiveSupport::TestCase
     assert_not_includes Rooms::Closed.find_by!(name: "general").users, User.find_by!(name: "Zed")
   end
 
+  test "stickers come over as pictures, or by name when they're animations" do
+    stub_request(:get, "https://cdn.discordapp.com/stickers/5.png").to_return(body: file_fixture("moon.jpg").read, headers: { "Content-Type" => "image/png" })
+
+    import_discord("general.json") do |content|
+      content.sub(%("content": "Build passed"), %("content": "", "stickers": [
+        { "id": "5", "name": "Wave", "format": "PngAnimated", "sourceUrl": "https://cdn.discordapp.com/stickers/5.png" },
+        { "id": "6", "name": "Dance", "format": "Lottie", "sourceUrl": "https://cdn.discordapp.com/stickers/6.json" } ]))
+    end
+
+    wave, dance = Rooms::Closed.find_by!(name: "general").messages.ordered.last(2)
+    assert_equal "Wave.png", wave.attachment.filename.to_s
+    assert_equal "Dance couldn't be copied over", dance.plain_text_body
+  end
+
   test "messages with only embeds keep them, and files and avatars bundled from Windows are found" do
     zip = Zip::OutputStream.write_buffer do |stream|
       stream.put_next_entry "general.json"

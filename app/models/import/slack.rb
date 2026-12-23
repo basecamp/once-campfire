@@ -163,7 +163,28 @@ class Import::Slack
     end
 
     def files_of(message)
-      message.fetch("files", []).reject { it["mode"].in?(%w[ tombstone hidden_by_limit external ]) }.map do |file|
+      kept_outside, uploaded = message.fetch("files", []).partition { it["mode"] == "external" }
+
+      uploads_of(uploaded) + links_to(kept_outside, message)
+    end
+
+    # Files on Google Drive and the like, which Slack only has the address of. The text can link to them already.
+    def links_to(files, message)
+      linked = message["text"].to_s.scan(Import::Slack::Text::TOKEN).map { |(link)| target_of(link.split("|").first) }
+
+      files.reject { it["url_private"].present? && target_of(it["url_private"]).in?(linked) }.map do |file|
+        Import::Writer::Upload.new(name: file["title"] || file["name"] || "A file", url: file["url_private"].to_s[/\Ahttps?:.*/i])
+      end
+    end
+
+    # The same file can be linked to with other options for sharing or showing it. Any other parameter can be its id.
+    def target_of(url)
+      address, query = CGI.unescapeHTML(url.to_s).sub(/#.*/, "").split("?", 2)
+      [ address, query.to_s.split("&").reject { it.split("=").first.in?(%w[ usp gid ]) } ]
+    end
+
+    def uploads_of(files)
+      files.reject { it["mode"].in?(%w[ tombstone hidden_by_limit ]) }.map do |file|
         name = file["name"] || file["title"] || "A file"
         url = file["url_private_download"] || file["url_private"]
 
