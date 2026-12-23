@@ -54,6 +54,21 @@ class Import::SlackTest < ActiveSupport::TestCase
     assert_not import.reload.export.attached?
   end
 
+  test "apps that don't say their name, and Slackbot, aren't taken for people" do
+    import_slack_export do |path, content|
+      content
+        .sub(%("subtype": "bot_message", "username": "Deploybot", ), "")
+        .sub(%("username": "CI", ), "")
+        .sub(%("user": "U03"), %("user": "USLACKBOT"))
+    end
+
+    messages = Message.where(room: [ Room.original, Rooms::Open.find_by!(name: "design") ]).ordered.to_a
+    deploy, reminder, build = messages.values_at(2, -2, -1).map(&:creator)
+
+    assert_equal [ "Slack app B01", "Slack app B02", "Slackbot" ], [ deploy, build, reminder ].map(&:name)
+    assert [ deploy, build, reminder ].all?(&:bot?)
+  end
+
   test "running an import again adds nothing twice" do
     import_slack_export
 
