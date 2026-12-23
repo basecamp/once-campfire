@@ -9,6 +9,11 @@ class Import::Slack::Text
   QUOTE = "&gt;"
   QUOTE_REST = "&gt;&gt;&gt;"
 
+  # Plain text has emoji but no styles, so what would style it is written as HTML entities, which are left alone
+  def self.literal(text)
+    text.to_s.gsub(/#{EMOJI}|#{QUOTE}|[*_~`<]/) { $1 ? $& : "&##{CGI.unescapeHTML($&).ord};" }
+  end
+
   def initialize(text, people:, channels: {})
     @text = text.to_s
     @people = people
