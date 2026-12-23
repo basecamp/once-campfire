@@ -1,0 +1,49 @@
+<% if user.email_address.present? && (Current.account.sends_email_notifications? || Current.account.sends_email_digests?) %>
+  <fieldset class="flex flex-column gap-half">
+    <legend>
+      <%= image_tag "email.svg", aria: { hidden: "true" }, size: 36, class: "colorize--black" %>
+      <span class="for-screen-reader">Email</span>
+    </legend>
+
+    <% if Current.account.sends_email_notifications? %>
+      <div class="pad-block pad-inline-double fill-shade border-radius">
+        <%= profile_form_with user, class: "flex align-center gap center" do |form| %>
+          <div class="flex-item-grow flex align-center gap txt-align-start">
+            <%= image_tag "notification-bell-alert.svg", class: "colorize--black", aria: { hidden: "true" }, size: 18 %>
+            Email me about messages I missed
+          </div>
+          <%= form.fields_for :settings, user.settings do |settings_form| %>
+            <%= settings_form.hidden_field :email_notifications, value: !user.settings.email_notifications? %>
+          <% end %>
+
+          <label class="switch">
+            <%= tag.input type: "checkbox", class: "switch__input",
+                  checked: user.settings.email_notifications?,
+                  data: { action: "change->form#submit" } %>
+            <span class="switch__btn round"></span>
+            <span class="for-screen-reader">Email me about messages I missed</span>
+          </label>
+        <% end %>
+      </div>
+    <% end %>
+
+    <% if Current.account.sends_email_digests? %>
+      <div class="pad-block pad-inline-double fill-shade border-radius">
+        <%= profile_form_with user, class: "flex align-center gap center" do |form| %>
+          <%= form.fields_for :settings, user.settings do |settings_form| %>
+            <label class="flex-item-grow flex align-center gap txt-align-start" for="user_settings_email_digests">
+              <%= image_tag "notification-bell-everything.svg", class: "colorize--black", aria: { hidden: "true" }, size: 18 %>
+              Email me a digest
+            </label>
+
+            <%= settings_form.select :email_digests,
+                  [ [ "Never", "never" ], [ "Daily", "daily" ], [ "Weekly", "weekly" ] ],
+                  { selected: user.email_digest_frequency },
+                  class: "input input--select",
+                  data: { action: "change->form#submit" } %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  </fieldset>
+<% end %>

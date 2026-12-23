@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.2].define(version: 2026_12_05_120000) do
+ActiveRecord::Schema[8.2].define(version: 2026_12_09_120000) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.text "custom_styles"
@@ -86,6 +86,16 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_05_120000) do
     t.datetime "updated_at", null: false
     t.index ["creator_id"], name: "index_custom_emojis_on_creator_id"
     t.index ["name"], name: "index_custom_emojis_on_name", unique: true
+  end
+
+  create_table "email_notifications", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.integer "room_id", null: false
+    t.integer "message_id", null: false
+    t.datetime "created_at", null: false
+    t.index ["message_id"], name: "index_email_notifications_on_message_id"
+    t.index ["user_id", "created_at"], name: "index_email_notifications_on_user_id_and_created_at"
+    t.index ["user_id", "room_id"], name: "index_email_notifications_on_user_id_and_room_id"
   end
 
   create_table "import_origins", force: :cascade do |t|
@@ -188,8 +198,13 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_05_120000) do
     t.integer "role", default: 0, null: false
     t.integer "status", default: 0, null: false
     t.datetime "updated_at", null: false
+    t.json "settings"
+    t.datetime "email_notified_at"
+    t.datetime "digested_at"
+    t.datetime "next_digest_at"
     t.index ["bot_token"], name: "index_users_on_bot_token", unique: true
     t.index ["email_address"], name: "index_users_on_email_address", unique: true
+    t.index ["next_digest_at"], name: "index_users_on_next_digest_at"
   end
 
   create_table "webhooks", force: :cascade do |t|
@@ -205,6 +220,9 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_05_120000) do
   add_foreign_key "bans", "users"
   add_foreign_key "boosts", "messages"
   add_foreign_key "custom_emojis", "users", column: "creator_id"
+  add_foreign_key "email_notifications", "messages"
+  add_foreign_key "email_notifications", "rooms"
+  add_foreign_key "email_notifications", "users"
   add_foreign_key "imports", "users", column: "creator_id"
   add_foreign_key "messages", "rooms"
   add_foreign_key "messages", "users", column: "creator_id"
@@ -217,4 +235,3 @@ ActiveRecord::Schema[8.2].define(version: 2026_12_05_120000) do
   # Note that virtual tables may not work with other database engines. Be careful if changing database.
   create_virtual_table "message_search_index", "fts5", ["body", "tokenize=porter"]
 end
-

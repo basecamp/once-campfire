@@ -4,14 +4,14 @@ class AccountTest < ActiveSupport::TestCase
   test "settings" do
     accounts(:signal).settings.restrict_room_creation_to_administrators = true
     assert accounts(:signal).settings.restrict_room_creation_to_administrators?
-    assert_equal({ "restrict_room_creation_to_administrators" => true, "restrict_custom_emoji_to_administrators" => false, "voice_notes_enabled" => true, "verify_email_addresses" => false }, accounts(:signal)[:settings])
+    assert_equal({ "restrict_room_creation_to_administrators" => true, "restrict_custom_emoji_to_administrators" => false, "voice_notes_enabled" => true, "verify_email_addresses" => false, "email_notifications" => true, "email_digests" => true }, accounts(:signal)[:settings])
 
     accounts(:signal).update!(settings: { "restrict_room_creation_to_administrators" => "true" })
     assert accounts(:signal).reload.settings.restrict_room_creation_to_administrators?
 
     accounts(:signal).settings.restrict_room_creation_to_administrators = false
     assert_not accounts(:signal).settings.restrict_room_creation_to_administrators?
-    assert_equal({ "restrict_room_creation_to_administrators" => false, "restrict_custom_emoji_to_administrators" => false, "voice_notes_enabled" => true, "verify_email_addresses" => false }, accounts(:signal)[:settings])
+    assert_equal({ "restrict_room_creation_to_administrators" => false, "restrict_custom_emoji_to_administrators" => false, "voice_notes_enabled" => true, "verify_email_addresses" => false, "email_notifications" => true, "email_digests" => true }, accounts(:signal)[:settings])
     accounts(:signal).update!(settings: { "restrict_room_creation_to_administrators" => "false" })
     assert_not accounts(:signal).reload.settings.restrict_room_creation_to_administrators?
   end

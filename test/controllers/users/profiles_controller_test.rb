@@ -18,6 +18,42 @@ class Users::ProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_select ".pwa__instructions img[src*='install-edge']"
   end
 
+  test "update email settings" do
+    put user_profile_url, params: { user: { settings: { email_digests: "weekly" } } }
+
+    assert_redirected_to user_profile_url
+    assert_equal "weekly", users(:david).reload.email_digest_frequency
+    assert users(:david).settings.email_notifications?
+
+    put user_profile_url, params: { user: { settings: { email_digests: "never" } } }
+
+    assert_redirected_to user_profile_url
+    assert_equal "never", users(:david).reload.email_digest_frequency
+    assert_nil users(:david).next_digest_at
+
+    put user_profile_url, params: { user: { settings: { email_digests: "hourly" } } }
+
+    assert_redirected_to user_profile_url
+    assert_equal "never", users(:david).reload.email_digest_frequency
+  end
+
+  test "show offers only the emails the account sends" do
+    get user_profile_url
+    assert_select "select[name='user[settings][email_digests]'] option", count: 3
+
+    accounts(:signal).update!(settings: { email_digests: false })
+    get user_profile_url
+
+    assert_select "input[type=hidden][name='user[settings][email_notifications]']"
+    assert_select "select[name='user[settings][email_digests]']", count: 0
+
+    ActionMailer::Base.perform_deliveries = false
+    get user_profile_url
+    assert_select "input[name^='user[settings]'], select[name^='user[settings]']", count: 0
+  ensure
+    ActionMailer::Base.perform_deliveries = true
+  end
+
   test "update" do
     put user_profile_url, params: { user: { name: "John Doe", bio: "Acrobat" } }
 
