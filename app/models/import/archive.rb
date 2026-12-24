@@ -140,6 +140,8 @@ class Import::Archive
       else
         File.open(entry, "rb", &block)
       end
+    rescue Zip::EntrySizeError
+      raise Import::TooLarge, "#{path} is larger than the zip says"
     rescue Zip::Error, Zlib::Error
       raise Import::Unreadable, "#{path} is damaged or encrypted"
     end
