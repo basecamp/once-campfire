@@ -217,7 +217,7 @@ GEM
       actionview (>= 7.0.0)
       activesupport (>= 7.0.0)
     json (3.3.2)
-    jwt (3.2.0)
+    jwt (3.3.1)
       base64
     language_server-protocol (3.17.0.5)
     lexxy (1.0.4)
