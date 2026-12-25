@@ -32,7 +32,7 @@ GIT
 
 GIT
   remote: https://github.com/rails/rails.git
-  revision: d5f2c95af82607facca78bcec158bf82241673d4
+  revision: 24b33779f469e9271d594c8460f24876a6f910c1
   branch: main
   specs:
     actioncable (8.2.0.alpha)
@@ -258,7 +258,7 @@ GEM
       timeout
     net-smtp (0.5.2)
       net-protocol
-    nio4r (2.7.5)
+    nio4r (2.8.1)
     nokogiri (1.19.8)
       mini_portile2 (~> 2.8.2)
       racc (~> 1.4)
