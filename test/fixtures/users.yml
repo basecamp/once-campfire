@@ -6,7 +6,7 @@ david:
   password_digest: <%= password_digest %>
   settings: { time_zone: UTC }
   created_at: <%= 1.month.ago %>
-  next_digest_at: <%= 1.month.ago %>
+  next_digest_at: <%= Time.utc(2026, 12, 1, 8) %>
   role: administrator
 
 jason:
@@ -15,7 +15,7 @@ jason:
   password_digest: <%= password_digest %>
   settings: { time_zone: UTC }
   created_at: <%= 1.month.ago %>
-  next_digest_at: <%= 1.month.ago %>
+  next_digest_at: <%= Time.utc(2026, 12, 1, 8) %>
   role: administrator
 
 jz:
@@ -24,7 +24,7 @@ jz:
   password_digest: <%= password_digest %>
   settings: { time_zone: UTC }
   created_at: <%= 1.month.ago %>
-  next_digest_at: <%= 1.month.ago %>
+  next_digest_at: <%= Time.utc(2026, 12, 1, 8) %>
   bio: Designer
 
 kevin:
@@ -33,7 +33,7 @@ kevin:
   password_digest: <%= password_digest %>
   settings: { time_zone: UTC }
   created_at: <%= 1.month.ago %>
-  next_digest_at: <%= 1.month.ago %>
+  next_digest_at: <%= Time.utc(2026, 12, 1, 8) %>
   bio: Programmer
 
 bender:
