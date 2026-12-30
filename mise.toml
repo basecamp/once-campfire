@@ -3,6 +3,7 @@ idiomatic_version_file_enable_tools = [ "ruby" ]
 
 [tools]
 actionlint = "1.7.12"
+gitleaks = "8.30.1"
 gum = "latest"
 shellcheck = "latest"
 zizmor = "latest"
