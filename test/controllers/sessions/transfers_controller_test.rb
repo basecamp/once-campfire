@@ -20,6 +20,25 @@ class Sessions::TransfersControllerTest < ActionDispatch::IntegrationTest
     assert parsed_cookies.signed[:session_token]
   end
 
+  test "show sends someone already signed in to the root" do
+    sign_in :kevin
+
+    get session_transfer_url(users(:david).transfer_id)
+
+    assert_redirected_to root_url
+  end
+
+  test "update keeps someone already signed in on their own account" do
+    sign_in :kevin
+
+    assert_no_difference -> { Session.count } do
+      put session_transfer_url(users(:david).transfer_id)
+    end
+
+    assert_redirected_to root_url
+    assert_equal users(:kevin), Session.find_by(token: parsed_cookies.signed[:session_token]).user
+  end
+
   test "the link's token is filtered from the logged parameters" do
     put session_transfer_url(users(:david).transfer_id)
 
