@@ -1,0 +1,13 @@
+# Test data
+df76a227dc19cd39cad9f560d61c0f27117365cf:test/fixtures/push/subscriptions.yml:generic-api-key:4
+df76a227dc19cd39cad9f560d61c0f27117365cf:test/fixtures/push/subscriptions.yml:generic-api-key:5
+df76a227dc19cd39cad9f560d61c0f27117365cf:test/fixtures/push/subscriptions.yml:generic-api-key:11
+df76a227dc19cd39cad9f560d61c0f27117365cf:test/fixtures/push/subscriptions.yml:generic-api-key:12
+df76a227dc19cd39cad9f560d61c0f27117365cf:test/fixtures/push/subscriptions.yml:generic-api-key:18
+df76a227dc19cd39cad9f560d61c0f27117365cf:test/fixtures/push/subscriptions.yml:generic-api-key:19
+df76a227dc19cd39cad9f560d61c0f27117365cf:test/fixtures/push/subscriptions.yml:generic-api-key:25
+df76a227dc19cd39cad9f560d61c0f27117365cf:test/fixtures/push/subscriptions.yml:generic-api-key:26
+df76a227dc19cd39cad9f560d61c0f27117365cf:test/fixtures/sessions.yml:generic-api-key:3
+df76a227dc19cd39cad9f560d61c0f27117365cf:test/models/user/bot_test.rb:generic-api-key:5
+df76a227dc19cd39cad9f560d61c0f27117365cf:test/models/user/bot_test.rb:generic-api-key:16
+df76a227dc19cd39cad9f560d61c0f27117365cf:test/models/user/bot_test.rb:generic-api-key:22
