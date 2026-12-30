@@ -58,6 +58,16 @@ class Message::PlayableVideoTest < ActiveSupport::TestCase
     assert_not message.reload.playable_video.attached?
   end
 
+  test "a video in a format that Active Storage doesn't accept gets no copy" do
+    message = rooms(:hq).messages.create_with_attachment! creator: users(:david), client_message_id: "raw",
+      attachment: { io: StringIO.new(raw_video), filename: "raw.webm", content_type: "video/webm" }
+    assert message.attachment.video?
+    assert_equal "rawvideo,video\n", message.attachment.open { probe it.path }
+
+    message.transcode_video
+    assert_not message.reload.playable_video.attached?
+  end
+
   test "a message deleted while its copy is made gets no copy, and the copy is removed" do
     message = post_video("alpha-centuri.mov", "video/quicktime")
     Message.where(id: message.id).delete_all
@@ -79,6 +89,11 @@ class Message::PlayableVideoTest < ActiveSupport::TestCase
     def post_video(file, content_type)
       rooms(:hq).messages.create_with_attachment! creator: users(:david), client_message_id: file,
         attachment: fixture_file_upload(file, content_type)
+    end
+
+    # Two gray 16x16 frames of YUV4MPEG, which ffmpeg reads and ActiveStorage.ffmpeg_allowed_formats leaves out.
+    def raw_video
+      "YUV4MPEG2 W16 H16 F25:1 Ip A1:1 C420jpeg\n" + "FRAME\n#{"\x80" * 384}" * 2
     end
 
     def probe(path)
