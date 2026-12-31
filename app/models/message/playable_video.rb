@@ -44,8 +44,8 @@ module Message::PlayableVideo
 
   private
     def probe_codecs(path)
-      output = IO.popen([ ffprobe, "-v", "error", "-show_entries", "stream=codec_type,codec_name", "-of", "csv=p=0", path ],
-        in: IO::NULL, err: IO::NULL, &:read)
+      output = IO.popen([ ffprobe, "-v", "error", "-show_entries", "stream=codec_type,codec_name", "-of", "csv=p=0",
+        *accepted_formats, path ], in: IO::NULL, err: IO::NULL, &:read)
 
       output.lines.map { it.chomp.split(",") }.group_by(&:last).transform_values { |streams| streams.map(&:first) }
     end
@@ -67,7 +67,8 @@ module Message::PlayableVideo
       threads = [ "-threads", Rails.configuration.x.ffmpeg_threads.to_s ]
 
       Tempfile.create("ffmpeg-errors") do |errors|
-        pid = Process.spawn(ffmpeg, "-y", "-v", "error", *threads, "-i", input, *options, *threads, output, in: IO::NULL, out: IO::NULL, err: errors)
+        pid = Process.spawn(ffmpeg, "-y", "-v", "error", *threads, *accepted_formats, "-i", input, *options, *threads, output,
+          in: IO::NULL, out: IO::NULL, err: errors)
         Process.setpriority Process::PRIO_PROCESS, pid, 10
 
         begin
@@ -86,6 +87,12 @@ module Message::PlayableVideo
           raise TranscodingError, "ffmpeg failed (#{$?}): #{File.read(errors.path).lines.first&.chomp}"
         end
       end
+    end
+
+    # The formats Active Storage accepts when it analyzes and previews a video. ffmpeg goes by a file's content, not its
+    # name, and reads many more.
+    def accepted_formats
+      ActiveStorage.ffmpeg_format_whitelist_arguments
     end
 
     # A message deleted while its copy was made gets no copy.
