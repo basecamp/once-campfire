@@ -1,5 +1,5 @@
 class Sessions::TransfersController < ApplicationController
-  allow_unauthenticated_access
+  require_unauthenticated_access
 
   def show
   end
