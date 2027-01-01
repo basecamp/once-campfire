@@ -49,6 +49,17 @@ class Message::PlayableVideoTest < ActiveSupport::TestCase
     assert_equal message.attachment.blob, message.video_source.blob
   end
 
+  test "changing the video plays the new one" do
+    message = post_video("clip-hevc.mov", "video/quicktime")
+    perform_enqueued_jobs only: Message::TranscodeVideoJob
+    assert message.reload.playable_video.attached?
+
+    message.update_with_attachment! attachment: fixture_file_upload("clip.mp4", "video/mp4")
+    perform_enqueued_jobs only: Message::TranscodeVideoJob
+
+    assert_equal "clip.mp4", message.reload.video_source.filename.to_s
+  end
+
   test "a video ffmpeg can't read keeps only its original" do
     message = rooms(:hq).messages.create_with_attachment! creator: users(:david), client_message_id: "broken",
       attachment: { io: StringIO.new(file_fixture("alpha-centuri.mov").binread(64)), filename: "broken.mov" }
@@ -56,6 +67,16 @@ class Message::PlayableVideoTest < ActiveSupport::TestCase
 
     assert_nothing_raised { perform_enqueued_jobs only: Message::TranscodeVideoJob }
     assert_not message.reload.playable_video.attached?
+  end
+
+  test "a video changed while its copy is made doesn't get the copy of the previous one" do
+    message = post_video("alpha-centuri.mov", "video/quicktime")
+    Message.find(message.id).update_with_attachment!(attachment: fixture_file_upload("clip.mp4", "video/mp4"))
+
+    assert_no_difference -> { ActiveStorage::Blob.count } do
+      message.transcode_video
+    end
+    assert_equal "clip.mp4", message.reload.video_source.filename.to_s
   end
 
   test "a message deleted while its copy is made gets no copy, and the copy is removed" do

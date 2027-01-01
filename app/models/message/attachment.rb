@@ -36,6 +36,16 @@ module Message::Attachment
     attachment.attached?
   end
 
+  # A playable copy is of the video the message had before, so it goes too
+  def update_with_attachment!(attributes)
+    update!(attributes)
+
+    if attributes[:attachment].present?
+      playable_video.purge_later
+      process_attachment
+    end
+  end
+
   def process_attachment
     ensure_attachment_analyzed
     process_attachment_thumbnail

@@ -46,7 +46,7 @@ class MessagesController < ApplicationController
   end
 
   def update
-    @message.update!(message_params)
+    @message.update_with_attachment!(message_params)
 
     @message.broadcast_replace_to @room, :messages, target: [ @message, :presentation ], partial: "messages/presentation", attributes: { maintain_scroll: true }
 

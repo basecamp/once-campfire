@@ -248,6 +248,18 @@ class Messages::ByBotsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Deployed 🚀!", JSON.parse(response.body)["body"]["plain_text"]
   end
 
+  test "update with another picture shows it" do
+    post room_bot_messages_url(@room, users(:bender).bot_key), params: { attachment: fixture_file_upload("moon.jpg", "image/jpeg") }
+    message = Message.last
+
+    broadcasts = capture_turbo_stream_broadcasts([ @room, :messages ]) do
+      patch room_bot_message_url(@room, users(:bender).bot_key, message), params: { attachment: fixture_file_upload("black_hole.jpg", "image/jpeg") }
+    end
+
+    assert_response :ok
+    assert_select broadcasts.last, "img.message__attachment[src*='black_hole.jpg']"
+  end
+
   test "update without a body or attachment" do
     message = post_bot_message "Deploying..."
 
