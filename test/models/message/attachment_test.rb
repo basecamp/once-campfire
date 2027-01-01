@@ -14,6 +14,12 @@ class Message::AttachmentTest < ActiveSupport::TestCase
     assert message.reload.attachment.preview(format: :webp).image.attached?
   end
 
+  test "creating a message analyzes its attachment once" do
+    assert_notifications_count "analyze.active_storage", 1 do
+      assert create_attachment_message("voice-note.webm", "audio/webm").attachment.analyzed?
+    end
+  end
+
   test "an image is resized as it's read, instead of decoded whole first" do
     photo = file_fixture("black_hole.jpg").to_s
     blob = ActiveStorage::Blob.create_and_upload!(io: File.open(photo), filename: "black_hole.jpg")
