@@ -71,6 +71,23 @@ class Message::AttachmentTest < ActiveSupport::TestCase
     end
   end
 
+  test "changing the file to one over the size limit is refused" do
+    message = create_attachment_message("37s.png", "image/png")
+
+    with_max_attachment_size 10.kilobytes do
+      assert_raises(ActiveRecord::RecordInvalid) { message.update_with_attachment! attachment: fixture_file_upload("moon.jpg", "image/jpeg") }
+    end
+
+    assert_equal "37s.png", message.reload.attachment.filename.to_s
+  end
+
+  test "changing the file makes the thumbnail that the room shows, however the attributes are keyed" do
+    message = create_attachment_message("37s.png", "image/png")
+    message.update_with_attachment! "attachment" => fixture_file_upload("moon.jpg", "image/jpeg")
+
+    assert message.reload.attachment.representation(:thumb).processed?
+  end
+
   test "creating a message keeps an image that can't be decoded" do
     webp = Vips::Image.new_from_file(file_fixture("moon.jpg").to_s).webpsave_buffer
     message = create_unreadable_attachment_message(webp.byteslice(0, webp.bytesize / 2), "broken.webp")
