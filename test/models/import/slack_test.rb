@@ -209,6 +209,12 @@ class Import::SlackTest < ActiveSupport::TestCase
       { text: "", attachments: [ { fields: [ { title: "_id_", value: "_1_" } ] } ] })
   end
 
+  test "a message whose lists are null keeps its text" do
+    assert_equal [ "<p>Build passed</p>", "<p>Deployed</p>" ], import_app_messages(
+      { text: "Build passed", attachments: nil, files: nil, reactions: nil },
+      { text: "Deployed", reactions: [ { name: "tada", users: nil } ] })
+  end
+
   test "a message with blocks that can't be read keeps its text" do
     rich_text = { type: "rich_text", elements: [ { type: "rich_text_section", elements: [ { type: "text", text: "All of it" } ] } ] }
 

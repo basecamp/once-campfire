@@ -121,7 +121,7 @@ class Import::Slack
     end
 
     def html_of(message)
-      attachments = message.fetch("attachments", []).reject { it["from_url"] || it["is_app_unfurl"] }
+      attachments = Array(message["attachments"]).reject { it["from_url"] || it["is_app_unfurl"] }
       texts = [ blocks_text(message).presence || message["text"], *attachments.flat_map { [ attachment_text(it), it["footer"] ] } ]
       texts.compact_blank.map { Import::Slack::Text.new(it, people: people, channels: channel_names).to_html }.join
     end
@@ -143,7 +143,7 @@ class Import::Slack
 
     # Messages someone passed on from another channel. A link to a message has a preview of it too, which isn't a share.
     def shares_of(message)
-      message.fetch("attachments", []).select { it["is_share"] }
+      Array(message["attachments"]).select { it["is_share"] }
     end
 
     # The text of the rare share without a from_url is already read as an attachment
@@ -163,7 +163,7 @@ class Import::Slack
     end
 
     def files_of(message)
-      kept_outside, uploaded = message.fetch("files", []).partition { it["mode"] == "external" }
+      kept_outside, uploaded = Array(message["files"]).partition { it["mode"] == "external" }
 
       uploads_of(uploaded) + links_to(kept_outside, message)
     end
@@ -193,8 +193,8 @@ class Import::Slack
     end
 
     def reactions_of(message)
-      message.fetch("reactions", []).to_h do |reaction|
-        [ Import::Emoji.for(reaction["name"]) || ":#{reaction["name"]}:", reaction.fetch("users", []).map { people[it] } ]
+      Array(message["reactions"]).to_h do |reaction|
+        [ Import::Emoji.for(reaction["name"]) || ":#{reaction["name"]}:", Array(reaction["users"]).map { people[it] } ]
       end.select { |content, _| content.size <= 16 }
     end
 end
