@@ -13,7 +13,9 @@ class Import::Writer
   def write(key:, creator:, created_at:, html:, reply_to: nil, files: [], reactions: {})
     @import.progressed
 
-    if Import::Origin.record_for(key).nil? && (html.present? || files.any?)
+    if Import::Origin.record_for(key)
+      copy_missing files, creator: creator, created_at: created_at
+    elsif html.present? || files.any?
       attachments = download(files)
       body = [ quote(reply_to), html ].join
 
@@ -34,9 +36,42 @@ class Import::Writer
 
   private
     def download(files)
-      files.map do |file|
-        [ file, file.fetch.call ].tap { @import.progressed }
+      files.map { [ it, fetch(it) ] }
+    end
+
+    def fetch(file)
+      file.fetch.call.tap { @import.progressed }
+    end
+
+    # Links in an export expire, so a file that couldn't be copied can come with a newer one, in place of the line saying so
+    def copy_missing(files, creator:, created_at:)
+      files.each.with_index(1) do |file, offset|
+        message = @room.messages.find_by(creator: creator, created_at: file_time(created_at, offset))
+
+        if message&.body&.body == missing_line(file)
+          replace_with_file message, file
+        end
       end
+    end
+
+    def replace_with_file(message, file)
+      io = fetch(file)
+
+      if copied?(io)
+        message.update! body: nil, attachment: { io: io, filename: file.name }, updated_at: Time.current
+        message.process_attachment
+      end
+    ensure
+      io&.close
+    end
+
+    def copied?(io)
+      io && Message.attachment_size_allowed?(io.size)
+    end
+
+    # Files follow their message's text, in order
+    def file_time(created_at, offset)
+      created_at + Rational(offset, 1000)
     end
 
     def quote(key)
@@ -53,7 +88,7 @@ class Import::Writer
       end
 
       attachments.each.with_index(1) do |(file, io), offset|
-        messages << attach(file, io, creator: creator, created_at: created_at + Rational(offset, 1000))
+        messages << attach(file, io, creator: creator, created_at: file_time(created_at, offset))
       end
 
       messages
@@ -65,13 +100,17 @@ class Import::Writer
     end
 
     def attach(file, io, **attributes)
-      if io && Message.attachment_size_allowed?(io.size)
+      if copied?(io)
         create(**attributes, attachment: { io: io, filename: file.name })
       elsif file.url
         create(**attributes, body: render("accounts/imports/outside_file", name: file.name, url: file.url))
       else
-        create(**attributes, body: render("accounts/imports/missing_file", name: file.name))
+        create(**attributes, body: missing_line(file))
       end
+    end
+
+    def missing_line(file)
+      ActionText::Content.new(render("accounts/imports/missing_file", name: file.name))
     end
 
     def boost(message, reactions)
