@@ -204,10 +204,11 @@ class Import::SlackTest < ActiveSupport::TestCase
     bodies = import_app_messages(
       { text: "", attachments: [ { title: "#42 Fix checkout", title_link: "https://example.com/42?a=1&b=2", text: "Opened by otto" } ] },
       { text: "", attachments: [ { title: "<https://example.com/43|#43> Ship it", title_link: "https://example.com/43" } ] },
-      { text: "", attachments: [ { title: "#44", title_link: "app://44" } ] })
+      { text: "", attachments: [ { title: "#44", title_link: "app://44" } ] },
+      { text: "", attachments: [ { title: "Fix ```code``` parsing", title_link: "https://example.com/45" } ] })
 
     assert_equal [ %(<p><a href="https://example.com/42?a=1&amp;b=2">#42 Fix checkout</a><br>Opened by otto</p>),
-      %(<p><a href="https://example.com/43">#43</a> Ship it</p>), "<p>#44</p>" ], bodies
+      %(<p><a href="https://example.com/43">#43</a> Ship it</p>), "<p>#44</p>", "<p>Fix</p><pre>code</pre><p>parsing</p>" ], bodies
   end
 
   test "plain text from apps isn't styled" do

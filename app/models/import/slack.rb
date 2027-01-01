@@ -137,7 +137,7 @@ class Import::Slack
 
     def attachment_title(attachment)
       link = "<#{attachment["title_link"]}|#{attachment["title"]}>"
-      link.match?(/\A<https?:[^<>|\s]+\|[^<>\n]+>\z/i) ? link : attachment["title"]
+      link.match?(/\A<https?:[^<>|\s]+\|[^<>\n]+>\z/i) && !link.include?("```") ? link : attachment["title"]
     end
 
     def field_title(field)
