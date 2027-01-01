@@ -31,6 +31,30 @@ class BoostingMessagesTest < ApplicationSystemTestCase
     end
   end
 
+  test "boosts still arrive after deleting one" do
+    using_session("David") do
+      sign_in "david@37signals.com"
+      join_room rooms(:designers)
+
+      within "#" + dom_id(boosts(:first)) do
+        find("span", text: "Hello").click
+        click_on "Delete this boost"
+      end
+      assert_no_text "Hello"
+    end
+
+    within_message boosts(:first).message do
+      reveal_message_actions
+      fill_in_boost_input "Good morning"
+      click_on "Submit"
+      assert_boost_text "Good morning"
+    end
+
+    using_session("David") do
+      within_message(boosts(:first).message) { assert_boost_text "Good morning" }
+    end
+  end
+
   test "message update preserves the input state" do
     within_message messages(:third) do
       assert_message_text "Third time's a charm."
