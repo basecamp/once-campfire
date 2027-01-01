@@ -208,23 +208,28 @@ export default class extends Controller {
   }
 
   async #refuseFile(file, clientMessageId) {
-    await this.messagesOutlet.insertPendingMessage(clientMessageId, this.#pendingUploadRefusal(file.name))
-    this.messagesOutlet.failPendingMessage(clientMessageId)
+    await this.#messages?.insertPendingMessage(clientMessageId, this.#pendingUploadRefusal(file.name))
+    this.#messages?.failPendingMessage(clientMessageId)
   }
 
   async #uploadFile(file, clientMessageId) {
     const uploader = new FileUploader(file, this.element.action, clientMessageId, this.#uploadProgress.bind(this))
 
-    await this.messagesOutlet.insertPendingMessage(clientMessageId, this.#pendingUploadProgress(file.name))
+    await this.#messages?.insertPendingMessage(clientMessageId, this.#pendingUploadProgress(file.name))
     await uploader.upload().then(
       response => Turbo.renderStreamMessage(response),
-      () => this.messagesOutlet.failPendingMessage(clientMessageId)
+      () => this.#messages?.failPendingMessage(clientMessageId)
     )
   }
 
   #uploadProgress(percent, clientMessageId, file) {
     const body = this.#pendingUploadProgress(file.name, percent)
-    this.messagesOutlet.updatePendingMessage(clientMessageId, body)
+    this.#messages?.updatePendingMessage(clientMessageId, body)
+  }
+
+  // The list of the room the composer is for, when that room is the page that's open
+  get #messages() {
+    return this.messagesOutlets[0]
   }
 
   #generateClientId() {
