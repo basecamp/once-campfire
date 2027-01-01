@@ -42,6 +42,15 @@ class WebhookTest < ActiveSupport::TestCase
     assert reply_message.attachment.present?
   end
 
+  test "delivery with an attachment reply of a type Rails has no name for" do
+    { "application/vnd.openxmlformats-officedocument.wordprocessingml.document" => "attachment.docx", "image/png" => "attachment.png", "application/x-unknown" => "attachment" }.each do |content_type, filename|
+      WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200, body: "file", headers: { "Content-Type" => content_type })
+      webhooks(:bender).deliver(messages(:first))
+
+      assert_equal filename, Message.last.attachment.filename.to_s
+    end
+  end
+
   test "delivery with an attachment reply over the size limit posts a failure instead, and stores no file" do
     WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200, body: file_fixture("moon.jpg"), headers: { "Content-Type" => "image/jpeg" })
 
