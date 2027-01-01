@@ -46,23 +46,37 @@ class Import::Writer
     # Links in an export expire, so a file that couldn't be copied can come with a newer one, in place of the line saying so
     def copy_missing(files, creator:, created_at:)
       files.each.with_index(1) do |file, offset|
-        message = @room.messages.find_by(creator: creator, created_at: file_time(created_at, offset))
+        sent_then = @room.messages.where(creator: creator, created_at: file_time(created_at, offset))
 
-        if message&.body&.body == missing_line(file)
-          replace_with_file message, file
+        if message = sent_then.find { missing?(it, file) }
+          copy file, message
         end
       end
     end
 
-    def replace_with_file(message, file)
+    def missing?(message, file)
+      !message.attachment? && message.body&.body == missing_line(file)
+    end
+
+    def copy(file, message)
       io = fetch(file)
 
-      if copied?(io)
-        message.update! body: nil, attachment: { io: io, filename: file.name }, updated_at: Time.current
+      if copied?(io) && replace_with_file(message, file, io)
         message.process_attachment
       end
     ensure
       io&.close
+    end
+
+    # Someone can edit or delete the line while the file is downloaded, which can take minutes
+    def replace_with_file(message, file, io)
+      message.with_lock do
+        if missing?(message, file)
+          message.update! body: nil, attachment: { io: io, filename: file.name }, updated_at: Time.current
+        end
+      end
+    rescue ActiveRecord::RecordNotFound
+      false
     end
 
     def copied?(io)
