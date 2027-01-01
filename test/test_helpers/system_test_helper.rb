@@ -81,6 +81,29 @@ module SystemTestHelper
     execute_script "letRequestsThrough()"
   end
 
+  # The next request to the path is answered, but the page gets the answer only after the block
+  def hold_answer_to(path)
+    execute_script <<~JS, path
+      const path = arguments[0], fetch = window.fetch
+      const released = new Promise((resolve) => window.releaseAnswer = resolve)
+      window.answerHeld = false
+      window.fetch = async (url, options) => {
+        const answer = await fetch(url, options)
+        if (!window.answerHeld && String(url).includes(path)) {
+          window.answerHeld = true
+          await released
+        }
+        return answer
+      }
+    JS
+    yield
+    execute_script "releaseAnswer()"
+  end
+
+  def assert_answer_held
+    assert page.document.synchronize(10, errors: [ Capybara::ElementNotFound ]) { evaluate_script("answerHeld") || raise(Capybara::ElementNotFound, "nothing was asked") }
+  end
+
   # Keeps the page's cable from connecting again, while the rest of the page still reaches the server. Chrome can't do
   # it: neither request blocking nor an offline rule for the cable's URL stops a new WebSocket.
   def keep_cable_down

@@ -21,6 +21,7 @@ export default class extends Controller {
   #hiddenAt = null
   #missedSince = Infinity
   #refreshTimer = null
+  #latestRefresh = null
 
   async connect() {
     if (!pageIsTurboPreview()) {
@@ -101,20 +102,26 @@ export default class extends Controller {
     }, RECONNECT_AFTER_DISCONNECTED_TIMEOUT + Math.random() * RECONNECT_AFTER_DISCONNECTED_JITTER)
   }
 
-  // Until one succeeds, every refresh starts where the first one that failed did, whatever arrived live since
+  // Until one succeeds, every refresh starts where the first one that failed did, whatever arrived live since. Only the
+  // latest counts: one from before the connection dropped again can be answered late, without what was missed since.
   async #refresh(reason) {
-    const since = Math.min(this.#lastLoadedAt, this.#missedSince)
+    const since = this.#missedSince = Math.min(this.#lastLoadedAt, this.#missedSince)
+    const refresh = this.#latestRefresh = Symbol(reason)
     let refreshed = false
 
     clearTimeout(this.#refreshTimer)
-    this.#missedSince = since
 
     try {
       const response = await get(this.urlValue, { query: { since: since, shown: this.#shownMessageIds, reason: reason }, responseKind: "turbo-stream" })
       refreshed = response.ok
     } finally {
-      this.#missedSince = refreshed ? Infinity : Math.min(since, this.#missedSince)
-      if (!refreshed && reason !== "retry") this.#refreshSoon()
+      if (refresh === this.#latestRefresh) {
+        if (refreshed) {
+          this.#missedSince = Infinity
+        } else if (reason !== "retry") {
+          this.#refreshSoon()
+        }
+      }
     }
   }
 

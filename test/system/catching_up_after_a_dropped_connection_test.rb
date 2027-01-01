@@ -89,6 +89,29 @@ class CatchingUpAfterADroppedConnectionTest < ApplicationSystemTestCase
     assert_equal [ "Missed while away", "Live after a while away" ], texts_from_while_away
   end
 
+  test "messages missed while the connection is down show when a refresh from before it dropped is answered late" do
+    hold_answer_to "refresh" do
+      drop_connection
+      restore_connection
+      assert_answer_held
+
+      drop_connection
+      using_session("Kevin") { send_message "Missed while away" }
+      fail_requests_to "refresh"
+      restore_connection
+    end
+
+    using_session("Kevin") { send_message "Live after a while away" }
+    assert_message_text "Live after a while away"
+
+    let_requests_through
+    drop_connection
+    restore_connection
+
+    assert_message_text "Missed while away", wait: 10
+    assert_equal [ "Missed while away", "Live after a while away" ], texts_from_while_away
+  end
+
   private
     # The server drops the connection, as it does when the user signs out elsewhere, and it stays down until
     # restore_connection, while the rest of the page still reaches the server.
