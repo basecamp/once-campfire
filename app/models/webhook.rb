@@ -87,8 +87,13 @@ class Webhook < ApplicationRecord
     def extract_attachment_from(response)
       if replied?(response) && response.content_type && mime_type = Mime::Type.lookup(response.content_type)
         ActiveStorage::Blob.create_and_upload! \
-          io: StringIO.new(response.body), filename: "attachment.#{mime_type.symbol}", content_type: mime_type.to_s
+          io: StringIO.new(response.body), filename: [ "attachment", extension_for(mime_type) ].compact.join("."), content_type: mime_type.to_s
       end
+    end
+
+    # Rails knows few types besides the web's own, and none of Office's
+    def extension_for(mime_type)
+      mime_type.symbol || Marcel::Magic.new(mime_type.to_s).extensions.first
     end
 
     def receive_attachment_reply_to(room, attachment:)
