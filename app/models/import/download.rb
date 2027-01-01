@@ -7,11 +7,13 @@ class Import::Download
   MAX_REDIRECTS = 5
   TIMEOUT = 30.seconds
   DEADLINE = 5.minutes
+  MAX_TIMEOUTS = 3
 
   class Refused < StandardError; end
 
-  def initialize(url, name:)
-    @url, @name = url, name
+  # Downloads that share their timeouts, counted by host, stop asking one that had some in a row
+  def initialize(url, name:, timeouts: Hash.new(0))
+    @url, @name, @timeouts = url, name, timeouts
   end
 
   # One deadline for everything the link leads to: DNS lookups, redirects and the body
@@ -26,6 +28,7 @@ class Import::Download
     def fetch(url, redirects:)
       raise Refused, "not an http URL" unless url.is_a?(URI::HTTP)
       raise Refused, "too many redirects" if redirects > MAX_REDIRECTS
+      raise Refused, "#{url.hostname} didn't answer before" if @timeouts[url.hostname] >= MAX_TIMEOUTS
 
       Net::HTTP.start(url.hostname, url.port, nil, ipaddr: RestrictedHTTP::PrivateNetworkGuard.resolve(url.hostname), use_ssl: url.scheme == "https",
           open_timeout: TIMEOUT, read_timeout: TIMEOUT, write_timeout: TIMEOUT, max_retries: 0) do |http|
@@ -33,10 +36,13 @@ class Import::Download
           if response.is_a?(Net::HTTPRedirection)
             return fetch(URI.join(url, response["location"]), redirects: redirects + 1)
           else
-            return save(response)
+            return save(response).tap { @timeouts.delete url.hostname }
           end
         end
       end
+    rescue Timeout::Error => error
+      @timeouts[url.hostname] += 1
+      raise Refused, "#{url.hostname} timed out: #{error.message}"
     end
 
     def save(response)

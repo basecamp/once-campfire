@@ -126,6 +126,36 @@ class Import::SlackTest < ActiveSupport::TestCase
     assert_equal [ "Budget couldn't be copied over", "Plan couldn't be copied over" ], missing.map(&:plain_text_body)
   end
 
+  test "pictures apps post come over, or are linked to when they're gone" do
+    stub_request(:get, "https://example.com/chart.png?size=2").to_return(body: file_fixture("moon.jpg").read, headers: { "Content-Type" => "image/png" })
+    stub_request(:get, "https://example.com/gone.gif").to_return(status: 404)
+
+    chart = { type: "image", image_url: "https://example.com/chart.png?size=2", alt_text: "Chart" }
+    import_app_messages(
+      { text: "", attachments: [ { title: "Load", image_url: "https://example.com/chart.png?size=2", blocks: [ chart ] } ] },
+      { text: "", blocks: [ chart ] },
+      { text: "", attachments: [ { image_url: "https://example.com/gone.gif" }, { image_url: "" } ] },
+      { text: "See https://example.com", attachments: [ { from_url: "https://example.com", title: "A preview", image_url: "https://example.com/preview.png" } ] })
+
+    title, picture, block_picture, link, text = Rooms::Open.find_by!(name: "design").messages.ordered.to_a
+    assert_equal [ "Load", "See https://example.com" ], [ title, text ].map(&:plain_text_body)
+    assert_equal [ "chart.png" ] * 2, [ picture, block_picture ].map { it.attachment.filename.to_s }
+    assert_equal %(<p><a href="https://example.com/gone.gif">gone.gif</a></p>), link.body.body.to_html.strip
+  end
+
+  test "a site that doesn't answer isn't asked for every picture" do
+    gone = stub_request(:get, %r{\Ahttps://gone\.example\.com/}).to_timeout
+    stub_request(:get, "https://example.com/chart.png").to_return(body: file_fixture("moon.jpg").read, headers: { "Content-Type" => "image/png" })
+
+    urls = [ *5.times.map { "https://gone.example.com/#{it}.png" }, "https://example.com/chart.png" ]
+    import_app_messages(*urls.map { { text: "", attachments: [ { image_url: it } ] } })
+
+    assert_requested gone, times: Import::Download::MAX_TIMEOUTS
+    *links, picture = Rooms::Open.find_by!(name: "design").messages.ordered.to_a
+    assert_equal 5.times.map { "#{it}.png" }, links.map { it.plain_text_body.strip[/\d\.png/] }
+    assert_equal "chart.png", picture.attachment.filename.to_s
+  end
+
   test "the first room takes in Slack's general channel only while it's empty" do
     original = Room.original
     original.messages.create!(creator: users(:david), body: "First!")
@@ -182,6 +212,7 @@ class Import::SlackTest < ActiveSupport::TestCase
   end
 
   test "what apps write in fields and blocks is kept" do
+    stub_request(:get, "https://example.com/a.png").to_return(status: 404)
     section = ->(text) { { type: "section", text: { type: "mrkdwn", text: text } } }
     context = { type: "context", elements: [ { type: "image", image_url: "https://example.com/a.png", alt_text: "Status" }, { type: "mrkdwn", text: "To do" } ] }
     actions = { type: "actions", elements: [ { type: "button", text: { type: "plain_text", text: "View task" } } ] }
@@ -197,7 +228,7 @@ class Import::SlackTest < ActiveSupport::TestCase
     assert_equal [ "<p>Error in checkout<br>Timed out<br><strong>Environment</strong><br>production<br>2 events</p><p>acme/shop</p>",
       %(<p>Pull request opened<br>Opened <a href="https://example.com/2">https://example.com/2</a></p>),
       %(<p>Status changed</p><p><strong><a href="https://example.com/1">Fix it</a></strong><br>To do</p>),
-      "<p>Deployed<br>Load<br><strong>Version</strong> 42</p>" ], bodies
+      "<p>Deployed<br>Load<br><strong>Version</strong> 42</p>", %(<p><a href="https://example.com/a.png">a.png</a></p>) ], bodies.map(&:strip)
   end
 
   test "plain text from apps isn't styled" do
@@ -273,7 +304,7 @@ class Import::SlackTest < ActiveSupport::TestCase
         end
       end
 
-      Rooms::Open.find_by!(name: "design").messages.ordered.map { it.body.body.to_html }
+      Rooms::Open.find_by!(name: "design").messages.ordered.map { it.body.body&.to_html }
     end
 
     def export_zip

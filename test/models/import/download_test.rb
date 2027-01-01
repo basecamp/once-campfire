@@ -38,13 +38,32 @@ class Import::DownloadTest < ActiveSupport::TestCase
     assert_nil download("https://files.example.com/notes.txt")
   end
 
+  test "a site that times out three times in a row isn't asked again" do
+    gone = stub_request(:get, "https://files.example.com/notes.txt").to_timeout
+    timeouts = Hash.new(0)
+
+    5.times { assert_nil download("https://files.example.com/notes.txt", timeouts: timeouts) }
+    assert_requested gone, times: 3
+  end
+
+  test "a site that answers in between, or sends on to one that doesn't, is asked again" do
+    notes = { body: "Ship it", headers: { "Content-Type" => "text/plain" } }
+    stub_request(:get, "https://files.example.com/notes.txt").to_timeout.times(2).then.to_return(notes).then.to_timeout.times(2).then.to_return(notes)
+    stub_request(:get, "https://files.example.com/moved.txt").to_return(status: 302, headers: { "Location" => "https://gone.example.com/notes.txt" })
+    stub_request(:get, "https://gone.example.com/notes.txt").to_timeout
+    timeouts = Hash.new(0)
+
+    3.times { assert_nil download("https://files.example.com/moved.txt", timeouts: timeouts) }
+    assert_equal [ nil, nil, "Ship it" ] * 2, 6.times.map { download("https://files.example.com/notes.txt", timeouts: timeouts)&.read }
+  end
+
   test "a link that isn't a URL leaves the file out" do
     assert_nil Import::Download.new("not a url at all", name: "notes.txt").file
     assert_nil Import::Download.new(nil, name: "notes.txt").file
   end
 
   private
-    def download(url)
-      Import::Download.new(url, name: File.basename(URI.parse(url).path)).file
+    def download(url, **options)
+      Import::Download.new(url, name: File.basename(URI.parse(url).path), **options).file
     end
 end
