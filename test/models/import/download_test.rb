@@ -57,6 +57,18 @@ class Import::DownloadTest < ActiveSupport::TestCase
     assert_equal [ nil, nil, "Ship it" ] * 2, 6.times.map { download("https://files.example.com/notes.txt", timeouts: timeouts)&.read }
   end
 
+  test "any answer from a site means it's there, a refusal and a redirect included" do
+    stub_request(:get, "https://files.example.com/gone.txt").to_return(status: 404)
+    stub_request(:get, "https://files.example.com/moved.txt").to_return(status: 302, headers: { "Location" => "https://cdn.example.com/notes.txt" })
+    stub_request(:get, "https://cdn.example.com/notes.txt").to_return(body: "Ship it", headers: { "Content-Type" => "text/plain" })
+    slow = stub_request(:get, "https://files.example.com/slow.txt").to_timeout
+    timeouts = Hash.new(0)
+
+    %w[ slow slow gone slow slow moved slow slow ].each { download("https://files.example.com/#{it}.txt", timeouts: timeouts) }
+    assert_requested slow, times: 6
+    assert_equal({ "files.example.com" => 2 }, timeouts)
+  end
+
   test "a link that isn't a URL leaves the file out" do
     assert_nil Import::Download.new("not a url at all", name: "notes.txt").file
     assert_nil Import::Download.new(nil, name: "notes.txt").file

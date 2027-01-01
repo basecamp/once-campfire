@@ -30,19 +30,31 @@ class Import::Download
       raise Refused, "too many redirects" if redirects > MAX_REDIRECTS
       raise Refused, "#{url.hostname} didn't answer before" if @timeouts[url.hostname] >= MAX_TIMEOUTS
 
+      answer = counting_timeouts(url.hostname) { get(url) }
+      answer.is_a?(URI) ? fetch(answer, redirects: redirects + 1) : answer
+    end
+
+    # Only those in a row count, so any answer, a refusal too, starts again from none
+    def counting_timeouts(host)
+      timeouts = @timeouts.delete(host).to_i
+      yield
+    rescue Timeout::Error => error
+      @timeouts[host] = timeouts + 1
+      raise Refused, "#{host} timed out: #{error.message}"
+    end
+
+    # The file, or the address it moved to
+    def get(url)
       Net::HTTP.start(url.hostname, url.port, nil, ipaddr: RestrictedHTTP::PrivateNetworkGuard.resolve(url.hostname), use_ssl: url.scheme == "https",
           open_timeout: TIMEOUT, read_timeout: TIMEOUT, write_timeout: TIMEOUT, max_retries: 0) do |http|
         http.request Net::HTTP::Get.new(url) do |response|
           if response.is_a?(Net::HTTPRedirection)
-            return fetch(URI.join(url, response["location"]), redirects: redirects + 1)
+            return URI.join(url, response["location"])
           else
-            return save(response).tap { @timeouts.delete url.hostname }
+            return save(response)
           end
         end
       end
-    rescue Timeout::Error => error
-      @timeouts[url.hostname] += 1
-      raise Refused, "#{url.hostname} timed out: #{error.message}"
     end
 
     def save(response)
