@@ -56,6 +56,12 @@ class Users::SidebarsControllerTest < ActionDispatch::IntegrationTest
     assert_operator @response.body.index(dom_id(newer, :list)), :<, @response.body.index(dom_id(older, :list))
   end
 
+  test "directs load their people together" do
+    assert_no_queries_match(/FROM "users" INNER JOIN "memberships"/) { get user_sidebar_url }
+
+    assert_select "#direct_rooms .direct", minimum: 2
+  end
+
   test "shared rooms stay ordered by name" do
     get user_sidebar_url
 
