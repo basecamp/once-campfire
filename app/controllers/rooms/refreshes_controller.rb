@@ -8,6 +8,8 @@ class Rooms::RefreshesController < ApplicationController
     @new_messages = @room.messages.with_presentation.page_created_since(@last_updated_at)
     @updated_messages = @room.messages.without(@new_messages).with_presentation.page_updated_since(@last_updated_at)
     @incomplete = @room.messages.created_since(@last_updated_at).paged?
+
+    @updated_messages.preload_associations(@updated_messages)
   end
 
   private

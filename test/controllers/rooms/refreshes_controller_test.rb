@@ -54,6 +54,17 @@ class Rooms::RefreshesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "refresh loads what the messages it replaces show together" do
+    updated = travel_to(1.day.ago) { 2.times.map { |i| rooms(:hq).messages.create!(creator: users(:jason), body: "Updated #{i}", client_message_id: "updated-#{i}") } }
+    updated.each(&:touch)
+
+    assert_no_queries_match(/"(boosts"."message_id|action_text_rich_texts"."record_id)" = /) do
+      get room_refresh_url(rooms(:hq), format: :turbo_stream), params: { since: 1.minute.ago.to_fs(:epoch) }
+    end
+
+    assert_select "turbo-stream[action='replace']", count: 2
+  end
+
   test "refresh answers not found for a room the user has left" do
     memberships(:david_hq).destroy
 
