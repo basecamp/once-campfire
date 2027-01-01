@@ -23,7 +23,7 @@ export default class ClientMessage {
   }
 
   update(clientMessageId, body) {
-    const element = this.#findWithId(clientMessageId).querySelector(".message__body-content")
+    const element = this.#findWithId(clientMessageId)?.querySelector(".message__body-content")
 
     if (element) {
       element.innerHTML = body
