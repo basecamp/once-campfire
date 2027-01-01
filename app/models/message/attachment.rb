@@ -50,7 +50,7 @@ module Message::Attachment
     end
 
     def ensure_attachment_analyzed
-      attachment&.analyze
+      attachment.analyze unless attachment.analyzed?
     end
 
     # A file that ffmpeg or libvips can't decode is still the message: post it without a preview.
