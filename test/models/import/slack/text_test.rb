@@ -24,6 +24,10 @@ class Import::Slack::TextTest < ActiveSupport::TestCase
     assert_equal %(<p><a href="https://example.com/"><code>x</code></a></p>), html("<https://example.com/|`x`>")
   end
 
+  test "emoji inside a link's label" do
+    assert_equal %(<p><a href="https://example.com/">✅ Passed</a></p>), html("<https://example.com/|:white_check_mark: Passed>")
+  end
+
   test "quotes" do
     assert_equal "<blockquote>one</blockquote><p>two</p>", html("&gt; one\ntwo")
     assert_equal "<p>before</p><blockquote>one<br>two</blockquote>", html("before\n&gt;&gt;&gt; one\ntwo")

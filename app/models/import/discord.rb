@@ -119,7 +119,17 @@ class Import::Discord
 
     def embed_text(embed)
       fields = embed.fetch("fields", []).map { "**#{it["name"]}**\n#{it["value"]}" }
-      [ embed["title"], embed["description"], *fields ].compact_blank.join("\n")
+      [ embed_title(embed), embed["description"], *fields ].compact_blank.join("\n")
+    end
+
+    def embed_title(embed)
+      title, link = embed["title"], "[#{embed["title"]}](#{embed["url"]})"
+
+      if link.match?(/\A#{Import::Discord::Text::LINK}\z/) && !title.match?(Import::Discord::Text::LINK)
+        link
+      else
+        title
+      end
     end
 
     def mentions_of(message, path)

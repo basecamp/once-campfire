@@ -2,7 +2,8 @@
 class Import::Discord::Text
   CODE_BLOCK = /```(?:[\w+-]*\n)?(.*?)```/m
   INLINE_CODE = /`([^`\n]+)`/
-  LINK = /\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/
+  # A label can have brackets in it, and an address parentheses
+  LINK = /\[((?:[^\[\]\n]|\[[^\[\]\n]*\])+)\]\((https?:\/\/(?:\([^()\s]*\)|[^)\s])+)\)/
   URL = %r{https?://[^\s<>]+}
   CUSTOM_EMOJI = /<a?:(\w+):\d+>/
   STYLES = { "**" => "strong", "__" => "u", "*" => "em", "_" => "em", "~~" => "s", "||" => nil }
@@ -57,16 +58,18 @@ class Import::Discord::Text
       protect = ->(html) { fragments << html; "\u0000#{fragments.size - 1}\u0000" }
 
       line = line.gsub(INLINE_CODE) { protect.(helpers.tag.code($1)) }
-      line = line.gsub(LINK) { protect.(helpers.tag.a($1, href: $2)) }
+      line = line.gsub(LINK) { protect.(helpers.tag.a(styled($1).html_safe, href: $2)) }
       line = line.gsub(URL) { protect.(ERB::Util.h($&)) }
-      line = line.gsub(CUSTOM_EMOJI) { ":#{$1}:" }
       line = @mentions.reduce(line) do |mentioned, (name, user)|
         mentioned.gsub(/@#{Regexp.escape(name)}(?![[:alnum:]])/) { protect.(ActionText::Attachment.from_attachable(user).to_html) }
       end
-      line = ERB::Util.h(line)
-      line = STYLES.reduce(line) { |styled, (marker, tag)| style(styled, marker, tag) }
 
-      restore(line, fragments)
+      restore(styled(line), fragments)
+    end
+
+    def styled(text)
+      text = ERB::Util.h(text.gsub(CUSTOM_EMOJI) { ":#{$1}:" })
+      STYLES.reduce(text) { |html, (marker, tag)| style(html, marker, tag) }
     end
 
     # || marks a spoiler, which Campfire shows as plain text

@@ -93,7 +93,8 @@ class Import::Slack::Text
     def link(url, label = nil)
       if url.match?(/\A(https?|mailto):/i)
         url = CGI.unescapeHTML(url)
-        ApplicationController.helpers.tag.a(CGI.unescapeHTML(label || url.delete_prefix("mailto:")), href: url)
+        label = label&.gsub(EMOJI) { Import::Emoji.for($1) || $& } || url.delete_prefix("mailto:")
+        ApplicationController.helpers.tag.a(CGI.unescapeHTML(label), href: url)
       else
         label || url
       end

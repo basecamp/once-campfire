@@ -109,6 +109,14 @@ class Import::DiscordTest < ActiveSupport::TestCase
     assert User.find_by!(name: "Mira Lund").avatar.attached?
   end
 
+  test "the title of an embed links to what it's about" do
+    embeds = [ { title: "[acme/shop] Checkout **fails**", url: "https://example.com/issues/4", description: "I can reproduce it" }, { title: "Half [done", url: "https://example.com/5" }, { title: "[Docs](https://example.com/docs) are out", url: "https://example.com/6" } ]
+    import_discord("general.json") { it.sub(%("content": "Build passed"), %("content": "", "embeds": #{embeds.to_json})) }
+
+    assert_equal %(<p><a href="https://example.com/issues/4">[acme/shop] Checkout <strong>fails</strong></a><br>I can reproduce it</p><p>Half [done</p><p><a href="https://example.com/docs">Docs</a> are out</p>),
+      Rooms::Closed.find_by!(name: "general").messages.ordered.last.body.body.to_html
+  end
+
   test "files bundled beside a channel with accents in its name are found" do
     zip = Zip::OutputStream.write_buffer do |stream|
       stream.put_next_entry "général.json"
