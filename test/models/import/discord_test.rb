@@ -1,6 +1,10 @@
 require "test_helper"
 
 class Import::DiscordTest < ActiveSupport::TestCase
+  def self.deflate(content)
+    Zlib::Deflate.new(nil, -Zlib::MAX_WBITS).deflate(content, Zlib::FINISH)
+  end
+
   setup do
     stub_dns_resolution "93.184.216.34"
     stub_request(:get, %r{\Ahttps://cdn\.discordapp\.com/avatars/}).to_return(body: file_fixture("moon.jpg").read, headers: { "Content-Type" => "image/jpeg" })
@@ -122,6 +126,39 @@ class Import::DiscordTest < ActiveSupport::TestCase
     end
 
     assert_equal "Ship it", Rooms::Closed.find_by!(name: "general").messages.ordered.third.attachment.download
+  end
+
+  test "files bundled under a name with a percent sign are found" do
+    zip = Zip::OutputStream.write_buffer do |stream|
+      stream.put_next_entry "100%Dance.json"
+      stream.write fixture_content("general.json").sub("general.json_Files/", "100%Dance.json_Files/")
+      stream.put_next_entry "100%Dance.json_Files/notes-1A2B.txt"
+      stream.write "Ship it"
+    end
+
+    perform_enqueued_jobs only: ImportJob do
+      Import.create!(creator: users(:david), export: { io: StringIO.new(zip.string), filename: "discord.zip" })
+    end
+
+    assert_equal "Ship it", Rooms::Closed.find_by!(name: "general").messages.ordered.third.attachment.download
+  end
+
+  { "can't be read" => "\xFF".b * 12, "is larger than the zip says" => deflate("Ship it" * 11) }.each do |damage, content|
+    test "a bundled file that #{damage} doesn't stop the import" do
+      zip = Zip::OutputStream.write_buffer do |stream|
+        stream.put_next_entry "general.json"
+        stream.write fixture_content("general.json")
+        stream.put_next_entry "general.json_Files/notes-1A2B.txt"
+        stream.write "Ship it" * 10
+      end
+
+      import = perform_enqueued_jobs only: ImportJob do
+        Import.create!(creator: users(:david), export: { io: StringIO.new(zip.string.sub(self.class.deflate("Ship it" * 10)) { content }), filename: "discord.zip" })
+      end
+
+      assert import.reload.completed?
+      assert_equal "notes.txt couldn't be copied over", Rooms::Closed.find_by!(name: "general").messages.ordered.third.plain_text_body
+    end
   end
 
   test "slash command replies are kept, link previews on people's messages aren't" do
