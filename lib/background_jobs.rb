@@ -3,6 +3,7 @@
 # go away without stopping it, the process stops on its own.
 class BackgroundJobs
   POLL_INTERVAL = 0.1
+  QUEUES = %w[ default email ]
 
   def initialize(concurrency:)
     @concurrency = concurrency
@@ -36,13 +37,13 @@ class BackgroundJobs
       end
     end
 
-    # One process for every queue: a pool's master would only add another. Videos are transcoded on a thread of its own,
-    # which mostly waits for ffmpeg, so that a long one doesn't hold up the other jobs. Should either stop, on an error
-    # too, so does the other, once it's done with the job in hand.
+    # One process for every queue: a pool's master would only add another. Emails wait for the other jobs. Videos are
+    # transcoded on a thread of its own, which mostly waits for ffmpeg, so that a long one doesn't hold up the other
+    # jobs. Should either stop, on an error too, so does the other, once it's done with the job in hand.
     def run_worker
       after_fork
 
-      worker = Resque::Worker.new("default")
+      worker = Resque::Worker.new(*QUEUES)
       worker.graceful_term = true
       transcoding = Thread.new { transcode_videos_until_shutdown_of(worker) }
 

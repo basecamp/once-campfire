@@ -1,3 +1,4 @@
-default: <%= ENV.fetch("JOB_CONCURRENCY") %>
+# Emails wait for the other jobs, so a morning's digests never hold up messages
+"default,email": <%= ENV.fetch("JOB_CONCURRENCY") %>
 # One video at a time, apart from the default queue, so a long transcode never holds up messages
 transcoding: 1

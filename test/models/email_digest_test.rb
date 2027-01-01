@@ -35,6 +35,7 @@ class EmailDigestTest < ActiveSupport::TestCase
 
     delivered = enqueued_jobs.select { it["job_class"] == "EmailDigest::DeliverJob" }.map { GlobalID::Locator.locate(it["arguments"].first["_aj_globalid"]) }
     assert_equal users(:david, :kevin).sort, delivered.sort
+    assert_enqueued_jobs 2, only: EmailDigest::DeliverJob, queue: "email"
   end
 
   test "mentions are kept in a room's preview and rank the room ahead of busier ones" do
