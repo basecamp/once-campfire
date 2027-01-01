@@ -161,6 +161,22 @@ class Import::DiscordTest < ActiveSupport::TestCase
     end
   end
 
+  test "a damaged JSON among the bundled files doesn't stop the import" do
+    zip = Zip::OutputStream.write_buffer do |stream|
+      stream.put_next_entry "general.json"
+      stream.write fixture_content("general.json").sub("notes-1A2B.txt", "notes-1A2B.json")
+      stream.put_next_entry "general.json_Files/notes-1A2B.json"
+      stream.write "Ship it" * 10
+    end
+
+    import = perform_enqueued_jobs only: ImportJob do
+      Import.create!(creator: users(:david), export: { io: StringIO.new(zip.string.sub(self.class.deflate("Ship it" * 10)) { "\xFF".b * 12 }), filename: "discord.zip" })
+    end
+
+    assert import.reload.completed?
+    assert_equal "notes.txt couldn't be copied over", Rooms::Closed.find_by!(name: "general").messages.ordered.third.plain_text_body
+  end
+
   test "slash command replies are kept, link previews on people's messages aren't" do
     import_discord("general.json") do |content|
       content
