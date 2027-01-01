@@ -83,7 +83,7 @@ class EmailNotificationTest < ActiveSupport::TestCase
     users(:jason).email_notifications.create!(room: rooms(:watercooler), message: messages(:fourth), created_at: 1.minute.ago)
     users(:jz).email_notifications.create!(room: rooms(:designers), message: messages(:second), created_at: 1.minute.ago)
 
-    assert_enqueued_with job: EmailNotification::DeliverJob, args: [ users(:jason) ] do
+    assert_enqueued_with job: EmailNotification::DeliverJob, args: [ users(:jason) ], queue: "email" do
       EmailNotification.deliver_all
     end
     assert_enqueued_jobs 1, only: EmailNotification::DeliverJob

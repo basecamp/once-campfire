@@ -76,7 +76,7 @@ The defaults fit the CPUs the container can use, so most installs never need the
 | `HTTP_READ_TIMEOUT` | `300` | Seconds Campfire waits for a request to arrive, including uploads. |
 | `HTTP_WRITE_TIMEOUT` | `300` | Seconds Campfire spends sending a response, including downloads. |
 
-Video transcoding gets a background job process of its own, so a long video never holds up messages and notifications.
+Video transcoding gets a background job process of its own, so a long video never holds up messages and notifications. Digests and emails about missed messages wait for the other jobs, so sending them to everyone doesn't either.
 
 With one CPU, Campfire runs a single web server process and a single background job process to save memory. A single job process, also the default with two CPUs, transcodes videos too, on a thread of its own, so other jobs don't wait for them.
 
