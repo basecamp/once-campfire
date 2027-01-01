@@ -34,6 +34,21 @@ class WebhookTest < ActiveSupport::TestCase
     assert_equal "Hello back!", reply_message.body.to_plain_text
   end
 
+  test "delivery with a text reply that isn't UTF-8" do
+    assert_reply "Déjà vu", body: "Déjà vu".encode("ISO-8859-1"), content_type: "text/plain; charset=iso-8859-1"
+    assert_reply "了解", body: "了解".encode("Shift_JIS"), content_type: %(text/plain; charset="shift_jis")
+  end
+
+  test "delivery with a text reply that isn't UTF-8, and doesn't say what it is" do
+    assert_reply "“Déjà vu”", body: "“Déjà vu”".encode("Windows-1252"), content_type: "text/plain"
+    assert_reply "“Déjà vu”", body: "“Déjà vu”".encode("Windows-1252"), content_type: "text/plain; charset=unknown"
+    assert_reply "—¹‰ð�B", body: "了解。".encode("Shift_JIS"), content_type: "text/plain"
+  end
+
+  test "delivery with a UTF-8 text reply that says it's something else" do
+    assert_reply "Déjà vu", body: "Déjà vu", content_type: "text/plain; charset=iso-8859-1"
+  end
+
   test "delivery with OK attachment reply" do
     WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200, body: file_fixture("moon.jpg"), headers: { "Content-Type" => "image/jpeg" })
     response = webhooks(:bender).deliver(messages(:first))
@@ -176,4 +191,12 @@ class WebhookTest < ActiveSupport::TestCase
 
     assert_equal "Failed to respond within 7 seconds", Message.last.body.to_plain_text
   end
+
+  private
+    def assert_reply(expected, body:, content_type:)
+      WebMock.stub_request(:post, webhooks(:bender).url).to_return(status: 200, body: body, headers: { "Content-Type" => content_type })
+      webhooks(:bender).deliver(messages(:first))
+
+      assert_equal expected, Message.last.plain_text_body
+    end
 end

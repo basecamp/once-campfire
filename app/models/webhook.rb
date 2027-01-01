@@ -73,7 +73,17 @@ class Webhook < ApplicationRecord
     end
 
     def extract_text_from(response)
-      String.new(response.body).force_encoding("UTF-8") if replied?(response) && response.content_type.in?(%w[ text/html text/plain ])
+      if replied?(response) && response.content_type.in?(%w[ text/html text/plain ])
+        text = String.new(response.body).force_encoding("UTF-8")
+        text.valid_encoding? ? text : convert_to_utf8(text, response.type_params["charset"]&.delete('"'))
+      end
+    end
+
+    # Text that isn't UTF-8 and doesn't say what it is, in a way Ruby knows, is most likely Windows-1252
+    def convert_to_utf8(text, charset)
+      text.encode("UTF-8", charset || "Windows-1252", invalid: :replace, undef: :replace)
+    rescue Encoding::ConverterNotFoundError
+      text.encode("UTF-8", "Windows-1252", invalid: :replace, undef: :replace)
     end
 
     def receive_text_reply_to(room, text:)
