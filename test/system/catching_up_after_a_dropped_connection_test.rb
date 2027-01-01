@@ -61,6 +61,34 @@ class CatchingUpAfterADroppedConnectionTest < ApplicationSystemTestCase
     assert_selector ".message[data-marked]", text: "Seen live", count: 1
   end
 
+  test "messages missed while the connection is down show soon after when the refresh fails" do
+    drop_connection
+    using_session("Kevin") { send_message "Missed while away" }
+
+    fail_requests_to "refresh", times: 1
+    restore_connection
+
+    assert_message_text "Missed while away", wait: 10
+  end
+
+  test "messages missed while the connection is down show after a later one came in live" do
+    drop_connection
+    using_session("Kevin") { send_message "Missed while away" }
+
+    fail_requests_to "refresh"
+    restore_connection
+    using_session("Kevin") { send_message "Live after a while away" }
+    assert_message_text "Live after a while away"
+    assert_no_message_text "Missed while away"
+
+    let_requests_through
+    drop_connection
+    restore_connection
+
+    assert_message_text "Missed while away", wait: 10
+    assert_equal [ "Missed while away", "Live after a while away" ], texts_from_while_away
+  end
+
   private
     # The server drops the connection, as it does when the user signs out elsewhere, and it stays down until
     # restore_connection, while the rest of the page still reaches the server.

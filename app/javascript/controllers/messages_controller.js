@@ -99,7 +99,13 @@ export default class extends Controller {
 
   async returnToLatest() {
     this.latestTarget.hidden = true
-    await this.#ensureUpToDate()
+
+    try {
+      await this.#ensureUpToDate()
+    } finally {
+      this.latestTarget.hidden = this.#paginator.upToDate
+    }
+
     this.#scrollManager.autoscroll(true)
   }
 
@@ -182,7 +188,7 @@ export default class extends Controller {
   async #ensureUpToDate() {
     if (!this.#paginator.upToDate) {
       await this.#paginator.resetToLastPage()
-      this.#appendHeldMessages()
+      if (this.#paginator.upToDate) this.#appendHeldMessages()
     }
   }
 

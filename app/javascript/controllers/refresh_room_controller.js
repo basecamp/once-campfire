@@ -7,6 +7,8 @@ const OFFLINE_AFTER_DISCONNECTED_TIMEOUT = 5_000
 const RECONNECT_AFTER_DISCONNECTED_TIMEOUT = 1_000
 const RECONNECT_AFTER_DISCONNECTED_JITTER = 1_000
 const REFRESH_AFTER_HIDDEN_TIMEOUT = 60_000
+const REFRESH_AGAIN_TIMEOUT = 3_000
+const REFRESH_AGAIN_JITTER = 3_000
 
 export default class extends Controller {
   static targets = [ "message" ]
@@ -17,6 +19,8 @@ export default class extends Controller {
   #offlineTimer = null
   #reconnectTimer = null
   #hiddenAt = null
+  #missedSince = Infinity
+  #refreshTimer = null
 
   async connect() {
     if (!pageIsTurboPreview()) {
@@ -32,6 +36,7 @@ export default class extends Controller {
 
   disconnect() {
     clearTimeout(this.#reconnectTimer)
+    clearTimeout(this.#refreshTimer)
     this.channel?.unsubscribe()
   }
 
@@ -96,8 +101,30 @@ export default class extends Controller {
     }, RECONNECT_AFTER_DISCONNECTED_TIMEOUT + Math.random() * RECONNECT_AFTER_DISCONNECTED_JITTER)
   }
 
-  #refresh(reason) {
-    get(this.urlValue, { query: { since: this.#lastLoadedAt, shown: this.#shownMessageIds, reason: reason }, responseKind: "turbo-stream" })
+  // Until one succeeds, every refresh starts where the first one that failed did, whatever arrived live since
+  async #refresh(reason) {
+    const since = Math.min(this.#lastLoadedAt, this.#missedSince)
+    let refreshed = false
+
+    clearTimeout(this.#refreshTimer)
+    this.#missedSince = since
+
+    try {
+      const response = await get(this.urlValue, { query: { since: since, shown: this.#shownMessageIds, reason: reason }, responseKind: "turbo-stream" })
+      refreshed = response.ok
+    } finally {
+      this.#missedSince = refreshed ? Infinity : Math.min(since, this.#missedSince)
+      if (!refreshed && reason !== "retry") this.#refreshSoon()
+    }
+  }
+
+  // Once, each client at a moment of its own. If that fails too, it's left to the next connection.
+  #refreshSoon() {
+    clearTimeout(this.#refreshTimer)
+
+    if (this.element.isConnected) {
+      this.#refreshTimer = setTimeout(() => this.#refresh("retry"), REFRESH_AGAIN_TIMEOUT + Math.random() * REFRESH_AGAIN_JITTER)
+    }
   }
 
   // Messages deleted meanwhile are gone from the room, so the refresh can't send them: it's told which ones the page

@@ -68,6 +68,19 @@ module SystemTestHelper
       assert_selector ".message__boost-btn", visible: true
   end
 
+  def fail_requests_to(path, times: 1_000)
+    execute_script <<~JS, path, times
+      const fetch = window.fetch
+      let [ path, times ] = arguments
+      window.letRequestsThrough = () => window.fetch = fetch
+      window.fetch = (url, options) => String(url).includes(path) && times-- > 0 ? Promise.resolve(new Response("", { status: 502 })) : fetch(url, options)
+    JS
+  end
+
+  def let_requests_through
+    execute_script "letRequestsThrough()"
+  end
+
   # Keeps the page's cable from connecting again, while the rest of the page still reaches the server. Chrome can't do
   # it: neither request blocking nor an offline rule for the cable's URL stops a new WebSocket.
   def keep_cable_down

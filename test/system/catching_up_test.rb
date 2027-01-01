@@ -81,6 +81,27 @@ class CatchingUpTest < ApplicationSystemTestCase
     assert_no_message_text "Deleted while held"
   end
 
+  test "jumping to the newest message can be tried again when it fails" do
+    miss_messages 60
+    visit room_at_message_url(rooms(:designers), messages(:first))
+    wait_for_cable_connection
+
+    using_session("Kevin") do
+      sign_in "kevin@37signals.com"
+      join_room rooms(:designers)
+      send_message "The newest"
+    end
+
+    fail_requests_to "/messages"
+    click_on "Jump to newest message"
+    assert_no_message_text "The newest"
+
+    let_requests_through
+    click_on "Jump to newest message"
+    assert_message_text "The newest"
+    assert_message_text "Missed 59"
+  end
+
   private
     # Created without the controller, so none of them is broadcast: this browser misses them all live.
     def miss_messages(count, label: "Missed")

@@ -107,8 +107,7 @@ export default class MessagePaginator {
   }
 
   async resetToLastPage() {
-    this.upToDate = true
-    await this.#showLastPage()
+    this.upToDate = await this.#showLastPage()
   }
 
   async trimExcessMessages(top) {
@@ -147,6 +146,8 @@ export default class MessagePaginator {
       const page = await this.#formatPage(resp)
       this.#container.replaceChildren(page)
     }
+
+    return resp.ok
   }
 
   async #addPage(params, top) {
