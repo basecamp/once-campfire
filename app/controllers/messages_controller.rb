@@ -8,6 +8,10 @@ class MessagesController < ApplicationController
 
   layout false, only: :index
 
+  rescue_from ActiveRecord::RecordInvalid do |error|
+    render plain: error.record.errors.full_messages.to_sentence, status: :unprocessable_content
+  end
+
   def index
     @messages = find_paged_messages
 
@@ -35,8 +39,6 @@ class MessagesController < ApplicationController
     deliver_webhooks_to_bots
   rescue ActiveRecord::RecordNotFound
     render action: :room_not_found, status: :not_found
-  rescue ActiveRecord::RecordInvalid => error
-    render plain: error.record.errors.full_messages.to_sentence, status: :unprocessable_content
   end
 
   def show
@@ -46,7 +48,7 @@ class MessagesController < ApplicationController
   end
 
   def update
-    @message.update!(message_params)
+    @message.update_with_attachment!(message_params)
 
     @message.broadcast_replace_to @room, :messages, target: [ @message, :presentation ], partial: "messages/presentation", attributes: { maintain_scroll: true }
 

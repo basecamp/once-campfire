@@ -10,13 +10,16 @@ module Message::Attachment
       attachable.variant :poster, format: :webp, resize_to_limit: [ THUMBNAIL_MAX_WIDTH, THUMBNAIL_MAX_HEIGHT ]
     end
 
-    validate :attachment_within_size_limit, on: :create, if: :attachment?
+    validate :attachment_within_size_limit, if: -> { attachment? && attachment_changes.key?("attachment") }
   end
 
   module ClassMethods
     def create_with_attachment!(attributes)
-      has_attachment = attributes[:attachment].present? || attributes["attachment"].present?
-      create!(attributes).tap { |message| message.process_attachment if has_attachment }
+      create!(attributes).tap { |message| message.process_attachment if attachment_in?(attributes) }
+    end
+
+    def attachment_in?(attributes)
+      attributes[:attachment].present? || attributes["attachment"].present?
     end
 
     def attachment_size_allowed?(byte_size)
@@ -34,6 +37,18 @@ module Message::Attachment
 
   def attachment?
     attachment.attached?
+  end
+
+  # A playable copy is of the video the message had before, so it goes too, before the new one can get its own
+  def update_with_attachment!(attributes)
+    has_attachment = self.class.attachment_in?(attributes)
+
+    transaction do
+      update!(attributes)
+      playable_video.purge_later if has_attachment
+    end
+
+    process_attachment if has_attachment
   end
 
   def process_attachment

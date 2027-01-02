@@ -22,11 +22,13 @@ module Message::PlayableVideo
   end
 
   def transcode_video
-    attachment.open do |original|
+    video = attachment.blob
+
+    video.open do |original|
       if options = playable_video_options(probe_codecs(original.path))
         Tempfile.create([ "playable", ".mp4" ]) do |copy|
           run_ffmpeg original.path, copy.path, options
-          attach_playable_video copy.path
+          attach_playable_video copy.path, video
         end
       end
     end
@@ -88,15 +90,18 @@ module Message::PlayableVideo
       end
     end
 
-    # A message deleted while its copy was made gets no copy.
-    def attach_playable_video(path)
+    # A message deleted, or given another file, while the copy was made gets no copy.
+    def attach_playable_video(path, video)
       blob = File.open(path) do |file|
         ActiveStorage::Blob.create_and_upload! io: file, filename: "#{attachment.filename.base}.mp4", content_type: "video/mp4"
       end
 
-      with_lock { playable_video.attach blob }
-      broadcast_replace_to room, :messages, target: [ self, :presentation ], partial: "messages/presentation",
-        attributes: { maintain_scroll: true }
+      if with_lock { attachment.blob == video && playable_video.attach(blob) }
+        broadcast_replace_to room, :messages, target: [ self, :presentation ], partial: "messages/presentation",
+          attributes: { maintain_scroll: true }
+      else
+        blob.purge
+      end
     rescue ActiveRecord::RecordNotFound
       blob.purge
     end
