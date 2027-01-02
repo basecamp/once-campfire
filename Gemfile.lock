@@ -6,7 +6,7 @@ GIT
 
 GIT
   remote: https://github.com/hotwired/turbo-rails.git
-  revision: 41afa4b3e4fb2a3f7453f77cc6cb88549a628544
+  revision: 87d07dc957486f25e0ac889b083f47fc7ee9692c
   specs:
     turbo-rails (2.0.23)
       actionpack (>= 7.1.0)
