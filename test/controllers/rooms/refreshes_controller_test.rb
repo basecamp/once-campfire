@@ -86,6 +86,30 @@ class Rooms::RefreshesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "refresh replaces what changed before all the messages posted since" do
+    boosted = travel_to(1.day.ago) { rooms(:hq).messages.create!(creator: users(:jason), body: "Boosted", client_message_id: "boosted") }
+    post_messages(Message::PAGE_SIZE * 2)
+    boosted.boosts.create!(booster: users(:jason), content: "👏")
+
+    get room_refresh_url(rooms(:hq), format: :turbo_stream), params: { since: 10.minutes.ago.to_fs(:epoch) }
+
+    assert_response :success
+    assert_select "turbo-stream[action='replace']", count: 1
+    assert_select "turbo-stream[action='replace'][target='#{dom_id(boosted)}']", text: /👏/
+  end
+
+  test "refresh replaces what changed among the messages shown that were posted since" do
+    post_messages(Message::PAGE_SIZE + 1)
+    shown, hidden = %w[ shown hidden ].map { |id| rooms(:hq).messages.create!(creator: users(:david), body: id, client_message_id: id) }
+    [ shown, hidden ].each { it.boosts.create!(booster: users(:jason), content: "👏") }
+
+    get room_refresh_url(rooms(:hq), format: :turbo_stream), params: { since: 10.minutes.ago.to_fs(:epoch), shown: shown.id }
+
+    assert_response :success
+    assert_select "turbo-stream[action='replace']", count: 1
+    assert_select "turbo-stream[action='replace'][target='#{dom_id(shown)}']", text: /👏/
+  end
+
   private
     def post_messages(count)
       base = 5.minutes.ago
