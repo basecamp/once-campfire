@@ -78,6 +78,7 @@ export default class MessagePaginator {
   #allContentViewedCallback
   #scrollTracker
   #upToDate = true
+  #reset = null
 
   constructor(container, url, messageFormatter, allContentViewedCallback) {
     this.#container = container
@@ -106,9 +107,12 @@ export default class MessagePaginator {
     this.#upToDate = value
   }
 
-  async resetToLastPage() {
-    this.upToDate = true
-    await this.#showLastPage()
+  // A message and its file, sent together from far up, both need it. Showing it twice would take away whichever was added
+  // in between.
+  resetToLastPage() {
+    return this.#reset ||= this.#showLastPage()
+      .then((shown) => this.upToDate = shown)
+      .finally(() => this.#reset = null)
   }
 
   async trimExcessMessages(top) {
@@ -130,10 +134,10 @@ export default class MessagePaginator {
 
     if (messageId) {
       if (firstMesage) {
-        this.#addPage({ before: messageId }, true)
+        this.#addPage({ before: messageId }, element, true)
       }
       if (lastMessage && !this.upToDate) {
-        this.#addPage({ after: messageId }, false)
+        this.#addPage({ after: messageId }, element, false)
       }
       if (lastMessage && this.upToDate) {
         this.#allContentViewedCallback?.()
@@ -147,10 +151,15 @@ export default class MessagePaginator {
       const page = await this.#formatPage(resp)
       this.#container.replaceChildren(page)
     }
+
+    return resp.ok
   }
 
-  async #addPage(params, top) {
+  async #addPage(params, { id }, top) {
     const resp = await this.#fetchPage(params)
+
+    // The list was replaced with its last page meanwhile, which this one doesn't continue
+    if (!document.getElementById(id)) return
 
     if (resp.statusCode === 204 && !top) {
       this.upToDate = true

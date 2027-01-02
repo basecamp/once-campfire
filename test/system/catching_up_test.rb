@@ -81,7 +81,75 @@ class CatchingUpTest < ApplicationSystemTestCase
     assert_no_message_text "Deleted while held"
   end
 
+  test "jumping to the newest message can be tried again when it fails" do
+    miss_messages 60
+    visit room_at_message_url(rooms(:designers), messages(:first))
+    wait_for_cable_connection
+
+    send_message_from_kevin "The newest"
+
+    fail_requests_to "/messages"
+    click_on "Jump to newest message"
+    assert_no_message_text "The newest"
+
+    let_requests_through
+    click_on "Jump to newest message"
+    assert_message_text "The newest"
+    assert_message_text "Missed 59"
+  end
+
+  test "jumping to the newest message leaves out a page asked for before it" do
+    miss_messages 100
+    visit room_at_message_url(rooms(:designers), messages(:first))
+    wait_for_cable_connection
+    send_message_from_kevin "The newest"
+
+    hold_answer_to "after=" do
+      scroll_to all("##{dom_id(rooms(:designers), :messages)} > .message").last
+      assert_answer_held
+      click_on "Jump to newest message"
+      assert_message_text "The newest"
+    end
+
+    send_message "Mine"
+    assert_equal (61..99).to_a, missed_messages_shown
+  end
+
+  test "a message and its file sent from far up jump to the newest one once" do
+    miss_messages 60
+    visit room_at_message_url(rooms(:designers), messages(:first))
+    wait_for_cable_connection
+    count_jumps
+
+    find("input[type=file][data-action~='composer#filePicked']", visible: :all).set(file_fixture("moon.jpg").to_s)
+    assert_selector ".composer__file", text: "moon"
+    send_message "The moon"
+
+    assert_selector ".message__attachment", wait: 10
+    assert_message_text "The moon"
+    assert_equal 1, evaluate_script("jumps")
+  end
+
   private
+    def send_message_from_kevin(text)
+      using_session("Kevin") do
+        sign_in "kevin@37signals.com"
+        join_room rooms(:designers)
+        send_message text
+      end
+    end
+
+    def count_jumps
+      execute_script <<~JS
+        const fetch = window.fetch
+        window.jumps = 0
+        window.fetch = (url, options) => {
+          if (options.method === "GET" && String(url).endsWith("/messages")) window.jumps++
+          return fetch(url, options)
+        }
+      JS
+    end
+
     # Created without the controller, so none of them is broadcast: this browser misses them all live.
     def miss_messages(count, label: "Missed")
       count.times.map do |i|
