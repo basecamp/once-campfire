@@ -6,6 +6,8 @@
 class Import::Discord
   THREAD_TYPES = %w[ GuildPublicThread GuildPrivateThread GuildNewsThread ]
   PUBLIC_THREAD_TYPES = %w[ GuildPublicThread GuildNewsThread ]
+  # Where "Download assets" saves the files of general.json
+  BUNDLED_FILES = %r{\.json_Files/}i
 
   def initialize(archive, import:)
     @archive, @import = archive, import
@@ -37,7 +39,7 @@ class Import::Discord
 
     # Reads only the start of each file, where DiscordChatExporter writes the guild and channel before the messages
     def exports
-      @exports ||= @archive.json_paths.filter_map do |path|
+      @exports ||= @archive.json_paths.grep_v(BUNDLED_FILES).filter_map do |path|
         if channel = Import::Discord::Header.new(@archive.head(path)).channel
           [ path, channel ]
         end
@@ -150,12 +152,14 @@ class Import::Discord
       if url.match?(/\Ahttps?:/i)
         Import::Download.new(url, name: name).file
       else
-        local_path = File.join(File.dirname(path), URI::RFC2396_PARSER.unescape(url).tr("\\", "/")).delete_prefix("./").unicode_normalize
+        local_path = File.join(File.dirname(path), url.tr("\\", "/")).delete_prefix("./").unicode_normalize
 
         if @archive.exist?(local_path) && Message.attachment_size_allowed?(@archive.size(local_path))
           StringIO.new(@archive.read(local_path))
         end
       end
+    rescue Import::Unreadable, Import::TooLarge
+      nil
     end
 
     def reactions_of(message, path)
