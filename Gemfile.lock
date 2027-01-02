@@ -23,7 +23,7 @@ GIT
 
 GIT
   remote: https://github.com/rails/propshaft.git
-  revision: dc979db89cd07c72ee4d11d415ae1cb4fd072623
+  revision: 67d9dc710ff32bce1eab17b2301c041d02c36425
   specs:
     propshaft (1.3.2)
       actionpack (>= 7.0.0)
