@@ -16,6 +16,12 @@ class Import::Discord::TextTest < ActiveSupport::TestCase
     assert_equal %(<p><a href="https://example.com/"><code>x</code></a></p>), html("[`x`](https://example.com/)")
   end
 
+  test "brackets and styles in a link's label, and parentheses in its address" do
+    assert_equal %(<p><a href="https://example.com/Ruby_(language)">[docs] <strong>Ruby</strong> :partyparrot:</a> and <a href="https://example.com/2">two</a></p>),
+      html("[[docs] **Ruby** <:partyparrot:900>](https://example.com/Ruby_(language)) and [two](https://example.com/2)")
+    assert_equal %(<p><a href="https://example.com/a\(b">unclosed</a></p>), html("[unclosed](https://example.com/a(b)")
+  end
+
   test "mentions match whole names, longest first" do
     al, alice = users(:jason), users(:david)
 

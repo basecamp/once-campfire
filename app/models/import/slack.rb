@@ -132,7 +132,12 @@ class Import::Slack
       fields = Array(attachment["fields"]).flat_map { [ field_title(it), it["value"] ] }
       details = [ attachment["text"], *fields, blocks_text(attachment) ].compact_blank.presence || [ attachment["fallback"] ]
 
-      [ attachment["pretext"], attachment["title"], *details ].compact_blank.join("\n")
+      [ attachment["pretext"], attachment_title(attachment), *details ].compact_blank.join("\n")
+    end
+
+    def attachment_title(attachment)
+      link = "<#{attachment["title_link"]}|#{attachment["title"]}>"
+      link.match?(/\A<https?:[^<>|\s]+\|[^<>\n]+>\z/i) && !link.include?("```") ? link : attachment["title"]
     end
 
     def field_title(field)

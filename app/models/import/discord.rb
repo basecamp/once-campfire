@@ -119,7 +119,19 @@ class Import::Discord
 
     def embed_text(embed)
       fields = embed.fetch("fields", []).map { "**#{it["name"]}**\n#{it["value"]}" }
-      [ embed["title"], embed["description"], *fields ].compact_blank.join("\n")
+      [ embed_title(embed), embed["description"], *fields ].compact_blank.join("\n")
+    end
+
+    # As a link in text, whose address can't nest parentheses, and whose label can't have a block of code
+    def embed_title(embed)
+      title, url = embed["title"].to_s, embed["url"].to_s.gsub("(", "%28").gsub(")", "%29")
+      link = "[#{title}](#{url})"
+
+      if link.match?(/\A#{Import::Discord::Text::LINK}\z/) && !title.match?(Import::Discord::Text::LINK) && !title.include?("```")
+        link
+      else
+        title
+      end
     end
 
     def mentions_of(message, path)
