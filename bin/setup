@@ -59,6 +59,7 @@ step "Installing packages" mise bootstrap packages apply --yes
 
 bundle config set --local auto_install true
 step "Installing RubyGems" bundle install
+step "Installing npm packages" npm ci
 
 # Prepare database
 if [[ $* == *--reset* ]]; then
