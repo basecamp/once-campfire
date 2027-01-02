@@ -95,7 +95,7 @@ class Import::Discord
     end
 
     def html_of(message, path)
-      [ message["content"], *embed_texts(message) ].compact_blank.map do |text|
+      [ message["content"], *embeds_of(message).map { embed_text(it) } ].compact_blank.map do |text|
         Import::Discord::Text.new(text, mentions: mentions_of(message, path)).to_html
       end.join
     end
@@ -109,9 +109,9 @@ class Import::Discord
 
     # Bots and webhooks post embeds. On anyone else's message, an embed is the preview of a link it contains. A forwarded
     # message doesn't say who wrote it, but without a link there's nothing to preview.
-    def embed_texts(message)
+    def embeds_of(message)
       if message["content"].blank? || message.dig("author", "isBot") || (message["author"].nil? && !message["content"].match?(%r{https?://}))
-        message.fetch("embeds", []).map { embed_text(it) }
+        message.fetch("embeds", [])
       else
         []
       end
@@ -131,7 +131,21 @@ class Import::Discord
         Import::Writer::Upload.new(name: attachment["fileName"], fetch: -> { file_for(path, attachment["url"], name: attachment["fileName"]) })
       end
 
-      attachments + stickers_of(message, path)
+      attachments + stickers_of(message, path) + pictures_of(message, path)
+    end
+
+    def pictures_of(message, path)
+      pictures = embeds_of(message).flat_map { [ it["image"], *it["images"] ] }
+
+      pictures.compact.filter_map { it["url"].presence }.uniq.map do |url|
+        name = File.basename(url[/\A[^?]*/].tr("\\", "/"))
+
+        Import::Writer::Upload.new(name: name, fetch: -> { file_for(path, url, name: name, timeouts: picture_timeouts) }, url: url[/\Ahttps?:.*/i])
+      end
+    end
+
+    def picture_timeouts
+      @picture_timeouts ||= Hash.new(0)
     end
 
     # Some are animations in JSON, which can't be shown
@@ -146,9 +160,9 @@ class Import::Discord
 
     # Exporting with "Download assets" saves files beside the JSON and links to them by a relative path, written with
     # backslashes on Windows
-    def file_for(path, url, name:)
+    def file_for(path, url, name:, **options)
       if url.match?(/\Ahttps?:/i)
-        Import::Download.new(url, name: name).file
+        Import::Download.new(url, name: name, **options).file
       else
         local_path = File.join(File.dirname(path), URI::RFC2396_PARSER.unescape(url).tr("\\", "/")).delete_prefix("./").unicode_normalize
 

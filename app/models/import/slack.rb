@@ -121,13 +121,16 @@ class Import::Slack
     end
 
     def html_of(message)
-      attachments = message.fetch("attachments", []).reject { it["from_url"] || it["is_app_unfurl"] }
-      texts = [ blocks_text(message).presence || message["text"], *attachments.flat_map { [ attachment_text(it), it["footer"] ] } ]
+      texts = [ blocks_text(message).presence || message["text"], *attachments_of(message).flat_map { [ attachment_text(it), it["footer"] ] } ]
       texts.compact_blank.map { Import::Slack::Text.new(it, people: people, channels: channel_names).to_html }.join
     end
 
     # Integrations such as CI and alerting bots post attachments. Link previews are left out: they have a from_url, or
     # is_app_unfurl when an app makes them.
+    def attachments_of(message)
+      message.fetch("attachments", []).reject { it["from_url"] || it["is_app_unfurl"] }
+    end
+
     def attachment_text(attachment)
       fields = Array(attachment["fields"]).flat_map { [ field_title(it), it["value"] ] }
       details = [ attachment["text"], *fields, blocks_text(attachment) ].compact_blank.presence || [ attachment["fallback"] ]
@@ -165,7 +168,22 @@ class Import::Slack
     def files_of(message)
       kept_outside, uploaded = message.fetch("files", []).partition { it["mode"] == "external" }
 
-      uploads_of(uploaded) + links_to(kept_outside, message)
+      uploads_of(uploaded) + links_to(kept_outside, message) + pictures_of(message)
+    end
+
+    # Apps post a picture by its address, in an attachment or in a block
+    def pictures_of(message)
+      posted = [ message, *(attachments_of(message) - shares_of(message)) ].flat_map { [ it, *it["blocks"] ] }
+
+      posted.filter_map { it["image_url"].presence }.uniq.map do |url|
+        name = File.basename(url[/\A[^?]*/])
+
+        Import::Writer::Upload.new(name: name, fetch: -> { Import::Download.new(url, name: name, timeouts: picture_timeouts).file }, url: url[/\Ahttps?:.*/i])
+      end
+    end
+
+    def picture_timeouts
+      @picture_timeouts ||= Hash.new(0)
     end
 
     # Files on Google Drive and the like, which Slack only has the address of. The text can link to them already.

@@ -86,6 +86,32 @@ class Import::DiscordTest < ActiveSupport::TestCase
     assert_equal "Dance couldn't be copied over", dance.plain_text_body
   end
 
+  test "pictures in embeds come over, unless they're in a link's preview" do
+    stub_request(:get, "https://example.com/chart.png?size=2").to_return(body: file_fixture("moon.jpg").read, headers: { "Content-Type" => "image/png" })
+    pictures = ->(*urls) { [ { image: { url: urls.first }, images: urls.map { { url: it } } } ] }
+
+    import_discord("discord_export.zip") do |content|
+      zip = Zip::File.open_buffer(content)
+      export = JSON.parse(zip.read("general.json"))
+      export["messages"].second.merge!("content" => "https://example.com", "embeds" => pictures.("https://example.com/preview.png"))
+      export["messages"].last.merge!("content" => "", "embeds" => pictures.("https://example.com/chart.png?size=2", "general.json_Files\\notes-1A2B.txt"))
+      zip.get_output_stream("general.json") { it.write export.to_json }
+      zip.write_buffer.string
+    end
+
+    posted = Rooms::Closed.find_by!(name: "general").messages.where(creator: User.find_by!(name: "CI")).ordered
+    assert_equal [ "chart.png", "notes-1A2B.txt" ], posted.map { it.attachment.filename.to_s }
+  end
+
+  test "a site that doesn't answer isn't asked for every picture" do
+    gone = stub_request(:get, %r{\Ahttps://gone\.example\.com/}).to_timeout
+    images = 5.times.map { { url: "https://gone.example.com/#{it}.png" } }
+    import_discord("general.json") { it.sub(%("content": "Build passed"), %("content": "", "embeds": #{[ { images: images } ].to_json})) }
+
+    assert_requested gone, times: Import::Download::MAX_TIMEOUTS
+    assert_equal 5.times.map { "#{it}.png" }, Rooms::Closed.find_by!(name: "general").messages.ordered.last(5).map { it.plain_text_body.strip[/\d\.png/] }
+  end
+
   test "messages with only embeds keep them, and files and avatars bundled from Windows are found" do
     zip = Zip::OutputStream.write_buffer do |stream|
       stream.put_next_entry "general.json"
